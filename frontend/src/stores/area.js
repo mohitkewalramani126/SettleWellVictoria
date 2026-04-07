@@ -24,7 +24,11 @@ export const useAreaStore = defineStore('area', () => {
     loading.value = true;
     error.value = null;
     try {
-      searchResults.value = await api.searchAreas(query);
+      // mock data
+      searchResults.value = [
+      { sa2_code: '206041122', sa2_name: 'Ballarat', lga_name: 'Ballarat City' },
+      { sa2_code: '206041123', sa2_name: 'Bendigo', lga_name: 'Greater Bendigo' },
+    ];
     } catch (err) {
       error.value = err.message;
     } finally {
