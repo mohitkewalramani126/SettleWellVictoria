@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import api from '../services/api';
+import { mockSearchResults } from '../mockData.js';
 
 export const useAreaStore = defineStore('area', () => {
   const currentArea = ref(null);
@@ -24,7 +25,8 @@ export const useAreaStore = defineStore('area', () => {
     loading.value = true;
     error.value = null;
     try {
-      searchResults.value = await api.searchAreas(query);
+      // mock data
+      searchResults.value = mockSearchResults;
     } catch (err) {
       error.value = err.message;
     } finally {
