@@ -1,132 +1,120 @@
 <template>
-  <main class="dashboard">
-    <div v-if="area">
-      <button class="back-btn" @click="router.push('/')">← Back to Search</button>
-
-      <div class="area-header">
-        <h1>{{ area.sa2_name }}</h1>
-        <p class="lga-name">{{ area.lga_name }}, Victoria</p>
-      </div>
-
-      <div class="summary-panel">
-        <h2>Area Summary</h2>
-        <p>{{ area.summary }}</p>
-        <div class="summary-highlights">
-          <div class="highlight green">
-            <span class="label">Strongest</span>
-            <span>{{ area.strongest[0] }}</span>
-            <span>{{ area.strongest[1] }}</span>
-          </div>
-          <div class="highlight red">
-            <span class="label">Needs Attention</span>
-            <span>{{ area.weakest[0] }}</span>
-            <span>{{ area.weakest[1] }}</span>
-          </div>
+  <div class="page" v-if="area">
+    
+    <nav class="navbar">
+      <div class="nav-left">
+        <button class="back-btn" @click="router.push('/')">←</button>
+        <div class="nav-title">
+          <span class="nav-label">Location Insights</span>
+          <span class="nav-area">{{ area.sa2_name.toLowerCase() }}</span>
         </div>
       </div>
+      <button class="compare-btn">Compare Locations</button>
+    </nav>
 
-      <section class="indicators">
-        <h2>Key Indicators</h2>
-        <div class="cards-grid">
-
-         
-          <div class="card">
-            <h3>Population</h3>
-            <div class="stat">{{ area.population_total.toLocaleString() }}</div>
-            <p class="stat-label">Total residents</p>
-            <div class="stat">{{ area.population_65_plus.toLocaleString() }} <span class="pct">({{ area.population_65_pct }}%)</span></div>
-            <p class="stat-label">Aged 65 and over</p>
-            <div class="stat">{{ area.population_80_plus.toLocaleString() }}</div>
-            <p class="stat-label">Aged 80 and over</p>
-          </div>
-
-         
-          <div class="card">
-            <h3>Socio-Economic Score</h3>
-            <div class="stat">{{ area.seifa_irsd }}</div>
-            <p class="stat-label">SEIFA disadvantage score</p>
-            <span :class="['badge', seifaBadge(area.seifa_irsd)]">
-              {{ seifaLabel(area.seifa_irsd) }}
-            </span>
-            <p class="explanation">{{ seifaExplain(area.seifa_irsd) }}</p>
-          </div>
-
-        
-          <div class="card">
-            <h3>Top Health Conditions</h3>
-            <p class="explanation">Most common long-term conditions among residents</p>
-            <ol class="conditions-list">
-              <li v-for="c in area.top_conditions" :key="c.name">
-                <span class="condition-name">{{ c.name }}</span>
-                <span class="condition-count">{{ c.count.toLocaleString() }} people</span>
-              </li>
-            </ol>
-          </div>
-
-         
-          <div class="card">
-            <h3>Health Services Nearby</h3>
-            <p class="explanation">Number of services within this area</p>
-            <div class="services-list">
-              <div class="service-row">
-                <span>GP clinics</span>
-                <span :class="['badge', area.gp_count >= 5 ? 'green' : area.gp_count >= 2 ? 'amber' : 'red']">{{ area.gp_count }}</span>
-              </div>
-              <div class="service-row">
-                <span>Hospitals</span>
-                <span :class="['badge', area.hospital_count >= 1 ? 'green' : 'red']">{{ area.hospital_count }}</span>
-              </div>
-              <div class="service-row">
-                <span>Pharmacies</span>
-                <span :class="['badge', area.pharmacy_count >= 3 ? 'green' : area.pharmacy_count >= 1 ? 'amber' : 'red']">{{ area.pharmacy_count }}</span>
-              </div>
-              <div class="service-row">
-                <span>Aged care facilities</span>
-                <span :class="['badge', area.aged_care_count >= 2 ? 'green' : area.aged_care_count >= 1 ? 'amber' : 'red']">{{ area.aged_care_count }}</span>
-              </div>
-            </div>
-          </div>
-
-         
-          <div class="card">
-            <h3>Aged Care Capacity</h3>
-            <div class="stat">{{ area.aged_care_places_per_1000 }}</div>
-            <p class="stat-label">Places per 1,000 residents aged 65+</p>
-            <span :class="['badge', area.aged_care_places_per_1000 >= 60 ? 'green' : area.aged_care_places_per_1000 >= 40 ? 'amber' : 'red']">
-              {{ area.aged_care_places_per_1000 >= 60 ? 'Good capacity' : area.aged_care_places_per_1000 >= 40 ? 'Limited capacity' : 'Low capacity' }}
-            </span>
-          </div>
-
-      
-          <div class="card">
-            <h3>Community Connectedness</h3>
-            <p class="explanation">How socially connected this area is for new residents</p>
-            <div class="service-row">
-              <span>Volunteering rate</span>
-              <span :class="['badge', area.volunteering_rate >= 0.2 ? 'green' : area.volunteering_rate >= 0.12 ? 'amber' : 'red']">
-                {{ (area.volunteering_rate * 100).toFixed(0) }}%
-              </span>
-            </div>
-            <div class="service-row">
-              <span>Live alone</span>
-              <span :class="['badge', area.lone_person_pct <= 0.2 ? 'green' : area.lone_person_pct <= 0.3 ? 'amber' : 'red']">
-                {{ (area.lone_person_pct * 100).toFixed(0) }}%
-              </span>
-            </div>
-            <p class="explanation" style="margin-top: 8px;">
-              A higher volunteering rate and lower proportion of people living alone suggest a more connected community.
-            </p>
-          </div>
-
+    <main class="dashboard">
+      <!-- Quick Insight -->
+      <div class="quick-insight">
+        <div class="insight-icon">ℹ️</div>
+        <div>
+          <p class="insight-title">Quick Insight</p>
+          <p class="insight-text">{{ area.quick_insight }}</p>
         </div>
-      </section>
+      </div>
 
      
-      <p class="source-note">Source: ABS Census 2021, AIHW 2024, GEN Aged Care Data</p>
-    </div>
+      <div class="score-cards">
+        <div class="score-card">
+          <div class="score-icon-wrap purple">👥</div>
+          <p class="score-label">Population 65+</p>
+          <p class="score-value plain">{{ area.population_65_plus.toLocaleString() }}</p>
+          <p class="score-sub">residents</p>
+        </div>
+        <div class="score-card pink-bg">
+          <div class="score-icon-wrap green">💲</div>
+          <p class="score-label">Rent Affordability</p>
+          <p class="score-value red">{{ area.rent_affordability_score }}/100</p>
+          <p class="score-sub">{{ area.rent_affordability_label }}</p>
+        </div>
+        <div class="score-card yellow-bg">
+          <div class="score-icon-wrap blue">📈</div>
+          <p class="score-label">Community Score</p>
+          <p class="score-value orange">{{ area.community_score }}/100</p>
+          <p class="score-sub">{{ area.community_score_label }}</p>
+        </div>
+      </div>
 
-    <p v-else>Area not found.</p>
-  </main>
+      <!-- Healthcare Services -->
+      <div class="section-header">
+        <div>
+          <h2>Healthcare Services</h2>
+          <p class="section-sub">Access to medical facilities and services</p>
+        </div>
+        <button class="detail-btn">View Detailed Analysis</button>
+      </div>
+
+      <div class="service-cards">
+        <div class="service-card">
+          <div class="service-top">
+            <div class="service-icon-wrap red">❤️</div>
+            <span class="service-name">GP Clinics</span>
+          </div>
+          <div class="service-stat">
+            <span class="service-num">{{ area.gp_count }}</span>
+            <span class="service-unit">clinics</span>
+          </div>
+          <p :class="['service-status', gpStatus(area.gp_count).color]">
+            {{ gpStatus(area.gp_count).label }}
+          </p>
+        </div>
+
+        <div class="service-card">
+          <div class="service-top">
+            <div class="service-icon-wrap blue">🏥</div>
+            <span class="service-name">Hospital</span>
+          </div>
+          <div class="service-stat">
+            <span class="service-num">{{ area.hospital_count }}</span>
+            <span class="service-unit">km away</span>
+          </div>
+          <p :class="['service-status', hospitalStatus(area.hospital_count).color]">
+            {{ hospitalStatus(area.hospital_count).label }}
+          </p>
+        </div>
+
+        <div class="service-card">
+          <div class="service-top">
+            <div class="service-icon-wrap green">💊</div>
+            <span class="service-name">Pharmacies</span>
+          </div>
+          <div class="service-stat">
+            <span class="service-num">{{ area.pharmacy_count }}</span>
+            <span class="service-unit">locations</span>
+          </div>
+          <p :class="['service-status', pharmacyStatus(area.pharmacy_count).color]">
+            {{ pharmacyStatus(area.pharmacy_count).label }}
+          </p>
+        </div>
+      </div>
+
+      <!-- About This Area -->
+      <div class="about-bar">
+        <div class="about-icon-wrap">📍</div>
+        <div class="about-content">
+          <span class="about-title">About This Area</span>
+          <div class="about-stats">
+            <span>Median Weekly Rent<strong>${{ area.median_weekly_rent }}</strong></span>
+            <span>Healthcare Rating <strong>{{ area.healthcare_rating }}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      
+      <p class="source-note">Source: ABS Census 2021, AIHW 2024, GEN Aged Care Data</p>
+    </main>
+  </div>
+
+  <p v-else class="not-found">Area not found.</p>
 </template>
 
 <script setup>
@@ -140,234 +128,380 @@ const mockData = {
   '206041122': {
     sa2_name: 'Ballarat',
     lga_name: 'Ballarat City',
-    summary: 'Ballarat has strong health service access and good community connectedness. Aged care capacity is limited and may be a consideration for future planning.',
-    strongest: ['Health services', 'Community volunteering'],
-    weakest: ['Aged care capacity', 'Specialist access'],
-    population_total: 21400,
+    quick_insight: 'Healthcare services are strong in this area. Community connectedness is above average for regional Victoria.',
     population_65_plus: 4200,
-    population_65_pct: 19.6,
-    population_80_plus: 1100,
-    seifa_irsd: 970,
-    top_conditions: [
-      { name: 'Arthritis', count: 3200 },
-      { name: 'Mental health conditions', count: 2800 },
-      { name: 'Diabetes', count: 1900 },
-    ],
+    rent_affordability_score: 72,
+    rent_affordability_label: 'Good affordability',
+    community_score: 74,
+    community_score_label: 'Good support',
     gp_count: 8,
     hospital_count: 2,
     pharmacy_count: 6,
-    aged_care_count: 3,
-    aged_care_places_per_1000: 52,
-    volunteering_rate: 0.22,
-    lone_person_pct: 0.24,
+    median_weekly_rent: 320,
+    healthcare_rating: 'Good',
   },
   '206041123': {
     sa2_name: 'Bendigo',
     lga_name: 'Greater Bendigo',
-    summary: 'Bendigo has reasonable health services but a higher proportion of residents living alone, suggesting moderate isolation risk for incoming retirees.',
-    strongest: ['Hospital access', 'Housing affordability'],
-    weakest: ['Community connectedness', 'Aged care places'],
-    population_total: 18900,
+    quick_insight: 'Healthcare services are limited in this area. Consider nearby regions for better access.',
     population_65_plus: 3800,
-    population_65_pct: 20.1,
-    population_80_plus: 980,
-    seifa_irsd: 945,
-    top_conditions: [
-      { name: 'Arthritis', count: 2900 },
-      { name: 'Diabetes', count: 2100 },
-      { name: 'Heart disease', count: 1600 },
-    ],
+    rent_affordability_score: 51,
+    rent_affordability_label: 'Limited affordability',
+    community_score: 66,
+    community_score_label: 'Good support',
     gp_count: 6,
-    hospital_count: 1,
-    pharmacy_count: 4,
-    aged_care_count: 2,
-    aged_care_places_per_1000: 38,
-    volunteering_rate: 0.14,
-    lone_person_pct: 0.31,
+    hospital_count: 3,
+    pharmacy_count: 8,
+    median_weekly_rent: 362,
+    healthcare_rating: 'Good',
   },
 };
 
 const area = computed(() => mockData[route.params.sa2_code] || null);
 
-function seifaLabel(score) {
-  if (score >= 1000) return 'Above average';
-  if (score >= 950) return 'Near average';
-  return 'Below average';
+function gpStatus(count) {
+  if (count >= 8) return { label: 'Good access', color: 'green' };
+  if (count >= 4) return { label: 'Limited access', color: 'orange' };
+  return { label: 'Poor access', color: 'red' };
 }
 
-function seifaBadge(score) {
-  if (score >= 1000) return 'green';
-  if (score >= 950) return 'amber';
-  return 'red';
+function hospitalStatus(count) {
+  if (count >= 2) return { label: 'Very close', color: 'green' };
+  if (count >= 1) return { label: 'Nearby', color: 'orange' };
+  return { label: 'Far away', color: 'red' };
 }
 
-function seifaExplain(score) {
-  if (score >= 1000) return 'This area is less disadvantaged than most Victorian areas.';
-  if (score >= 950) return 'This area has average levels of disadvantage for Victoria.';
-  return 'This area is more disadvantaged than most Victorian areas. Residents may face more barriers to accessing services.';
+function pharmacyStatus(count) {
+  if (count >= 6) return { label: 'Good coverage', color: 'green' };
+  if (count >= 3) return { label: 'Some coverage', color: 'orange' };
+  return { label: 'Limited coverage', color: 'red' };
 }
 </script>
 
 <style scoped>
-.dashboard {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 24px 16px;
+.page {
+  min-height: 100vh;
+  background: #f0f4f8;
   font-size: 16px;
+}
+
+/* Navbar */
+.navbar {
+  background: white;
+  padding: 16px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .back-btn {
   background: none;
   border: none;
-  color: #2563eb;
-  font-size: 16px;
+  font-size: 1.2rem;
   cursor: pointer;
-  padding: 0;
-  margin-bottom: 16px;
+  color: #6b7280;
+  padding: 4px 8px;
+  min-height: 44px;
+  min-width: 44px;
 }
 
-.area-header {
+.nav-title {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-label {
+  font-size: 0.8rem;
+  color: #9ca3af;
+}
+
+.nav-area {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.compare-btn {
+  background: #1e3a5f;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.compare-btn:hover {
+  background: #2563eb;
+}
+
+/* Dashboard */
+.dashboard {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+/* Quick Insight */
+.quick-insight {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 20px 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
   margin-bottom: 24px;
 }
 
-.area-header h1 {
-  font-size: 2rem;
+.insight-icon {
+  font-size: 1.4rem;
+  margin-top: 2px;
+}
+
+.insight-title {
+  font-weight: 700;
+  color: #1e3a5f;
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.insight-text {
+  color: #4b5563;
   margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
-.lga-name {
-  color: #6b7280;
-  margin: 4px 0 0;
-}
-
-.summary-panel {
-  background: #f0f9ff;
-  border-left: 4px solid #2563eb;
-  padding: 16px 20px;
-  border-radius: 8px;
+/* Score cards */
+.score-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
   margin-bottom: 32px;
 }
 
-.summary-panel h2 {
+.score-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.score-card.pink-bg { background: #fff1f2; }
+.score-card.yellow-bg { background: #fefce8; }
+
+.score-icon-wrap {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  margin-bottom: 16px;
+}
+
+.score-icon-wrap.purple { background: #ede9fe; }
+.score-icon-wrap.green { background: #dcfce7; }
+.score-icon-wrap.blue { background: #dbeafe; }
+
+.score-label {
+  font-size: 0.9rem;
+  color: #6b7280;
   margin: 0 0 8px;
+}
+
+.score-value {
+  font-size: 2.2rem;
+  font-weight: 800;
+  margin: 0 0 4px;
+  line-height: 1;
+}
+
+.score-value.plain { color: #111827; }
+.score-value.red { color: #dc2626; }
+.score-value.orange { color: #d97706; }
+
+.score-sub {
+  font-size: 0.85rem;
+  color: #9ca3af;
+  margin: 0;
+}
+
+/* Section header */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.section-header h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 4px;
+}
+
+.section-sub {
+  font-size: 0.85rem;
+  color: #9ca3af;
+  margin: 0;
+}
+
+.detail-btn {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  color: #374151;
+  min-height: 44px;
+}
+
+/* Service cards */
+.service-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.service-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.service-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.service-icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 1.1rem;
 }
 
-.summary-highlights {
-  display: flex;
-  gap: 16px;
-  margin-top: 12px;
-}
+.service-icon-wrap.red { background: #fee2e2; }
+.service-icon-wrap.blue { background: #dbeafe; }
+.service-icon-wrap.green { background: #dcfce7; }
 
-.highlight {
-  flex: 1;
-  padding: 12px;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.9rem;
-}
-
-.highlight.green { background: #dcfce7; }
-.highlight.red { background: #fee2e2; }
-
-.highlight .label {
-  font-weight: 700;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-}
-
-.cards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.card {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-}
-
-.card h3 {
-  margin: 0 0 12px;
+.service-name {
   font-size: 1rem;
-  color: #111827;
-}
-
-.stat {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: #111827;
-  line-height: 1.2;
-}
-
-.pct {
-  font-size: 1rem;
-  color: #6b7280;
-}
-
-.stat-label {
-  font-size: 0.85rem;
-  color: #6b7280;
-  margin: 2px 0 12px;
-}
-
-.explanation {
-  font-size: 0.85rem;
-  color: #6b7280;
-  margin: 8px 0;
-}
-
-/* badge */
-.badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.8rem;
   font-weight: 600;
-  margin-top: 6px;
+  color: #111827;
 }
 
-.badge.green { background: #dcfce7; color: #166534; }
-.badge.amber { background: #fef9c3; color: #854d0e; }
-.badge.red   { background: #fee2e2; color: #991b1b; }
-
-.services-list { margin-top: 8px; }
-
-.service-row {
+.service-stat {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 0;
-  border-bottom: 1px solid #f3f4f6;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.service-num {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.service-unit {
   font-size: 0.9rem;
+  color: #9ca3af;
 }
 
-.conditions-list {
-  margin: 8px 0 0;
-  padding-left: 20px;
-}
-
-.conditions-list li {
-  display: flex;
-  justify-content: space-between;
-  padding: 4px 0;
-  font-size: 0.9rem;
-}
-
-.condition-count {
-  color: #6b7280;
+.service-status {
   font-size: 0.85rem;
+  font-weight: 500;
+  margin: 0;
 }
 
+.service-status.green { color: #16a34a; }
+.service-status.orange { color: #d97706; }
+.service-status.red { color: #dc2626; }
+
+/* About bar */
+.about-bar {
+  background: white;
+  border-radius: 12px;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.about-icon-wrap {
+  width: 48px;
+  height: 48px;
+  background: #f3f4f6;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+}
+
+.about-title {
+  font-weight: 700;
+  color: #111827;
+  font-size: 1rem;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.about-stats {
+  display: flex;
+  gap: 32px;
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.about-stats strong {
+  color: #111827;
+  margin-left: 4px;
+}
+
+/* Source */
 .source-note {
-  margin-top: 32px;
   font-size: 0.8rem;
   color: #9ca3af;
+  text-align: center;
+}
+
+.not-found {
+  text-align: center;
+  padding: 48px;
+  color: #6b7280;
+}
+
+@media (max-width: 768px) {
+  .score-cards,
+  .service-cards {
+    grid-template-columns: 1fr;
+  }
+  .navbar { padding: 12px 16px; }
+  .compare-btn { display: none; }
 }
 </style>
