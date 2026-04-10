@@ -1,5 +1,5 @@
 <template>
-  <div class="page" v-if="area">
+  <div class="page" v-if="area && !loading">
     
     <nav class="navbar">
       <div class="nav-left">
@@ -114,50 +114,27 @@
     </main>
   </div>
 
+  <div v-else-if="loading" class="loading-screen">
+    <div class="spinner"></div>
+    <p>Loading area data...</p>
+  </div>
+
   <p v-else class="not-found">Area not found.</p>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { mockAreas } from '../mockData.js';
+
+const loading = ref(true);
+setTimeout(() => { loading.value = false; }, 800);
 
 const route = useRoute();
 const router = useRouter();
 
-const mockData = {
-  '206041122': {
-    sa2_name: 'Ballarat',
-    lga_name: 'Ballarat City',
-    quick_insight: 'Healthcare services are strong in this area. Community connectedness is above average for regional Victoria.',
-    population_65_plus: 4200,
-    rent_affordability_score: 72,
-    rent_affordability_label: 'Good affordability',
-    community_score: 74,
-    community_score_label: 'Good support',
-    gp_count: 8,
-    hospital_count: 2,
-    pharmacy_count: 6,
-    median_weekly_rent: 320,
-    healthcare_rating: 'Good',
-  },
-  '206041123': {
-    sa2_name: 'Bendigo',
-    lga_name: 'Greater Bendigo',
-    quick_insight: 'Healthcare services are limited in this area. Consider nearby regions for better access.',
-    population_65_plus: 3800,
-    rent_affordability_score: 51,
-    rent_affordability_label: 'Limited affordability',
-    community_score: 66,
-    community_score_label: 'Good support',
-    gp_count: 6,
-    hospital_count: 3,
-    pharmacy_count: 8,
-    median_weekly_rent: 362,
-    healthcare_rating: 'Good',
-  },
-};
+const area = computed(() => mockAreas[route.params.sa2_code] || null);
 
-const area = computed(() => mockData[route.params.sa2_code] || null);
 
 function gpStatus(count) {
   if (count >= 8) return { label: 'Good access', color: 'green' };
@@ -280,6 +257,30 @@ function pharmacyStatus(count) {
   margin: 0;
   font-size: 0.95rem;
   line-height: 1.5;
+}
+
+.loading-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: #6b7280;
+  font-size: 1rem;
+}
+
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e5e7eb;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 /* Score cards */

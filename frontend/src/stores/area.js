@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import api from '../services/api';
+import { mockSearchResults } from '../mockData.js';
 
 export const useAreaStore = defineStore('area', () => {
   const currentArea = ref(null);
@@ -25,10 +26,7 @@ export const useAreaStore = defineStore('area', () => {
     error.value = null;
     try {
       // mock data
-      searchResults.value = [
-      { sa2_code: '206041122', sa2_name: 'Ballarat', lga_name: 'Ballarat City' },
-      { sa2_code: '206041123', sa2_name: 'Bendigo', lga_name: 'Greater Bendigo' },
-    ];
+      searchResults.value = mockSearchResults;
     } catch (err) {
       error.value = err.message;
     } finally {
