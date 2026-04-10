@@ -1,6 +1,13 @@
 <template>
-  <div class="page" v-if="area && !loading">
-    
+  <!-- Loading -->
+  <div v-if="loading" class="loading-screen">
+    <div class="spinner"></div>
+    <p>Loading area data...</p>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="page" v-else-if="area && !loading">
+   
     <nav class="navbar">
       <div class="nav-left">
         <button class="back-btn" @click="router.push('/')">←</button>
@@ -18,29 +25,34 @@
         <div class="insight-icon">ℹ️</div>
         <div>
           <p class="insight-title">Quick Insight</p>
-          <p class="insight-text">{{ area.quick_insight }}</p>
+          <p class="insight-text">{{ display(area.quick_insight) }}</p>
         </div>
       </div>
 
-     
       <div class="score-cards">
         <div class="score-card">
           <div class="score-icon-wrap purple">👥</div>
           <p class="score-label">Population 65+</p>
-          <p class="score-value plain">{{ area.population_65_plus.toLocaleString() }}</p>
+          <p class="score-value plain">
+            {{ area.population_65_plus ? area.population_65_plus.toLocaleString() : 'Data not available' }}
+          </p>
           <p class="score-sub">residents</p>
         </div>
         <div class="score-card pink-bg">
           <div class="score-icon-wrap green">💲</div>
           <p class="score-label">Rent Affordability</p>
-          <p class="score-value red">{{ area.rent_affordability_score }}/100</p>
-          <p class="score-sub">{{ area.rent_affordability_label }}</p>
+          <p class="score-value red">
+            {{ area.rent_affordability_score ? `${area.rent_affordability_score}/100` : 'Data not available' }}
+          </p>
+          <p class="score-sub">{{ display(area.rent_affordability_label) }}</p>
         </div>
         <div class="score-card yellow-bg">
           <div class="score-icon-wrap blue">📈</div>
           <p class="score-label">Community Score</p>
-          <p class="score-value orange">{{ area.community_score }}/100</p>
-          <p class="score-sub">{{ area.community_score_label }}</p>
+          <p class="score-value orange">
+            {{ area.community_score ? `${area.community_score}/100` : 'Data not available' }}
+          </p>
+          <p class="score-sub">{{ display(area.community_score_label) }}</p>
         </div>
       </div>
 
@@ -60,11 +72,11 @@
             <span class="service-name">GP Clinics</span>
           </div>
           <div class="service-stat">
-            <span class="service-num">{{ area.gp_count }}</span>
-            <span class="service-unit">clinics</span>
+            <span class="service-num">{{ display(area.gp_count) }}</span>
+            <span class="service-unit" v-if="area.gp_count">clinics</span>
           </div>
-          <p :class="['service-status', gpStatus(area.gp_count).color]">
-            {{ gpStatus(area.gp_count).label }}
+          <p :class="['service-status', area.gp_count ? gpStatus(area.gp_count).color : '']">
+            {{ area.gp_count ? gpStatus(area.gp_count).label : 'Data not available' }}
           </p>
         </div>
 
@@ -74,11 +86,11 @@
             <span class="service-name">Hospital</span>
           </div>
           <div class="service-stat">
-            <span class="service-num">{{ area.hospital_count }}</span>
-            <span class="service-unit">km away</span>
+            <span class="service-num">{{ display(area.hospital_count) }}</span>
+            <span class="service-unit" v-if="area.hospital_count">km away</span>
           </div>
-          <p :class="['service-status', hospitalStatus(area.hospital_count).color]">
-            {{ hospitalStatus(area.hospital_count).label }}
+          <p :class="['service-status', area.hospital_count ? hospitalStatus(area.hospital_count).color : '']">
+            {{ area.hospital_count ? hospitalStatus(area.hospital_count).label : 'Data not available' }}
           </p>
         </div>
 
@@ -88,11 +100,11 @@
             <span class="service-name">Pharmacies</span>
           </div>
           <div class="service-stat">
-            <span class="service-num">{{ area.pharmacy_count }}</span>
-            <span class="service-unit">locations</span>
+            <span class="service-num">{{ display(area.pharmacy_count) }}</span>
+            <span class="service-unit" v-if="area.pharmacy_count">locations</span>
           </div>
-          <p :class="['service-status', pharmacyStatus(area.pharmacy_count).color]">
-            {{ pharmacyStatus(area.pharmacy_count).label }}
+          <p :class="['service-status', area.pharmacy_count ? pharmacyStatus(area.pharmacy_count).color : '']">
+            {{ area.pharmacy_count ? pharmacyStatus(area.pharmacy_count).label : 'Data not available' }}
           </p>
         </div>
       </div>
@@ -103,22 +115,21 @@
         <div class="about-content">
           <span class="about-title">About This Area</span>
           <div class="about-stats">
-            <span>Median Weekly Rent<strong>${{ area.median_weekly_rent }}</strong></span>
-            <span>Healthcare Rating <strong>{{ area.healthcare_rating }}</strong></span>
+            <span>Median Weekly Rent
+              <strong>{{ area.median_weekly_rent ? `$${area.median_weekly_rent}` : 'Data not available' }}</strong>
+            </span>
+            <span>Healthcare Rating
+              <strong>{{ display(area.healthcare_rating) }}</strong>
+            </span>
           </div>
         </div>
       </div>
 
-      
       <p class="source-note">Source: ABS Census 2021, AIHW 2024, GEN Aged Care Data</p>
     </main>
   </div>
 
-  <div v-else-if="loading" class="loading-screen">
-    <div class="spinner"></div>
-    <p>Loading area data...</p>
-  </div>
-
+  <!-- Not found -->
   <p v-else class="not-found">Area not found.</p>
 </template>
 
@@ -135,6 +146,10 @@ const router = useRouter();
 
 const area = computed(() => mockAreas[route.params.sa2_code] || null);
 
+function display(value, unit = '') {
+  if (value === null || value === undefined || value === '') return 'Data not available';
+  return unit ? `${value}${unit}` : value;
+}
 
 function gpStatus(count) {
   if (count >= 8) return { label: 'Good access', color: 'green' };
