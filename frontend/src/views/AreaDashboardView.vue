@@ -502,6 +502,8 @@ function pharmacyStatus(count) {
     grid-template-columns: 1fr;
   }
   .navbar { padding: 12px 16px; }
-  .compare-btn { display: none; }
+  .compare-btn { 
+    font-size: 0.8rem;
+    padding: 8px 12px; }
 }
 </style>
