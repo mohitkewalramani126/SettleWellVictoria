@@ -2,9 +2,39 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Explicitly allow scaling - never set maximum-scale=1 or user-scalable=no -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <title>SettleWell Victoria</title>
-    <meta name="description" content="Find out if a regional Victorian town is right for you before you move." />
+    <meta name="description" content="Find out if a regional Victorian town is right for you before you move. Check healthcare access, rent, and community connections." />
+
+    <!-- theme-color matches the navbar background so the browser chrome blends -->
+    <meta name="theme-color" content="#ffffff" />
+
+    <!--
+      Preconnect to Google Fonts so the DNS + TLS handshake happens early.
+      Without this the fonts can block rendering on slow connections.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!--
+      Preload the two display weights we use above the fold.
+      font-display: swap means body text shows immediately in the fallback
+      font while these download, so there's no invisible text flash.
+    -->
+    <link
+      rel="preload"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap"
+      as="style"
+      onload="this.rel='stylesheet'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body>
     <div id="app"></div>

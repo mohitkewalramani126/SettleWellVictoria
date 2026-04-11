@@ -37,8 +37,11 @@
        user try again without refreshing the whole page.
        ───────────────────────────────────────────────────── -->
   <div v-else-if="store.error" class="page">
-    <nav class="navbar">
-      <button class="back-btn" @click="router.push('/')">Back to search</button>
+    <nav class="navbar" aria-label="Page navigation">
+      <!-- RouterLink is correct here - this is navigation, not an action -->
+      <RouterLink to="/" class="back-btn" aria-label="Back to search">
+        Back to search
+      </RouterLink>
     </nav>
     <main class="dashboard centered-state">
       <p class="state-heading">Something went wrong</p>
@@ -57,17 +60,36 @@
 
     <nav class="navbar" aria-label="Page navigation">
       <div class="nav-left">
-        <button class="back-btn" @click="router.push('/')" aria-label="Back to search">
+        <!-- Logo links home - correct for both branding and navigation -->
+        <RouterLink to="/" class="nav-logo-link" aria-label="SettleWell Victoria - back to home">
+          <img
+            src="/logo.jpeg"
+            alt="SettleWell Victoria"
+            width="120"
+            height="36"
+            fetchpriority="high"
+            class="nav-logo-img"
+          />
+        </RouterLink>
+        <div class="nav-divider" aria-hidden="true"></div>
+        <!-- RouterLink for back navigation - correct semantics for a link -->
+        <RouterLink to="/" class="back-btn" aria-label="Back to search">
           Back to search
-        </button>
+        </RouterLink>
         <div class="nav-divider" aria-hidden="true"></div>
         <div class="nav-title">
           <span class="nav-area">{{ area.sa2_name }}</span>
           <span class="nav-lga">{{ area.lga_name }}</span>
         </div>
       </div>
-      <!-- Compare is not functional yet - placeholder for iteration 2 -->
-      <button class="compare-btn" disabled aria-disabled="true">
+      <!-- Compare is coming in iteration 2 - disabled with a tooltip so
+           users understand it's on the way, not broken. -->
+      <button
+        class="compare-btn"
+        disabled
+        aria-disabled="true"
+        title="Comparing areas is coming in the next update"
+      >
         Compare areas
       </button>
     </nav>
@@ -270,8 +292,10 @@
        Area not found - cleaner than a blank screen.
        ───────────────────────────────────────────────────── -->
   <div v-else class="page">
-    <nav class="navbar">
-      <button class="back-btn" @click="router.push('/')">Back to search</button>
+    <nav class="navbar" aria-label="Page navigation">
+      <RouterLink to="/" class="back-btn" aria-label="Back to search">
+        Back to search
+      </RouterLink>
     </nav>
     <main class="dashboard centered-state">
       <p class="state-heading">Area not found</p>
@@ -286,7 +310,7 @@
 
 <script setup>
 import { computed, ref, onMounted, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useAreaStore } from '../stores/area';
 
 const store  = useAreaStore();
@@ -402,8 +426,12 @@ function pharmacyBarStyle(count) {
 </script>
 
 <style scoped>
-/* Google Fonts - loaded once per page, cached after first visit */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap');
+/* ── Reduced motion ───────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .anim-1, .anim-2, .anim-3, .anim-4 { animation: none; opacity: 1; }
+  .score-bar-fill, .service-bar-fill  { animation: none; width: var(--fill-pct, 0%); }
+  .metric-card, .service-card { transition: none; }
+}
 
 /* ── Design tokens ────────────────────────────────────────────────────────── */
 .page {
@@ -435,7 +463,7 @@ function pharmacyBarStyle(count) {
 
 /* ── Navbar ───────────────────────────────────────────────────────────────── */
 .navbar {
-  background: var(--card-bg);
+  background: rgba(255,255,255,0.97);
   border-bottom: 1px solid var(--border);
   padding: 0 32px;
   height: 68px;
@@ -454,7 +482,9 @@ function pharmacyBarStyle(count) {
   min-width: 0; /* prevents overflow on small screens */
 }
 
-/* Text-only back link - no icon needed, the word "Back" is enough */
+/* Back link - works as <RouterLink> which renders as <a>.
+   We use a link (not a button) because this is navigation,
+   which means right-click "open in new tab" works correctly. */
 .back-btn {
   background: none;
   border: none;
@@ -465,16 +495,24 @@ function pharmacyBarStyle(count) {
   cursor: pointer;
   padding: 0;
   min-height: 44px;
-  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-color: transparent;
+  /* Only animate specific properties, not `all` */
   transition: text-decoration-color 0.15s;
 }
 
 .back-btn:hover {
   text-decoration-color: var(--forest);
+}
+
+.back-btn:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
 .nav-divider {
@@ -504,6 +542,28 @@ function pharmacyBarStyle(count) {
   font-size: 0.8rem;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+/* Logo link in the navbar */
+.nav-logo-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
+.nav-logo-link:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.nav-logo-img {
+  height: 36px;
+  width: auto;
+  display: block;
+  object-fit: contain;
 }
 
 /* Disabled until iteration 2 */
