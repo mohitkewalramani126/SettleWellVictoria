@@ -20,7 +20,6 @@ const CONDITION_LABELS = {
 };
 
 // Returns the top N conditions sorted by prevalence.
-// Filters out nulls in case some columns haven't been populated yet.
 function topConditions(row, n = 3) {
   if (!row) return [];
   return CONDITION_KEYS
@@ -51,7 +50,7 @@ function rentAffordabilityLabel(score) {
   return 'Limited affordability';
 }
 
-// Community score from Sheng's two percentile columns.
+// Community score from Mohit's two percentile columns.
 // Lone household percentile is inverted (higher lone % = worse community score).
 function communityScore(volunteeringPct, lonePct) {
   if (volunteeringPct == null && lonePct == null) return null;
@@ -81,7 +80,6 @@ function healthcareRating(gpCount, pop65) {
 }
 
 // One plain-language sentence for the "Quick Insight" card.
-// Grade 8 reading level: short, direct, no jargon.
 function quickInsight(areaName, rentScore, gpCount) {
   const name = areaName || 'This area';
 
@@ -103,72 +101,96 @@ function quickInsight(areaName, rentScore, gpCount) {
   return `${name} data is still being loaded. Check back once the full dataset is live.`;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Schema-adaptive table query helpers.
-//
-// Yash's data load may have used a different SQL schema than our migration
-// defines. Rather than crashing on a missing column or table, each section
-// below runs its query independently with try/catch. If a section fails, the
-// response includes null for that section instead of a 500 error. Once Yash
-// shares his SQL script we can reconcile column names and remove the guards.
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Tries a query and returns { rows: [] } on any SQL error.
-// Logs the failure so Anmol can see what needs fixing in the schema.
+// Wraps optional table queries so one bad table doesn't break the whole response.
+// Returns { rows: [] } on failure and logs a warning for debugging.
 async function safeQuery(label, sql, params) {
   try {
     return await db.query(sql, params);
   } catch (err) {
-    console.warn(`[area] ${label} query failed (schema mismatch?): ${err.message}`);
+    console.warn(`[area] ${label} query failed: ${err.message}`);
     return { rows: [] };
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Schema notes (Yash's actual DB, confirmed from SQL script):
+//
+// - sa2_profile has NO lga_code/lga_name columns. LGA info lives in
+//   lga_dimension and is linked via correspondence_sa2_lga.
+//   An SA2 can span multiple LGAs - we pick the dominant one by population_ratio.
+//
+// - aged_care_metrics is a separate table (not columns on health_indicators).
+//   Column names: residential_places, occupancy_rate_pct (not residential_care_places,
+//   aged_care_occupancy_pct as our original migration assumed).
+//
+// - safety_metrics is keyed by lga_code (not sa2_code). We reach it by joining
+//   through correspondence_sa2_lga, again using the dominant LGA.
+//   Columns: total_offences_per_100k, property_crime_rate, violent_crime_rate,
+//   family_violence_rate, crime_data_period. No top_offence_1/2/3 columns.
+// ─────────────────────────────────────────────────────────────────────────────
 
 async function getAreaProfile(req, res, next) {
   try {
     const { sa2_code } = req.params;
 
-    // Run all queries in parallel. safeQuery catches column/table errors
-    // per section so one bad table doesn't take down the whole response.
+    // Run all queries in parallel. Failure in any optional section returns
+    // empty rows rather than a 500 - the frontend shows "not yet available".
     const [
       profileResult,
       healthResult,
+      agedCareResult,
       communityResult,
       affordabilityResult,
       safetyResult,
       facilitiesResult,
     ] = await Promise.all([
 
-      // Core profile - required. If this fails, return 404/500.
+      // Core profile - required. 404 if missing.
+      // LGA is resolved via the correspondence bridge, dominant LGA by population_ratio.
       db.query(
-        `SELECT sa2_code, sa2_name,
-                COALESCE(lga_code, '') AS lga_code,
-                COALESCE(lga_name, lga_code, '') AS lga_name,
-                postcode,
-                population_total, population_65_plus, population_80_plus,
-                median_household_income, seifa_irsd, seifa_irsad,
-                lone_person_household_pct, volunteering_rate, data_year
-         FROM sa2_profile
-         WHERE sa2_code = $1`,
+        `SELECT p.sa2_code, p.sa2_name, p.postcode, p.sa3_code,
+                p.population_total, p.population_65_plus, p.population_80_plus,
+                p.median_household_income, p.seifa_irsd, p.seifa_irsad,
+                p.lone_person_household_pct, p.volunteering_rate,
+                p.centroid_lat, p.centroid_lng,
+                lga.lga_code, lga.lga_name
+         FROM sa2_profile p
+         LEFT JOIN LATERAL (
+           SELECT ld.lga_code, ld.lga_name
+           FROM correspondence_sa2_lga c
+           JOIN lga_dimension ld ON ld.lga_code = c.lga_code
+           WHERE c.sa2_code = p.sa2_code
+           ORDER BY c.population_ratio DESC
+           LIMIT 1
+         ) lga ON true
+         WHERE p.sa2_code = $1`,
         [sa2_code]
       ),
 
-      // Health indicators - optional until Sheng's pipeline finishes loading
+      // Health indicators - Sheng's Census pipeline (G18, G20)
       safeQuery('health_indicators',
         `SELECT arthritis_pct, asthma_pct, diabetes_pct, heart_disease_pct,
                 mental_health_pct, stroke_pct, kidney_disease_pct,
                 lung_condition_pct, dementia_pct,
-                need_assistance_total, need_assistance_65_plus,
-                residential_care_places, home_care_packages,
-                aged_care_occupancy_pct, aged_care_places_per_1000
+                need_assistance_total, need_assistance_65_plus
          FROM health_indicators
          WHERE sa2_code = $1`,
         [sa2_code]
       ),
 
-      // Community scores - optional, sparse until Mohit's score runs
+      // Aged care - separate table in Yash's schema.
+      // Note: column is residential_places (not residential_care_places).
+      safeQuery('aged_care_metrics',
+        `SELECT residential_places, home_care_packages,
+                occupancy_rate_pct, aged_care_places_per_1000
+         FROM aged_care_metrics
+         WHERE sa2_code = $1`,
+        [sa2_code]
+      ),
+
+      // Community scores - Mohit's connectedness pipeline
       safeQuery('community_scores',
-        `SELECT community_connectedness_score,
+        `SELECT community_connectedness_score, wellbeing_access_score,
                 volunteering_rate_percentile, lone_household_percentile,
                 community_poi_count, library_count, community_centre_count,
                 sports_club_count, church_count, transport_frequency_score
@@ -177,7 +199,7 @@ async function getAreaProfile(req, res, next) {
         [sa2_code]
       ),
 
-      // Affordability - optional until Yash's pipeline loads
+      // Affordability - Yash's rental pipeline
       safeQuery('affordability_metrics',
         `SELECT median_weekly_rent, rent_to_pension_ratio,
                 rental_stress_pct, vacancy_rate, age_pension_weekly
@@ -186,17 +208,21 @@ async function getAreaProfile(req, res, next) {
         [sa2_code]
       ),
 
-      // Safety - optional, LGA-level data mapped to SA2
+      // Safety - LGA-level data. Join through correspondence to find
+      // the dominant LGA for this SA2, then pull that LGA's crime stats.
       safeQuery('safety_metrics',
-        `SELECT total_crime_rate_per_100k, family_violence_rate,
-                top_offence_1, top_offence_2, top_offence_3,
-                melbourne_avg_crime_rate
-         FROM safety_metrics
-         WHERE sa2_code = $1`,
+        `SELECT sm.total_offences_per_100k, sm.property_crime_rate,
+                sm.violent_crime_rate, sm.family_violence_rate,
+                sm.crime_data_period
+         FROM correspondence_sa2_lga c
+         JOIN safety_metrics sm ON sm.lga_code = c.lga_code
+         WHERE c.sa2_code = $1
+         ORDER BY c.population_ratio DESC
+         LIMIT 1`,
         [sa2_code]
       ),
 
-      // Facility counts - optional until Yash's OSM pipeline loads
+      // Facility counts grouped by type - Yash's OSM pipeline
       safeQuery('facility_locations',
         `SELECT facility_type, COUNT(*)::int AS count
          FROM facility_locations
@@ -210,45 +236,42 @@ async function getAreaProfile(req, res, next) {
       return res.status(404).json({ error: 'Area not found' });
     }
 
-    const p = profileResult.rows[0];
-    const h = healthResult.rows[0]        || {};
-    const c = communityResult.rows[0]     || {};
-    const a = affordabilityResult.rows[0] || {};
-    const s = safetyResult.rows[0]        || {};
+    const p  = profileResult.rows[0];
+    const h  = healthResult.rows[0]        || {};
+    const ac = agedCareResult.rows[0]      || {};
+    const c  = communityResult.rows[0]     || {};
+    const a  = affordabilityResult.rows[0] || {};
+    const s  = safetyResult.rows[0]        || {};
 
-    // Build the facilities map from the grouped count query.
-    // Defaults to null (not 0) so the frontend shows "not available" correctly.
+    // Build facility map. Defaults to null (not 0) so the frontend
+    // distinguishes "zero confirmed" from "not loaded yet".
     const facilities = {
       hospital: null, gp: null, pharmacy: null, aged_care: null,
       community_health: null, library: null, community_centre: null,
       sports_club: null, church: null,
     };
     for (const row of facilitiesResult.rows) {
-      facilities[row.facility_type] = row.count;
+      if (Object.prototype.hasOwnProperty.call(facilities, row.facility_type)) {
+        facilities[row.facility_type] = row.count;
+      }
     }
 
-    // If no facilities data loaded at all, keep them all null
-    const hasFacilityData = facilitiesResult.rows.length > 0;
-    if (!hasFacilityData) {
-      Object.keys(facilities).forEach(k => { facilities[k] = null; });
-    }
-
-    // Compute derived scores - all null-safe
+    // Derived scores - all null-safe
     const rentScore = rentAffordabilityScore(a.rent_to_pension_ratio);
     const cScore    = communityScore(c.volunteering_rate_percentile, c.lone_household_percentile);
     const gpCount   = facilities.gp;
 
     res.json({
-      sa2_code:  p.sa2_code,
-      sa2_name:  p.sa2_name,
-      lga_code:  p.lga_code,
-      lga_name:  p.lga_name,
-      postcode:  p.postcode,
-      data_year: p.data_year,
+      sa2_code:     p.sa2_code,
+      sa2_name:     p.sa2_name,
+      lga_code:     p.lga_code  || '',
+      lga_name:     p.lga_name  || '',
+      postcode:     p.postcode,
+      sa3_code:     p.sa3_code,
+      centroid_lat: p.centroid_lat,
+      centroid_lng: p.centroid_lng,
 
-      // Flat fields - what the current dashboard template reads directly.
-      // Duplicated at the top level so Vue templates don't need to know
-      // about the nested section structure below.
+      // Flat fields - what the dashboard template reads directly.
       population_65_plus:       p.population_65_plus,
       median_weekly_rent:       a.median_weekly_rent    ?? null,
       gp_count:                 gpCount,
@@ -261,7 +284,7 @@ async function getAreaProfile(req, res, next) {
       healthcare_rating:        healthcareRating(gpCount, p.population_65_plus),
       quick_insight:            quickInsight(p.sa2_name, rentScore, gpCount),
 
-      // Full nested structure for future dashboard sections
+      // Nested structure for future dashboard sections
       demographics: {
         population_total:          p.population_total,
         population_65_plus:        p.population_65_plus,
@@ -287,15 +310,17 @@ async function getAreaProfile(req, res, next) {
         },
         need_assistance_total:   h.need_assistance_total   ?? null,
         need_assistance_65_plus: h.need_assistance_65_plus ?? null,
+        // aged_care_metrics is a separate table - ac alias, not h
         aged_care: {
-          residential_care_places: h.residential_care_places ?? null,
-          home_care_packages:      h.home_care_packages      ?? null,
-          occupancy_pct:           h.aged_care_occupancy_pct ?? null,
-          places_per_1000_over_65: h.aged_care_places_per_1000 ?? null,
+          residential_places:      ac.residential_places      ?? null,
+          home_care_packages:      ac.home_care_packages      ?? null,
+          occupancy_pct:           ac.occupancy_rate_pct      ?? null,
+          places_per_1000_over_65: ac.aged_care_places_per_1000 ?? null,
         },
       },
       community: {
         connectedness_score:          c.community_connectedness_score   ?? null,
+        wellbeing_access_score:       c.wellbeing_access_score          ?? null,
         volunteering_rate_percentile: c.volunteering_rate_percentile    ?? null,
         lone_household_percentile:    c.lone_household_percentile       ?? null,
         transport_frequency_score:    c.transport_frequency_score       ?? null,
@@ -314,11 +339,14 @@ async function getAreaProfile(req, res, next) {
         vacancy_rate:          a.vacancy_rate          ?? null,
         age_pension_weekly:    a.age_pension_weekly    ?? null,
       },
+      // Safety columns match Yash's actual schema.
+      // top_offence_1/2/3 and melbourne_avg_crime_rate don't exist in safety_metrics.
       safety: {
-        total_crime_rate_per_100k: s.total_crime_rate_per_100k ?? null,
-        family_violence_rate:      s.family_violence_rate      ?? null,
-        top_offences:              [s.top_offence_1, s.top_offence_2, s.top_offence_3].filter(Boolean),
-        melbourne_avg_crime_rate:  s.melbourne_avg_crime_rate  ?? null,
+        total_offences_per_100k: s.total_offences_per_100k ?? null,
+        property_crime_rate:     s.property_crime_rate     ?? null,
+        violent_crime_rate:      s.violent_crime_rate      ?? null,
+        family_violence_rate:    s.family_violence_rate    ?? null,
+        crime_data_period:       s.crime_data_period       ?? null,
       },
       facilities,
     });
