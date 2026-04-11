@@ -36,9 +36,10 @@ function topConditions(row, n = 3) {
 // Converts rent_to_pension_ratio to a 0-100 score.
 // 0.25 ratio (rent = 25% of pension) = 100 points.
 // 0.85+ (almost all pension goes to rent) = 0 points.
+// DB stores the ratio as a percentage (e.g. 80.83), so divide by 100 first.
 function rentAffordabilityScore(ratio) {
   if (ratio == null) return null;
-  const r = parseFloat(ratio);
+  const r = parseFloat(ratio) / 100;
   const score = Math.round(((0.85 - r) / (0.85 - 0.25)) * 100);
   return Math.min(100, Math.max(0, score));
 }
