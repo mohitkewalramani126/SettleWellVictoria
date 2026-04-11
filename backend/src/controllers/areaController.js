@@ -1,11 +1,14 @@
 const db = require('../db');
 
+// Chronic condition keys as they come back from health_indicators.
+// Keeping these in one place makes it easy to add/remove conditions later.
 const CONDITION_KEYS = [
   'arthritis_pct', 'asthma_pct', 'diabetes_pct', 'heart_disease_pct',
   'mental_health_pct', 'stroke_pct', 'kidney_disease_pct',
   'lung_condition_pct', 'dementia_pct',
 ];
 
+// Human-readable labels for the dashboard cards.
 const CONDITION_LABELS = {
   arthritis_pct:      'Arthritis',
   asthma_pct:         'Asthma',
@@ -18,6 +21,8 @@ const CONDITION_LABELS = {
   dementia_pct:       'Dementia',
 };
 
+// Returns the top N conditions by prevalence percentage for this area.
+// Filters out nulls so we don't surface empty rows before data is loaded.
 function topConditions(row, n = 3) {
   if (!row) return [];
   return CONDITION_KEYS
@@ -31,10 +36,101 @@ function topConditions(row, n = 3) {
     }));
 }
 
+// Converts rent_to_pension_ratio into a 0-100 score the dashboard can display.
+// A ratio of 0.25 (rent is 25% of pension) scores 100 (great).
+// A ratio of 0.85+ (rent is nearly all of pension) scores 0 (very stressed).
+// Returns null if the ratio isn't loaded yet - Yash's data pipeline covers this.
+function rentAffordabilityScore(ratio) {
+  if (ratio == null) return null;
+  const r = parseFloat(ratio);
+  // Clamp to a 0-100 range based on 0.25 (ideal) to 0.85 (severe stress)
+  const score = Math.round(((0.85 - r) / (0.85 - 0.25)) * 100);
+  return Math.min(100, Math.max(0, score));
+}
+
+// Plain English label for the rent affordability score.
+function rentAffordabilityLabel(score) {
+  if (score == null) return null;
+  if (score >= 70) return 'Good affordability';
+  if (score >= 45) return 'Moderate affordability';
+  return 'Limited affordability';
+}
+
+// Community score uses what Sheng's pipeline provides: volunteering percentile
+// and lone household percentile (inverted - fewer lone households = better).
+// More data will flow in from Mohit's Connectedness Score later.
+// Returns null if neither percentile is available yet.
+function communityScore(volunteeringPct, lonePct) {
+  if (volunteeringPct == null && lonePct == null) return null;
+  const v = volunteeringPct != null ? parseFloat(volunteeringPct) : 50;
+  // Lone household percentile is inverted: a high rate of lone households
+  // is a risk factor for isolation, so we flip it before averaging.
+  const l = lonePct != null ? (100 - parseFloat(lonePct)) : 50;
+  return Math.round((v + l) / 2);
+}
+
+// Label for the community score. Kept simple for a 60+ audience.
+function communityScoreLabel(score) {
+  if (score == null) return null;
+  if (score >= 65) return 'Good support';
+  if (score >= 40) return 'Some support';
+  return 'Limited support';
+}
+
+// Rough healthcare rating based on GP count relative to the 65+ population.
+// Yash's OSM pipeline will populate facility_locations - until then this
+// returns null rather than showing misleading data.
+function healthcareRating(gpCount, pop65) {
+  if (gpCount == null) return null;
+  if (pop65 == null || pop65 === 0) {
+    // Fall back to a simple headcount if population isn't loaded yet
+    if (gpCount >= 8) return 'Good';
+    if (gpCount >= 4) return 'Fair';
+    return 'Limited';
+  }
+  const per1000 = (gpCount / pop65) * 1000;
+  if (per1000 >= 2.5) return 'Good';
+  if (per1000 >= 1.2) return 'Fair';
+  return 'Limited';
+}
+
+// Builds a one-sentence plain-language summary for the "Quick Insight" card.
+// Written to Grade 8 reading level - no jargon, no expanded acronyms.
+// Returns a generic fallback if we don't have enough data to say anything useful.
+function quickInsight(area, rentScore, gpCount) {
+  const name = area.sa2_name || 'This area';
+
+  const rentPart = rentScore != null
+    ? rentScore >= 70 ? 'rent is affordable for retirees'
+    : rentScore >= 45 ? 'rent takes a moderate share of the pension'
+    : 'rent is a stretch on the pension'
+    : null;
+
+  const gpPart = gpCount != null
+    ? gpCount >= 8 ? 'GP access is strong'
+    : gpCount >= 4 ? 'GP access is limited'
+    : 'very few GPs are nearby'
+    : null;
+
+  if (rentPart && gpPart) {
+    return `In ${name}, ${rentPart} and ${gpPart}.`;
+  }
+  if (rentPart) {
+    return `In ${name}, ${rentPart}.`;
+  }
+  if (gpPart) {
+    return `In ${name}, ${gpPart}.`;
+  }
+  // Not enough data to say anything specific yet
+  return `Data for ${name} is still loading. Check back once the full dataset is live.`;
+}
+
 async function getAreaProfile(req, res, next) {
   try {
     const { sa2_code } = req.params;
 
+    // Run both queries in parallel - the profile join and the facility counts.
+    // This keeps the response time down even when the tables are large.
     const [profileResult, facilitiesResult] = await Promise.all([
       db.query(
         `SELECT
@@ -80,6 +176,8 @@ async function getAreaProfile(req, res, next) {
 
     const r = profileResult.rows[0];
 
+    // Build the facilities map. Defaults to 0 so the frontend never gets undefined.
+    // Yash's OSM pipeline will populate this - until then everything is 0.
     const facilities = {
       hospital: 0, gp: 0, pharmacy: 0, aged_care: 0,
       community_health: 0, library: 0, community_centre: 0,
@@ -89,6 +187,13 @@ async function getAreaProfile(req, res, next) {
       facilities[row.facility_type] = row.count;
     }
 
+    // Compute the derived scores. Each function is null-safe - if the underlying
+    // column is null (data pipeline not run yet) the score comes back null too,
+    // and the frontend shows "Data not available" rather than a misleading 0.
+    const rentScore = rentAffordabilityScore(r.rent_to_pension_ratio);
+    const cScore    = communityScore(r.volunteering_rate_percentile, r.lone_household_percentile);
+    const gpCount   = facilities.gp || null;
+
     res.json({
       sa2_code:  r.sa2_code,
       sa2_name:  r.sa2_name,
@@ -96,6 +201,24 @@ async function getAreaProfile(req, res, next) {
       lga_name:  r.lga_name,
       postcode:  r.postcode,
       data_year: r.data_year,
+
+      // Flat fields - what the current dashboard template reads directly.
+      // Keeping these at the top level means the Vue components don't need
+      // to know about the nested structure below.
+      population_65_plus:       r.population_65_plus,
+      median_weekly_rent:       r.median_weekly_rent,
+      gp_count:                 gpCount,
+      hospital_count:           facilities.hospital || null,
+      pharmacy_count:           facilities.pharmacy || null,
+      rent_affordability_score: rentScore,
+      rent_affordability_label: rentAffordabilityLabel(rentScore),
+      community_score:          cScore,
+      community_score_label:    communityScoreLabel(cScore),
+      healthcare_rating:        healthcareRating(gpCount, r.population_65_plus),
+      quick_insight:            quickInsight(r, rentScore, gpCount),
+
+      // Full nested data for future dashboard sections (affordability deep-dive,
+      // health gap finder, isolation risk, etc.)
       demographics: {
         population_total:          r.population_total,
         population_65_plus:        r.population_65_plus,
