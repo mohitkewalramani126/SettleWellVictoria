@@ -2,18 +2,18 @@
   <div class="page">
 
     <!-- ─────────────────────────────────────────────────────────────────
-         Navbar - logo is a RouterLink so clicking it from any page
-         always returns to home. The anchor links scroll to sections
-         below the fold for users who want more context before searching.
+         Navbar - white, slim, no blur theatrics.
+         Logo uses mix-blend-mode: multiply so only the icon shows through
+         against the white background - no white JPEG box.
          ───────────────────────────────────────────────────────────────── -->
     <nav class="navbar" aria-label="Site navigation">
-      <RouterLink to="/" class="nav-logo-link" aria-label="SettleWell Victoria - back to home">
+      <RouterLink to="/" class="nav-logo-link" aria-label="SettleWell Victoria home">
         <img
           src="/logo.jpeg"
           alt="SettleWell Victoria"
           class="nav-logo-img"
-          width="180"
-          height="54"
+          width="200"
+          height="60"
           fetchpriority="high"
         />
       </RouterLink>
@@ -26,33 +26,25 @@
     <main role="main">
 
       <!-- ─────────────────────────────────────────────────────────────────
-           Hero - two column split.
-           Left: headline, subtext, search, quick towns.
-           Right: sample data card that shows what the tool actually does.
-           The asymmetry breaks the "AI homepage template" pattern.
+           Hero - left column is the pitch, right column is the promise.
+           Right side uses topographic lines (CSS only, no images) to
+           suggest terrain and place without needing a map asset.
            ───────────────────────────────────────────────────────────────── -->
       <section class="hero" aria-label="Find a Victorian area">
 
         <div class="hero-left">
 
-          <!-- Kicker label -->
-          <div class="hero-kicker anim-1">
-            <span class="kicker-dot" aria-hidden="true"></span>
-            Victorian regional area explorer
-          </div>
+          <p class="hero-eyebrow anim-1">Victorian regional area explorer</p>
 
-          <!-- Main headline - large, serif, direct.
-               "Moving?" is the question this tool answers. -->
           <h1 class="hero-h1 anim-2">
-            Moving to regional<br />Victoria?
+            Know before<br />you <span class="h1-accent">move.</span>
           </h1>
 
           <p class="hero-sub anim-3">
-            Look up any Victorian town before you commit. Healthcare access,
-            weekly rent, and how connected the community is - all in one place.
+            Look up any Victorian town before you commit. Healthcare, rent, and
+            community connections - all from government data, all in one place.
           </p>
 
-          <!-- Search box -->
           <div
             class="search-wrap anim-4"
             role="search"
@@ -105,7 +97,6 @@
               Try "Ballarat", "Geelong North", or a 4-digit postcode
             </p>
 
-            <!-- Results dropdown -->
             <ul
               v-if="store.searchResults.length > 0"
               id="search-results"
@@ -131,13 +122,10 @@
                   <span class="result-name">{{ area.sa2_name }}</span>
                   <span class="result-lga" v-if="area.lga_name">{{ area.lga_name }}</span>
                 </div>
-                <span class="result-postcode" v-if="area.postcode">
-                  {{ area.postcode }}
-                </span>
+                <span class="result-postcode" v-if="area.postcode">{{ area.postcode }}</span>
               </li>
             </ul>
 
-            <!-- Error / empty state -->
             <p v-if="store.error" class="search-msg error" role="alert">
               Could not reach the server. Check your connection and try again.
             </p>
@@ -150,8 +138,6 @@
             </p>
           </div>
 
-          <!-- Quick-start featured towns.
-               Lets users who don't know exact names still get started fast. -->
           <div class="quick-start anim-5" aria-label="Browse popular regional areas">
             <span class="quick-label">Popular areas</span>
             <div class="towns-row">
@@ -171,111 +157,104 @@
 
         </div>
 
-        <!-- Right column: preview card.
-             Showing a sample result answers the question "what will I see?"
-             before a user decides whether to search. -->
-        <aside class="hero-right anim-2" aria-label="Example area data preview">
-          <div class="preview-card">
-
-            <div class="preview-header">
-              <span class="preview-badge">Example result</span>
-              <h2 class="preview-name">Ballarat Central</h2>
-              <p class="preview-lga">City of Ballarat</p>
-            </div>
-
-            <div class="preview-body">
-
-              <!-- Rent affordability -->
-              <div class="preview-metric">
-                <div class="pm-top">
-                  <span class="pm-label">Rent affordability</span>
-                  <span class="pm-value green">72 / 100</span>
-                </div>
-                <div class="pm-bar-bg" aria-hidden="true">
-                  <div class="pm-bar-fill green" style="--w: 72%"></div>
-                </div>
-                <span class="pm-verdict green-text">Good affordability</span>
-              </div>
-
-              <!-- Community score -->
-              <div class="preview-metric">
-                <div class="pm-top">
-                  <span class="pm-label">Community connections</span>
-                  <span class="pm-value amber">58 / 100</span>
-                </div>
-                <div class="pm-bar-bg" aria-hidden="true">
-                  <div class="pm-bar-fill amber" style="--w: 58%"></div>
-                </div>
-                <span class="pm-verdict amber-text">Some support</span>
-              </div>
-
-              <!-- Healthcare row -->
-              <div class="preview-services">
-                <div class="ps-item">
-                  <span class="ps-count">8</span>
-                  <span class="ps-label">GP clinics</span>
-                </div>
-                <div class="ps-item">
-                  <span class="ps-count">2</span>
-                  <span class="ps-label">Hospitals</span>
-                </div>
-                <div class="ps-item">
-                  <span class="ps-count">$320</span>
-                  <span class="ps-label">Weekly rent</span>
-                </div>
-              </div>
-
-              <!-- Insight line -->
-              <p class="preview-insight">
-                "Rent is affordable on the pension and GP access is strong."
+        <!-- Right column: what you get - no fake preview data, just the
+             clear promise of what's inside. Topographic lines in the bg. -->
+        <aside class="hero-right anim-2" aria-label="What the tool provides">
+          <div class="what-card">
+            <div class="what-topo" aria-hidden="true"></div>
+            <div class="what-body">
+              <p class="what-heading">Six things you'll see</p>
+              <ul class="what-list">
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  GP clinics and hospitals nearby
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Median weekly rent
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Rent as a share of the Age Pension
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Volunteering and community activity
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Aged care availability
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Recorded crime rates by LGA
+                </li>
+              </ul>
+              <p class="what-source">
+                ABS Census 2021 · AIHW 2024 · Crime Statistics Agency
               </p>
             </div>
-
-            <p class="preview-cta">Search any Victorian town to see its real data</p>
           </div>
         </aside>
 
       </section>
 
       <!-- ─────────────────────────────────────────────────────────────────
-           Stats strip - gives the scope of the dataset at a glance.
-           Appears between hero and "how it works" section.
+           Scope band - four facts about the dataset, horizontal row.
+           Uses a left border on each number instead of a dark background.
            ───────────────────────────────────────────────────────────────── -->
-      <div class="stats-strip" aria-label="Dataset coverage">
-        <div class="stat-item" v-for="stat in coverageStats" :key="stat.number">
-          <span class="stat-number">{{ stat.number }}</span>
-          <span class="stat-desc">{{ stat.desc }}</span>
+      <div class="scope-band" aria-label="Dataset coverage">
+        <div class="scope-item" v-for="stat in coverageStats" :key="stat.number">
+          <span class="scope-num">{{ stat.number }}</span>
+          <span class="scope-desc">{{ stat.desc }}</span>
         </div>
       </div>
 
       <!-- ─────────────────────────────────────────────────────────────────
-           How it works - three numbered steps.
-           Anchored from the navbar so users can jump here directly.
+           How it works - numbered table rows with tagged step labels.
+           No giant muted background numbers. Each step gets a small
+           boxed tag and a clear heading.
            ───────────────────────────────────────────────────────────────── -->
       <section id="how-it-works" class="steps-section" aria-labelledby="steps-h2">
         <div class="section-inner">
-          <h2 id="steps-h2" class="section-h2">How it works</h2>
-          <p class="section-sub">Three steps. No account needed.</p>
-          <div class="steps-grid">
-            <div class="step" v-for="step in steps" :key="step.num">
-              <span class="step-num" aria-hidden="true">{{ step.num }}</span>
-              <h3>{{ step.title }}</h3>
-              <p>{{ step.body }}</p>
+          <h2 id="steps-h2" class="section-h2 scroll-reveal">How it works</h2>
+          <p class="section-lead scroll-reveal">Three steps. No account needed.</p>
+          <div class="steps-table">
+            <div
+              class="step-row scroll-reveal"
+              v-for="(step, i) in steps"
+              :key="step.num"
+              :style="{ '--reveal-delay': (i * 0.12) + 's' }"
+            >
+              <div class="step-tag-col">
+                <span class="step-tag" :aria-label="'Step ' + step.num">{{ step.num }}</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">{{ step.title }}</h3>
+                <p class="step-body">{{ step.body }}</p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <!-- ─────────────────────────────────────────────────────────────────
-           What you can check - a more visual breakdown of the four
-           data categories. Each one is left-aligned with a large label.
+           What you can check - 2x2 grid, sharp corners, per-category
+           accent colour on hover. No generic rounded white cards.
            ───────────────────────────────────────────────────────────────── -->
       <section class="categories-section" aria-labelledby="cat-h2">
         <div class="section-inner">
-          <h2 id="cat-h2" class="section-h2">What you can check</h2>
-          <p class="section-sub">Real data. Practical questions.</p>
+          <h2 id="cat-h2" class="section-h2 scroll-reveal">What you can check</h2>
+          <p class="section-lead scroll-reveal">Real data. Practical questions.</p>
           <div class="cat-grid">
-            <div class="cat-card" v-for="cat in categories" :key="cat.title">
+            <div
+              class="cat-cell scroll-reveal"
+              v-for="(cat, i) in categories"
+              :key="cat.title"
+              :data-cat="cat.key"
+              :style="{ '--reveal-delay': (i * 0.1) + 's' }"
+            >
+              <p class="cat-num" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</p>
               <p class="cat-title">{{ cat.title }}</p>
               <p class="cat-body">{{ cat.body }}</p>
               <ul class="cat-list" aria-label="Examples">
@@ -287,16 +266,22 @@
       </section>
 
       <!-- ─────────────────────────────────────────────────────────────────
-           About the data - where the numbers come from.
-           Trust is especially important for an older audience making
-           a major housing decision.
+           About the data - simple ruled rows, not cards.
+           Source names as bold inline labels.
            ───────────────────────────────────────────────────────────────── -->
-      <section id="about-data" class="about-section" aria-labelledby="about-h2">
+      <section id="about-data" class="sources-section" aria-labelledby="about-h2">
         <div class="section-inner">
-          <h2 id="about-h2" class="section-h2">About the data</h2>
-          <p class="section-sub">All figures come from publicly available government datasets.</p>
-          <div class="sources-grid">
-            <div class="source-card" v-for="src in dataSources" :key="src.name">
+          <h2 id="about-h2" class="section-h2 scroll-reveal">About the data</h2>
+          <p class="section-lead scroll-reveal">
+            All figures come from publicly available government datasets.
+          </p>
+          <div class="sources-list">
+            <div
+              class="source-row scroll-reveal"
+              v-for="(src, i) in dataSources"
+              :key="src.name"
+              :style="{ '--reveal-delay': (i * 0.08) + 's' }"
+            >
               <p class="src-name">{{ src.name }}</p>
               <p class="src-desc">{{ src.desc }}</p>
             </div>
@@ -306,22 +291,30 @@
 
     </main>
 
-    <!-- Footer with logo and attribution -->
+    <!-- ─────────────────────────────────────────────────────────────────
+         Footer - dark background. Logo inside a white container so the
+         JPEG background doesn't bleed into the dark surface.
+         ───────────────────────────────────────────────────────────────── -->
     <footer class="footer" role="contentinfo">
       <div class="footer-inner">
-        <RouterLink to="/" class="footer-logo-link" aria-label="SettleWell Victoria - back to top">
-          <img
-            src="/logo.jpeg"
-            alt="SettleWell Victoria"
-            class="footer-logo-img"
-            width="160"
-            height="48"
-            loading="lazy"
-          />
+        <RouterLink to="/" class="footer-logo-link" aria-label="SettleWell Victoria home">
+          <div class="footer-logo-wrap">
+            <img
+              src="/logo.jpeg"
+              alt="SettleWell Victoria"
+              class="footer-logo-img"
+              width="160"
+              height="48"
+              loading="lazy"
+            />
+          </div>
         </RouterLink>
         <p class="footer-copy">
           Built for Victorians planning their next move.
           Data from ABS 2021, AIHW 2024, Crime Statistics Agency Victoria, and OpenStreetMap.
+        </p>
+        <p class="footer-legal">
+          General information only. Not financial or medical advice.
         </p>
       </div>
     </footer>
@@ -330,35 +323,32 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { useAreaStore } from '../stores/area';
 
-const store       = useAreaStore();
-const router      = useRouter();
-const query       = ref('');
-const searched    = ref(false);
+const store        = useAreaStore();
+const router       = useRouter();
+const query        = ref('');
+const searched     = ref(false);
 const inputFocused = ref(false);
 
-// Featured towns with their region label shown in the chip.
-// The region gives older users geographic context without needing a map.
 const featuredTowns = [
   { name: 'Ballarat',    region: 'Central' },
   { name: 'Bendigo',     region: 'Central' },
   { name: 'Geelong',     region: 'South West' },
-  { name: 'Shepparton', region: 'Hume' },
-  { name: 'Wangaratta', region: 'Hume' },
+  { name: 'Shepparton',  region: 'Hume' },
+  { name: 'Wangaratta',  region: 'Hume' },
   { name: 'Warrnambool', region: 'South West' },
-  { name: 'Mildura',    region: 'Loddon Mallee' },
-  { name: 'Wodonga',    region: 'Hume' },
+  { name: 'Mildura',     region: 'Loddon Mallee' },
+  { name: 'Wodonga',     region: 'Hume' },
 ];
 
-// Stats strip - scope of the dataset
 const coverageStats = [
-  { number: '525+',  desc: 'Victorian SA2 regions covered' },
-  { number: '6',     desc: 'data categories per area' },
-  { number: '2021',  desc: 'ABS Census - most recent' },
-  { number: 'Free',  desc: 'no account or sign-up' },
+  { number: '525+', desc: 'Victorian SA2 regions' },
+  { number: '6',    desc: 'data categories per area' },
+  { number: '2021', desc: 'ABS Census - most recent' },
+  { number: 'Free', desc: 'no account required' },
 ];
 
 const steps = [
@@ -381,37 +371,58 @@ const steps = [
 
 const categories = [
   {
+    key: 'healthcare',
     title: 'Healthcare',
     body: 'How many GPs, hospitals, and pharmacies are nearby.',
     items: ['GP clinics within the SA2', 'Hospital count', 'Pharmacy access', 'Aged care availability'],
   },
   {
+    key: 'affordability',
     title: 'Affordability',
     body: 'How far the Age Pension stretches in each town.',
     items: ['Median weekly rent', 'Rent-to-pension ratio', 'Rental stress rate', 'Vacancy rate'],
   },
   {
+    key: 'community',
     title: 'Community',
     body: 'Signals of an active, connected local community.',
     items: ['Volunteering rate', 'Lone-person households', 'Libraries and community centres', 'Transport frequency'],
   },
   {
+    key: 'safety',
     title: 'Safety',
-    body: 'Recorded crime rates compared to the Melbourne average.',
-    items: ['Total offences per 100,000', 'Family violence rate', 'Top offence categories', 'Melbourne comparison'],
+    body: 'Recorded crime rates by local government area.',
+    items: ['Total offences per 100,000', 'Family violence rate', 'Property crime rate', 'Violent crime rate'],
   },
 ];
 
 const dataSources = [
-  { name: 'ABS Census 2021',        desc: 'Population, income, household composition, and health condition data at SA2 level.' },
-  { name: 'SEIFA 2021',             desc: 'Socio-economic advantage and disadvantage scores by area.' },
-  { name: 'AIHW 2024',             desc: 'Aged care places, home care packages, and health service data.' },
-  { name: 'GEN Aged Care',          desc: 'Residential care places and home care packages at LGA level.' },
+  { name: 'ABS Census 2021',         desc: 'Population, income, household composition, and health condition data at SA2 level.' },
+  { name: 'SEIFA 2021',              desc: 'Socio-economic advantage and disadvantage scores by area.' },
+  { name: 'AIHW 2024',              desc: 'Aged care places, home care packages, and health service data.' },
+  { name: 'GEN Aged Care',           desc: 'Residential care places and home care packages at LGA level.' },
   { name: 'Crime Statistics Agency', desc: 'Recorded offence rates and family violence data for Victorian LGAs.' },
-  { name: 'OpenStreetMap',          desc: 'GP clinics, hospitals, pharmacies, and community facilities.' },
+  { name: 'OpenStreetMap',           desc: 'GP clinics, hospitals, pharmacies, and community facilities.' },
 ];
 
-// Search handler. Navigates directly if only one result comes back.
+// Scroll-reveal using IntersectionObserver - triggers once per element
+// as it enters the viewport. CSS transition handles the visual effect.
+onMounted(() => {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+  );
+  document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
+});
+
+// Auto-navigate when exactly one result comes back.
 async function handleSearch() {
   const q = query.value.trim();
   if (q.length < 2) return;
@@ -422,7 +433,6 @@ async function handleSearch() {
   }
 }
 
-// Quick-start chip - pre-fills and runs the search in one click.
 function quickSearch(townName) {
   query.value = townName;
   handleSearch();
@@ -432,7 +442,6 @@ function goToArea(sa2Code) {
   router.push(`/area/${sa2Code}`);
 }
 
-// Arrow-key navigation through the dropdown results list.
 function focusResult(index) {
   const items = document.querySelectorAll('#search-results .result-item');
   if (items[index]) items[index].focus();
@@ -442,76 +451,79 @@ function focusResult(index) {
 <style scoped>
 /* ── Design tokens ────────────────────────────────────────────────────────── */
 .page {
-  --cream:        #F6F1E9;
-  --cream-mid:    #EEE8DC;
-  --cream-dark:   #E5DDD1;
-  --forest:       #1B3C30;
-  --forest-mid:   #27564A;
-  --forest-light: #EAF2EE;
-  --forest-faint: rgba(27,60,48,0.07);
-  --gold:         #C4973A;
-  --gold-bg:      #FDF6E8;
-  --text-hd:      #111810;
-  --text-body:    #3D3A35;
-  --text-muted:   #8A8580;
-  --white:        #FFFFFF;
-  --border:       #DDD6CB;
-  --green:        #2A7348;
-  --green-bg:     #E8F4EE;
-  --amber:        #B5601A;
-  --amber-bg:     #FBF0E4;
-  --card-shadow:  0 2px 16px rgba(27,60,48,0.08);
+  /* New palette - away from the cream/forest-green AI template */
+  --bg:       #FAFAF8;
+  --surface:  #F2EDE7;
+  --black:    #181410;
+  --rust:     #BE3B1C;
+  --rust-dk:  #98300F;
+  --blue:     #2D4B8E;
+  --muted:    #706B67;
+  --border:   #E0DAD4;
+  --white:    #FFFFFF;
+  --green:    #256840;
+  --amber:    #A05010;
+  --shadow:   0 1px 4px rgba(24,20,16,0.08);
+
+  /* Heading font: Bitter (slab serif) - distinct from Playfair, very readable */
+  --font-display: 'Bitter', Georgia, serif;
+  /* Body: Source Sans 3 - clean, functional, good at small sizes */
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
 
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 18px;
-  color: var(--text-body);
-
-  /*
-    Fine dot grid over cream - gives the page depth and a cartographic/
-    data feel without any image files. Very subtle at 0.15 opacity.
-  */
-  background-color: var(--cream);
-  background-image: radial-gradient(
-    circle at 1px 1px,
-    rgba(27,60,48,0.15) 1px,
-    transparent 0
-  );
-  background-size: 24px 24px;
+  color: var(--black);
+  background: var(--bg);
 }
 
 /* ── Reduced motion ───────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .anim-1, .anim-2, .anim-3, .anim-4, .anim-5 { animation: none !important; opacity: 1 !important; }
-  .pm-bar-fill   { animation: none !important; width: var(--w, 0%) !important; }
-  .dot-loader span { animation: none !important; opacity: 1 !important; }
+  .anim-1, .anim-2, .anim-3, .anim-4, .anim-5 {
+    animation: none !important; opacity: 1 !important;
+  }
+  .dot-loader span  { animation: none !important; opacity: 1 !important; }
+  .what-tick        { animation: none !important; }
+  .scroll-reveal    { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
 
-/* ── Animations ───────────────────────────────────────────────────────────── */
+/* ── Page-load animations ─────────────────────────────────────────────────── */
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(22px); }
-  to   { opacity: 1; transform: translateY(0);    }
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes slideDown {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: translateY(0);    }
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
-.anim-1 { animation: fadeUp 0.55s ease forwards;        opacity: 0; }
-.anim-2 { animation: fadeUp 0.55s ease 0.1s forwards;   opacity: 0; }
-.anim-3 { animation: fadeUp 0.55s ease 0.2s forwards;   opacity: 0; }
-.anim-4 { animation: fadeUp 0.55s ease 0.3s forwards;   opacity: 0; }
-.anim-5 { animation: fadeUp 0.55s ease 0.42s forwards;  opacity: 0; }
+.anim-1 { animation: fadeUp 0.5s ease forwards;        opacity: 0; }
+.anim-2 { animation: fadeUp 0.5s ease 0.08s forwards;  opacity: 0; }
+.anim-3 { animation: fadeUp 0.5s ease 0.18s forwards;  opacity: 0; }
+.anim-4 { animation: fadeUp 0.5s ease 0.28s forwards;  opacity: 0; }
+.anim-5 { animation: fadeUp 0.5s ease 0.4s forwards;   opacity: 0; }
+
+/* ── Scroll-reveal ────────────────────────────────────────────────────────── */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity  0.55s ease var(--reveal-delay, 0s),
+    transform 0.55s ease var(--reveal-delay, 0s);
+}
+
+.scroll-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
 
 /* ── Navbar ───────────────────────────────────────────────────────────────── */
 .navbar {
-  background: rgba(255,255,255,0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+  background: var(--white);
+  border-bottom: 2px solid var(--black);
   padding: 0 48px;
   height: 72px;
   display: flex;
@@ -522,195 +534,192 @@ function focusResult(index) {
   z-index: 200;
 }
 
-/* Logo as a link - full clickable area, not just the image */
 .nav-logo-link {
   display: flex;
   align-items: center;
   text-decoration: none;
   min-height: 44px;
-  min-width: 44px;
 }
 
 .nav-logo-link:focus-visible {
-  outline: 2px solid var(--forest);
+  outline: 2px solid var(--rust);
   outline-offset: 4px;
-  border-radius: 6px;
 }
 
-/* Logo image - tall enough to read, not so big it crowds the navbar */
+/* mix-blend-mode: multiply makes white JPEG background invisible on white navbar */
 .nav-logo-img {
-  height: 52px;
+  height: 60px;
   width: auto;
   display: block;
   object-fit: contain;
+  mix-blend-mode: multiply;
 }
 
 .nav-links {
   display: flex;
-  gap: 36px;
+  gap: 32px;
   align-items: center;
 }
 
 .nav-link {
-  font-size: 0.92rem;
-  font-weight: 400;
-  color: var(--text-body);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--black);
   text-decoration: none;
   min-height: 44px;
   display: flex;
   align-items: center;
   position: relative;
+  letter-spacing: 0.01em;
   transition: color 0.15s;
 }
 
+/* Underline grows from left on hover - not a box, not a pill */
 .nav-link::after {
   content: '';
   position: absolute;
-  bottom: 12px;
+  bottom: 14px;
   left: 0;
   width: 0;
-  height: 1.5px;
-  background: var(--forest);
+  height: 2px;
+  background: var(--rust);
   transition: width 0.2s ease;
 }
 
-.nav-link:hover        { color: var(--forest); }
+.nav-link:hover        { color: var(--rust); }
 .nav-link:hover::after { width: 100%; }
 
 .nav-link:focus-visible {
-  outline: 2px solid var(--forest);
+  outline: 2px solid var(--rust);
   outline-offset: 4px;
-  border-radius: 3px;
 }
 
 /* ── Hero ─────────────────────────────────────────────────────────────────── */
 .hero {
   display: grid;
-  grid-template-columns: 1fr 400px;
-  gap: 56px;
+  grid-template-columns: 1fr 380px;
+  gap: 64px;
   align-items: start;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 80px 48px 88px;
+  padding: 72px 48px 80px;
   width: 100%;
 }
 
-/* Kicker: small label above the headline */
-.hero-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+/* Plain text eyebrow - no pill, no dot, no border-radius */
+.hero-eyebrow {
+  font-family: var(--font-body);
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--forest);
+  color: var(--rust);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  background: var(--forest-light);
-  border: 1px solid rgba(27,60,48,0.18);
-  padding: 6px 14px 6px 10px;
-  border-radius: 100px;
-  margin-bottom: 24px;
+  letter-spacing: 0.12em;
+  margin: 0 0 20px;
 }
 
-.kicker-dot {
-  width: 7px;
-  height: 7px;
-  background: var(--forest);
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-/* Large headline - this is what the user will remember */
+/* Bitter 900 - very different from Playfair. Punchy, editorial. */
 .hero-h1 {
-  font-family: 'Playfair Display', serif;
-  font-size: clamp(3rem, 6vw, 5rem);
-  font-weight: 800;
-  line-height: 1.08;
-  color: var(--forest);
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 6vw, 5.2rem);
+  font-weight: 900;
+  line-height: 1.06;
+  color: var(--black);
   margin: 0 0 24px;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+/* The accent word gets the rust color + a short underline decoration */
+.h1-accent {
+  color: var(--rust);
+  position: relative;
+}
+
+.h1-accent::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 3px;
+  background: var(--rust);
+  border-radius: 2px;
 }
 
 .hero-sub {
   font-size: 1.1rem;
   font-weight: 300;
-  color: var(--text-body);
+  color: var(--muted);
   line-height: 1.75;
-  margin: 0 0 40px;
+  margin: 0 0 36px;
   max-width: 480px;
 }
 
 /* ── Search ───────────────────────────────────────────────────────────────── */
 .search-wrap {
-  margin-bottom: 32px;
+  margin-bottom: 28px;
   position: relative;
 }
 
-/* Single-row input + button on a white pill */
+/* Sharp input - no 16px border-radius, just 6px */
 .search-field {
   display: flex;
   align-items: center;
   background: var(--white);
   border: 2px solid var(--border);
-  border-radius: 16px;
-  padding: 7px 7px 7px 22px;
-  box-shadow: var(--card-shadow);
+  border-radius: 6px;
+  padding: 6px 6px 6px 20px;
   gap: 8px;
-  /* Only animate specific props - never transition: all */
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.18s, box-shadow 0.18s;
 }
 
 .search-field.focused,
 .search-field:focus-within {
-  border-color: var(--forest);
-  box-shadow: 0 4px 24px rgba(27,60,48,0.14);
+  border-color: var(--rust);
+  box-shadow: 0 0 0 3px rgba(190,59,28,0.1);
 }
 
 .search-field input {
   flex: 1;
-  min-width: 0; /* prevents flex child overflow */
+  min-width: 0;
   border: none;
   outline: none;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 1.05rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
   font-weight: 400;
-  color: var(--text-hd);
+  color: var(--black);
   background: transparent;
-  min-height: 48px;
+  min-height: 46px;
 }
 
-.search-field input::placeholder { color: var(--text-muted); }
-.search-field input:focus         { outline: none; } /* parent shows focus ring */
+.search-field input::placeholder { color: var(--muted); }
+.search-field input:focus         { outline: none; }
 
 .search-btn {
-  background: var(--forest);
+  background: var(--rust);
   color: var(--white);
   border: none;
-  border-radius: 12px;
-  padding: 14px 32px;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
+  border-radius: 4px;
+  padding: 13px 28px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
   cursor: pointer;
-  min-height: 48px;
-  min-width: 112px;
+  min-height: 46px;
+  min-width: 108px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background 0.18s, opacity 0.18s;
+  letter-spacing: 0.02em;
+  transition: background 0.16s;
 }
 
-.search-btn:hover:not(:disabled) { background: var(--forest-mid); }
-.search-btn:disabled              { opacity: 0.55; cursor: not-allowed; }
+.search-btn:hover:not(:disabled) { background: var(--rust-dk); }
+.search-btn:disabled              { opacity: 0.5; cursor: not-allowed; }
+.search-btn:focus-visible         { outline: 2px solid var(--rust); outline-offset: 3px; }
 
-.search-btn:focus-visible {
-  outline: 2px solid var(--forest);
-  outline-offset: 3px;
-}
-
-/* Animated loading dots inside the button */
 .dot-loader {
   display: flex;
   align-items: center;
@@ -722,34 +731,39 @@ function focusResult(index) {
   height: 5px;
   background: white;
   border-radius: 50%;
-  animation: dotPulse 1.1s ease-in-out infinite;
+  animation: dotBounce 1.1s ease-in-out infinite;
 }
 
 .dot-loader span:nth-child(2) { animation-delay: 0.18s; }
 .dot-loader span:nth-child(3) { animation-delay: 0.36s; }
 
-@keyframes dotPulse {
+@keyframes dotBounce {
   0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
-  40%           { opacity: 1;   transform: scale(1);   }
+  40%           { opacity: 1;   transform: scale(1); }
 }
 
 .search-tip {
   font-size: 0.82rem;
-  color: var(--text-muted);
-  margin: 10px 0 0;
+  color: var(--muted);
+  margin: 8px 0 0;
   font-weight: 300;
 }
 
 /* Results dropdown */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 .results-list {
   list-style: none;
-  padding: 6px;
-  margin: 10px 0 0;
+  padding: 4px;
+  margin: 8px 0 0;
   background: var(--white);
-  border: 1.5px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 10px 32px rgba(27,60,48,0.13);
-  animation: slideDown 0.18s ease forwards;
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--black);
+  animation: slideDown 0.16s ease forwards;
   position: relative;
   z-index: 100;
 }
@@ -758,24 +772,17 @@ function focusResult(index) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 13px 16px;
-  border-radius: 11px;
+  padding: 12px 14px;
+  border-radius: 3px;
   cursor: pointer;
-  min-height: 56px;
+  min-height: 54px;
   gap: 12px;
-  transition: background 0.12s;
+  transition: background 0.1s;
 }
 
-.result-item:hover,
-.result-item:focus {
-  background: var(--forest-light);
-}
-
-.result-item:focus           { outline: none; }
-.result-item:focus-visible   {
-  outline: 2px solid var(--forest);
-  outline-offset: -2px;
-}
+.result-item:hover, .result-item:focus { background: var(--surface); }
+.result-item:focus                     { outline: none; }
+.result-item:focus-visible             { outline: 2px solid var(--rust); outline-offset: -2px; }
 
 .result-left {
   display: flex;
@@ -784,62 +791,62 @@ function focusResult(index) {
 }
 
 .result-name {
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--text-hd);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--black);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .result-lga {
-  font-size: 0.82rem;
-  color: var(--text-muted);
+  font-size: 0.8rem;
+  color: var(--muted);
   font-weight: 300;
 }
 
 .result-postcode {
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: var(--cream-dark);
-  padding: 3px 9px;
-  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 3px 8px;
+  border-radius: 3px;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 
-/* Search feedback messages */
 .search-msg {
-  font-size: 0.9rem;
-  margin: 10px 0 0;
-  padding: 13px 18px;
-  border-radius: 12px;
+  font-size: 0.88rem;
+  margin: 8px 0 0;
+  padding: 12px 16px;
+  border-radius: 4px;
   line-height: 1.5;
+  border-left: 3px solid currentColor;
 }
 
-.search-msg.error { background: #FBEAEA; color: #A82828; }
-.search-msg.empty { background: var(--cream-mid); color: var(--text-body); }
+.search-msg.error { background: #FBEAEA; color: #9B2323; }
+.search-msg.empty { background: var(--surface); color: var(--muted); }
 
 /* ── Quick-start chips ────────────────────────────────────────────────────── */
 .quick-start {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .quick-label {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.1em;
 }
 
 .towns-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .town-chip {
@@ -847,254 +854,180 @@ function focusResult(index) {
   flex-direction: column;
   align-items: flex-start;
   background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 16px 8px;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: var(--text-hd);
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 14px 6px;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--black);
   cursor: pointer;
   min-height: 44px;
   line-height: 1.2;
-  transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
 }
 
 .town-chip:hover {
-  background: var(--forest-light);
-  border-color: var(--forest);
-  color: var(--forest);
-  box-shadow: 0 2px 10px rgba(27,60,48,0.1);
+  border-color: var(--rust);
+  background: #FDF3F0;
+  color: var(--rust);
 }
 
 .town-chip:focus-visible {
-  outline: 2px solid var(--forest);
+  outline: 2px solid var(--rust);
   outline-offset: 2px;
 }
 
-/* Small region label inside the chip */
 .town-region {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 300;
-  color: var(--text-muted);
+  color: var(--muted);
   display: block;
   margin-top: 1px;
 }
 
-.town-chip:hover .town-region {
-  color: var(--forest-mid);
-}
+.town-chip:hover .town-region { color: var(--rust-dk); opacity: 0.7; }
 
-/* ── Preview card (right column) ─────────────────────────────────────────── */
+/* ── What card (hero right) ───────────────────────────────────────────────── */
 .hero-right {
   position: sticky;
-  top: 92px; /* below the 72px navbar */
+  top: 88px;
 }
 
-.preview-card {
+.what-card {
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 5px 5px 0 var(--black);
+}
+
+/* Topographic lines - CSS-only terrain pattern, no image files needed.
+   Suggests landscape and place without a real map asset. */
+.what-topo {
+  height: 72px;
+  background-color: var(--rust);
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 10px,
+      rgba(255,255,255,0.12) 10px,
+      rgba(255,255,255,0.12) 11px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 18px,
+      rgba(255,255,255,0.06) 18px,
+      rgba(255,255,255,0.06) 19px
+    );
+}
+
+.what-body {
+  padding: 24px 24px 20px;
   background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 12px 40px rgba(27,60,48,0.13), 0 2px 8px rgba(27,60,48,0.06);
 }
 
-.preview-header {
-  background: var(--forest);
-  padding: 28px 28px 24px;
-}
-
-.preview-badge {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: rgba(255,255,255,0.55);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  border: 1px solid rgba(255,255,255,0.2);
-  padding: 3px 9px;
-  border-radius: 5px;
-  margin-bottom: 12px;
-}
-
-/* h2 inside aria-hidden="true" aside - just for visual styling */
-.preview-name {
-  font-family: 'Playfair Display', serif;
-  font-size: 1.5rem;
+.what-heading {
+  font-family: var(--font-display);
+  font-size: 1rem;
   font-weight: 700;
-  color: var(--white);
-  margin: 0 0 6px;
-  text-wrap: balance;
-  line-height: 1.2;
+  color: var(--black);
+  margin: 0 0 18px;
+  letter-spacing: -0.01em;
 }
 
-.preview-lga {
-  font-size: 0.85rem;
-  color: rgba(255,255,255,0.55);
-  margin: 0;
-  font-weight: 300;
-}
-
-.preview-body {
-  padding: 24px 28px 20px;
-}
-
-/* Individual metric row inside the preview card */
-.preview-metric {
-  margin-bottom: 20px;
-}
-
-.pm-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 8px;
-}
-
-.pm-label {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.pm-value {
-  font-family: 'Playfair Display', serif;
-  font-size: 1.1rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.pm-value.green { color: var(--green); }
-.pm-value.amber { color: var(--amber); }
-
-/* Animated score bar */
-.pm-bar-bg {
-  height: 6px;
-  background: var(--border);
-  border-radius: 3px;
-  overflow: hidden;
-  margin-bottom: 6px;
-}
-
-@keyframes barGrow {
-  from { width: 0; }
-  to   { width: var(--w, 0%); }
-}
-
-.pm-bar-fill {
-  height: 100%;
-  border-radius: 3px;
-  width: 0;
-  animation: barGrow 1.1s ease forwards 0.9s;
-}
-
-.pm-bar-fill.green { background: var(--green); }
-.pm-bar-fill.amber { background: var(--amber); }
-
-.pm-verdict {
-  font-size: 0.8rem;
-  font-weight: 500;
-}
-
-.pm-verdict.green-text { color: var(--green); }
-.pm-verdict.amber-text { color: var(--amber); }
-
-/* Three-column mini service strip */
-.preview-services {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 20px 0;
-  padding: 16px;
-  background: var(--cream);
-  border-radius: 12px;
-}
-
-.ps-item {
+.what-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
   display: flex;
   flex-direction: column;
+  gap: 0;
+}
+
+.what-item {
+  display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 12px;
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--black);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  line-height: 1.4;
 }
 
-.ps-count {
-  font-family: 'Playfair Display', serif;
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--forest);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+.what-item:last-child { border-bottom: none; }
+
+/* Square tick - not an icon library, just a CSS box with a checkmark */
+.what-tick {
+  width: 18px;
+  height: 18px;
+  background: var(--rust);
+  border-radius: 3px;
+  flex-shrink: 0;
+  position: relative;
 }
 
-.ps-label {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  text-align: center;
-  line-height: 1.3;
+.what-tick::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  width: 5px;
+  height: 2.5px;
+  border-left: 2px solid white;
+  border-bottom: 2px solid white;
+  transform: rotate(-45deg);
+  transform-origin: left bottom;
 }
 
-.preview-insight {
-  font-size: 0.88rem;
-  color: var(--text-body);
-  font-style: italic;
-  line-height: 1.6;
+.what-source {
+  font-size: 0.75rem;
+  color: var(--muted);
   margin: 0;
   font-weight: 300;
-  border-left: 3px solid var(--forest);
-  padding-left: 12px;
-}
-
-.preview-cta {
-  padding: 14px 28px;
-  background: var(--cream);
+  line-height: 1.5;
   border-top: 1px solid var(--border);
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin: 0;
-  text-align: center;
-  font-weight: 400;
+  padding-top: 14px;
 }
 
-/* ── Stats strip ──────────────────────────────────────────────────────────── */
-.stats-strip {
-  background: var(--forest);
+/* ── Scope band ───────────────────────────────────────────────────────────── */
+.scope-band {
+  background: var(--black);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  divide-x: 1px solid rgba(255,255,255,0.1);
 }
 
-.stat-item {
+.scope-item {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 32px 20px;
-  border-right: 1px solid rgba(255,255,255,0.1);
-  text-align: center;
+  align-items: flex-start;
+  padding: 32px 36px;
+  border-right: 1px solid rgba(255,255,255,0.08);
+  gap: 8px;
 }
 
-.stat-item:last-child { border-right: none; }
+.scope-item:last-child { border-right: none; }
 
-.stat-number {
-  font-family: 'Playfair Display', serif;
-  font-size: 2.4rem;
-  font-weight: 800;
+.scope-num {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 900;
   color: var(--white);
   line-height: 1;
-  margin-bottom: 8px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
-.stat-desc {
-  font-size: 0.85rem;
-  color: rgba(255,255,255,0.55);
+.scope-desc {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.45);
   font-weight: 300;
   line-height: 1.4;
-  max-width: 120px;
 }
 
-/* ── Section shared styles ────────────────────────────────────────────────── */
+/* ── Shared section styles ────────────────────────────────────────────────── */
 .section-inner {
   max-width: 1100px;
   margin: 0 auto;
@@ -1102,18 +1035,18 @@ function focusResult(index) {
 }
 
 .section-h2 {
-  font-family: 'Playfair Display', serif;
-  font-size: clamp(1.9rem, 3.5vw, 2.8rem);
-  font-weight: 700;
-  color: var(--text-hd);
-  margin: 0 0 10px;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.5vw, 2.6rem);
+  font-weight: 900;
+  color: var(--black);
+  margin: 0 0 8px;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
-.section-sub {
-  font-size: 1rem;
-  color: var(--text-muted);
+.section-lead {
+  font-size: 0.95rem;
+  color: var(--muted);
   margin: 0 0 48px;
   font-weight: 300;
 }
@@ -1121,169 +1054,223 @@ function focusResult(index) {
 /* ── How it works ─────────────────────────────────────────────────────────── */
 .steps-section {
   background: var(--white);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border-top: 2px solid var(--black);
+  border-bottom: 2px solid var(--black);
   padding: 88px 0;
 }
 
-.steps-grid {
+.steps-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.step-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 48px;
+  grid-template-columns: 120px 1fr;
+  gap: 0;
+  padding: 36px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  transition: background 0.18s;
+  border-radius: 4px;
+  margin: 0 -16px;
+  padding-left: 16px;
+  padding-right: 16px;
 }
 
-.step {
-  position: relative;
+.step-row:last-child { border-bottom: none; }
+.step-row:hover      { background: var(--surface); }
+
+/* Boxed step tag - small, distinct, not a giant decorative number */
+.step-tag-col {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
 }
 
-.step-num {
-  display: block;
-  font-family: 'Playfair Display', serif;
-  font-size: 4rem;
-  font-weight: 800;
-  color: var(--border);
-  line-height: 1;
-  margin-bottom: 12px;
-  letter-spacing: -0.04em;
-  user-select: none;
-  font-variant-numeric: tabular-nums;
-}
-
-.step h3 {
-  font-family: 'Playfair Display', serif;
-  font-size: 1.2rem;
+.step-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text-hd);
-  margin: 0 0 12px;
+  color: var(--rust);
+  border: 2px solid var(--rust);
+  padding: 4px 10px;
+  border-radius: 4px;
+  letter-spacing: 0.08em;
+  min-width: 44px;
+  min-height: 32px;
+  transition: background 0.15s, color 0.15s;
 }
 
-.step p {
+.step-row:hover .step-tag {
+  background: var(--rust);
+  color: var(--white);
+}
+
+.step-content {
+  padding-left: 32px;
+  border-left: 2px solid var(--border);
+  transition: border-color 0.2s;
+}
+
+.step-row:hover .step-content { border-left-color: var(--rust); }
+
+.step-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--black);
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+}
+
+.step-body {
   font-size: 0.95rem;
-  color: var(--text-body);
+  color: var(--muted);
   line-height: 1.7;
   margin: 0;
   font-weight: 300;
+  max-width: 560px;
 }
 
-/* ── What you can check ───────────────────────────────────────────────────── */
+/* ── Categories ───────────────────────────────────────────────────────────── */
 .categories-section {
   padding: 88px 0;
+  background: var(--bg);
 }
 
 .cat-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-}
-
-.cat-card {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 28px 24px;
-  position: relative;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0;
+  border: 2px solid var(--black);
+  border-radius: 6px;
   overflow: hidden;
-  transition: box-shadow 0.2s, transform 0.2s;
 }
 
-/* Accent bar on top of each card */
-.cat-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--forest);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.25s ease;
+/* Per-category accent colours */
+[data-cat="healthcare"]    { --cat-color: #256840; }
+[data-cat="affordability"] { --cat-color: #A05010; }
+[data-cat="community"]     { --cat-color: #2D4B8E; }
+[data-cat="safety"]        { --cat-color: #7A2C1E; }
+
+.cat-cell {
+  background: var(--white);
+  padding: 36px 32px;
+  border-right: 1px solid var(--black);
+  border-bottom: 1px solid var(--black);
+  position: relative;
+  transition: background 0.18s;
 }
 
-.cat-card:hover {
-  box-shadow: 0 8px 28px rgba(27,60,48,0.1);
-  transform: translateY(-3px);
-}
+/* Right column cells have no right border */
+.cat-cell:nth-child(2n) { border-right: none; }
+/* Bottom row cells have no bottom border */
+.cat-cell:nth-child(3),
+.cat-cell:nth-child(4)  { border-bottom: none; }
 
-.cat-card:hover::before { transform: scaleX(1); }
+.cat-cell:hover { background: var(--surface); }
+
+/* Large muted category number - smaller and positioned, not a full-bleed
+   decorative element. Acts as an index, not decoration. */
+.cat-num {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--cat-color, var(--rust));
+  margin: 0 0 14px;
+  letter-spacing: 0.06em;
+}
 
 .cat-title {
-  font-family: 'Playfair Display', serif;
-  font-size: 1.1rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
   font-weight: 700;
-  color: var(--text-hd);
+  color: var(--black);
   margin: 0 0 10px;
+  letter-spacing: -0.01em;
 }
 
 .cat-body {
   font-size: 0.88rem;
-  color: var(--text-body);
-  line-height: 1.6;
-  margin: 0 0 16px;
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 0 0 18px;
   font-weight: 300;
 }
 
 .cat-list {
   list-style: none;
-  margin: 0;
   padding: 0;
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
 }
 
 .cat-list li {
   font-size: 0.82rem;
-  color: var(--text-muted);
-  padding-left: 14px;
+  color: var(--muted);
+  padding-left: 16px;
   position: relative;
   line-height: 1.5;
   font-weight: 300;
 }
 
-/* Bullet dot using pseudo-element - no icon lib needed */
+/* Dash prefix - editorial, not a bullet dot */
 .cat-list li::before {
-  content: '';
+  content: '-';
   position: absolute;
   left: 0;
-  top: 7px;
-  width: 5px;
-  height: 5px;
-  background: var(--forest);
-  border-radius: 50%;
-  opacity: 0.4;
+  color: var(--cat-color, var(--rust));
+  font-weight: 600;
 }
 
-/* ── About data ───────────────────────────────────────────────────────────── */
-.about-section {
+/* ── About the data ───────────────────────────────────────────────────────── */
+.sources-section {
   background: var(--white);
-  border-top: 1px solid var(--border);
+  border-top: 2px solid var(--black);
   padding: 88px 0;
 }
 
-.sources-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+.sources-list {
+  display: flex;
+  flex-direction: column;
 }
 
-.source-card {
-  background: var(--cream);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 22px 22px 20px;
+.source-row {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 32px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: baseline;
+  transition: background 0.15s;
+  border-radius: 4px;
+  margin: 0 -16px;
+  padding-left: 16px;
+  padding-right: 16px;
 }
+
+.source-row:last-child { border-bottom: none; }
+.source-row:hover      { background: var(--surface); }
 
 .src-name {
+  font-family: var(--font-display);
   font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--text-hd);
-  margin: 0 0 8px;
+  font-weight: 700;
+  color: var(--black);
+  margin: 0;
 }
 
 .src-desc {
-  font-size: 0.85rem;
-  color: var(--text-body);
+  font-size: 0.88rem;
+  color: var(--muted);
   line-height: 1.65;
   margin: 0;
   font-weight: 300;
@@ -1291,8 +1278,10 @@ function focusResult(index) {
 
 /* ── Footer ───────────────────────────────────────────────────────────────── */
 .footer {
-  background: var(--forest);
-  padding: 44px 48px;
+  background: var(--black);
+  padding: 52px 48px 44px;
+  margin-top: auto;
+  border-top: 3px solid var(--rust);
 }
 
 .footer-inner {
@@ -1300,45 +1289,58 @@ function focusResult(index) {
   margin: 0 auto;
 }
 
-/* Logo in the footer - slightly smaller, lighter for dark background */
 .footer-logo-link {
   display: inline-flex;
-  align-items: center;
   text-decoration: none;
-  margin-bottom: 16px;
   min-height: 44px;
-  /* Tint the logo image so it reads on dark background */
-  filter: brightness(0) invert(1);
-  opacity: 0.85;
+  align-items: center;
+  margin-bottom: 20px;
 }
 
 .footer-logo-link:focus-visible {
   outline: 2px solid rgba(255,255,255,0.7);
   outline-offset: 4px;
-  border-radius: 4px;
+}
+
+/* White container so the JPEG shows cleanly on the dark footer.
+   Clean, intentional - many brand guides do this for dark backgrounds. */
+.footer-logo-wrap {
+  background: var(--white);
+  border-radius: 6px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .footer-logo-img {
   height: 44px;
   width: auto;
   display: block;
+  object-fit: contain;
 }
 
 .footer-copy {
   font-size: 0.82rem;
-  color: rgba(255,255,255,0.38);
+  color: rgba(255,255,255,0.4);
   line-height: 1.75;
-  max-width: 520px;
+  max-width: 560px;
   font-weight: 300;
+  margin: 0 0 8px;
 }
 
-/* ── Screen reader only ───────────────────────────────────────────────────── */
+.footer-legal {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.22);
+  font-weight: 300;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* ── Screen reader utility ────────────────────────────────────────────────── */
 .sr-only {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   border: 0;
@@ -1346,40 +1348,45 @@ function focusResult(index) {
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 1024px) {
-  .hero { padding: 64px 32px 72px; gap: 40px; }
-  .cat-grid { grid-template-columns: repeat(2, 1fr); }
+  .hero          { padding: 56px 32px 64px; gap: 48px; }
   .section-inner { padding: 0 32px; }
-  .footer { padding: 40px 32px; }
+  .footer        { padding: 44px 32px 36px; }
+  .scope-item    { padding: 28px 24px; }
 }
 
 @media (max-width: 860px) {
-  /* Stack hero columns - preview card moves below search */
-  .hero { grid-template-columns: 1fr; gap: 44px; }
-  .hero-right { position: static; }
-  .steps-grid { grid-template-columns: 1fr; gap: 32px; }
-  .stats-strip { grid-template-columns: repeat(2, 1fr); }
-  .stat-item:nth-child(2) { border-right: none; }
-  .sources-grid { grid-template-columns: 1fr 1fr; }
+  .hero          { grid-template-columns: 1fr; gap: 40px; }
+  .hero-right    { position: static; }
+  .scope-band    { grid-template-columns: repeat(2, 1fr); }
+  .scope-item:nth-child(2) { border-right: none; }
+  .cat-grid      { grid-template-columns: 1fr; }
+  .cat-cell      { border-right: none; border-bottom: 1px solid var(--black); }
+  .cat-cell:last-child { border-bottom: none; }
+  .source-row    { grid-template-columns: 1fr; gap: 6px; }
 }
 
 @media (max-width: 640px) {
-  .navbar { padding: 0 20px; height: 64px; }
-  .nav-logo-img { height: 40px; }
-  .nav-links { gap: 20px; }
+  .navbar       { padding: 0 20px; height: 64px; }
+  .nav-logo-img { height: 48px; }
+  .nav-links    { gap: 18px; }
 
-  .hero { padding: 44px 20px 56px; }
-  .hero-h1 { font-size: 2.6rem; }
-  .hero-sub { font-size: 1rem; }
+  .hero         { padding: 40px 20px 52px; }
+  .hero-h1      { font-size: 2.6rem; }
+  .hero-sub     { font-size: 1rem; }
 
-  .cat-grid { grid-template-columns: 1fr; }
-  .sources-grid { grid-template-columns: 1fr; }
-  .stats-strip { grid-template-columns: 1fr 1fr; }
-  .stat-number { font-size: 2rem; }
+  .scope-band   { grid-template-columns: 1fr 1fr; }
+  .scope-item   { padding: 24px 18px; }
 
   .section-inner { padding: 0 20px; }
-  .steps-section, .categories-section, .about-section { padding: 60px 0; }
-  .footer { padding: 36px 20px; }
+  .steps-section,
+  .categories-section,
+  .sources-section { padding: 64px 0; }
 
-  .search-btn { padding: 12px 20px; min-width: 90px; font-size: 0.95rem; }
+  .step-row  { grid-template-columns: 80px 1fr; padding: 28px 12px; margin: 0 -12px; }
+  .step-content { padding-left: 20px; }
+
+  .footer    { padding: 40px 20px 32px; }
+
+  .search-btn { padding: 12px 18px; min-width: 86px; font-size: 0.9rem; }
 }
 </style>
