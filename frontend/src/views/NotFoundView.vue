@@ -6,8 +6,8 @@
         <img
           src="/logo.jpeg"
           alt="SettleWell Victoria"
-          width="140"
-          height="42"
+          width="180"
+          height="54"
           fetchpriority="high"
           class="nav-logo-img"
         />
@@ -16,9 +16,7 @@
 
     <main class="content" role="main">
 
-      <!-- The large "404" is decorative - aria-hidden keeps screen readers
-           from reading it as a heading, since the actual heading below
-           says what happened in plain language. -->
+      <!-- aria-hidden: the number is decorative. The <h1> below says what happened. -->
       <p class="big-num" aria-hidden="true">404</p>
 
       <h1>Page not found</h1>
@@ -28,8 +26,6 @@
         is not in our dataset yet. Try searching from the home page.
       </p>
 
-      <!-- RouterLink styled as a button - better semantics than a button
-           that calls router.push, since this is a permanent navigation. -->
       <RouterLink to="/" class="home-link">
         Back to home
       </RouterLink>
@@ -45,44 +41,36 @@
 
 <script setup>
 import { RouterLink } from 'vue-router';
-// No logic needed - this is a static error page.
-// RouterLink handles navigation back to home without JavaScript.
 </script>
 
 <style scoped>
-/* ── Design tokens - same as the rest of the app ────────────────────────── */
+/* ── Design tokens - same as HomeView and AreaDashboardView ───────────────── */
 .page {
-  --cream:          #F5F0E8;
-  --forest:         #1E4035;
-  --forest-mid:     #2B5A47;
-  --text-primary:   #1A1A1A;
-  --text-secondary: #5C5650;
-  --text-muted:     #9A948E;
-  --border:         #E2DBD0;
+  --bg:      #FAFAF8;
+  --black:   #181410;
+  --rust:    #BE3B1C;
+  --border:  #E0DAD4;
+  --white:   #FFFFFF;
+  --muted:   #706B67;
+
+  --font-display: 'Bitter', Georgia, serif;
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
 
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--cream);
-
-  /* Same subtle topographic gradient as the home page */
-  background-image:
-    radial-gradient(ellipse at 30% 70%, rgba(43,90,71,0.04) 0%, transparent 60%),
-    radial-gradient(ellipse at 75% 15%, rgba(43,90,71,0.04) 0%, transparent 55%);
-
-  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  font-family: var(--font-body);
   font-size: 18px;
-  color: var(--text-primary);
+  color: var(--black);
 }
 
 /* ── Navbar ───────────────────────────────────────────────────────────────── */
 .navbar {
-  background: rgba(255,255,255,0.96);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border);
-  padding: 0 40px;
-  height: 64px;
+  background: var(--white);
+  border-bottom: 2px solid var(--black);
+  padding: 0 48px;
+  height: 72px;
   display: flex;
   align-items: center;
 }
@@ -94,13 +82,18 @@ import { RouterLink } from 'vue-router';
   min-height: 44px;
 }
 
-.nav-logo:hover { opacity: 0.85; }
+.nav-logo:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 4px;
+}
 
+/* mix-blend-mode removes white JPEG background on the white navbar */
 .nav-logo-img {
-  height: 40px;
+  height: 56px;
   width: auto;
   display: block;
   object-fit: contain;
+  mix-blend-mode: multiply;
 }
 
 /* ── Main content ─────────────────────────────────────────────────────────── */
@@ -119,35 +112,38 @@ import { RouterLink } from 'vue-router';
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Large decorative number - intentionally muted so it reads as wallpaper,
-   not as content. The real message is in the <h1> below it. */
+@media (prefers-reduced-motion: reduce) {
+  .big-num, h1, .detail, .home-link { animation: none !important; opacity: 1 !important; }
+}
+
+/* Large decorative number - low opacity so it reads as texture, not content */
 .big-num {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: clamp(6rem, 20vw, 12rem);
-  font-weight: 800;
+  font-weight: 900;
   color: var(--border);
   line-height: 1;
   margin-bottom: 16px;
   letter-spacing: -0.04em;
   animation: fadeUp 0.5s ease forwards;
   opacity: 0;
-  /* Prevents the huge number from adding a horizontal scrollbar on mobile */
   user-select: none;
 }
 
 h1 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: clamp(1.8rem, 4vw, 2.6rem);
-  font-weight: 700;
-  color: var(--text-primary);
+  font-weight: 900;
+  color: var(--black);
   margin-bottom: 20px;
+  letter-spacing: -0.02em;
   animation: fadeUp 0.5s ease 0.1s forwards;
   opacity: 0;
 }
 
 .detail {
   font-size: 1rem;
-  color: var(--text-secondary);
+  color: var(--muted);
   max-width: 440px;
   line-height: 1.7;
   margin-bottom: 40px;
@@ -156,31 +152,29 @@ h1 {
   opacity: 0;
 }
 
-/* Styled as a button but using <RouterLink> for correct link semantics */
+/* RouterLink styled as a button - correct semantics for permanent navigation */
 .home-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--forest);
+  background: var(--black);
   color: #fff;
   text-decoration: none;
-  border-radius: 10px;
+  border-radius: 4px;
   padding: 14px 36px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 1rem;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   min-height: 44px;
-  transition: background 0.2s;
+  transition: background 0.18s;
   animation: fadeUp 0.5s ease 0.3s forwards;
   opacity: 0;
 }
 
-.home-link:hover {
-  background: var(--forest-mid);
-}
-
+.home-link:hover      { background: var(--rust); }
 .home-link:focus-visible {
-  outline: 3px solid var(--forest);
+  outline: 2px solid var(--rust);
   outline-offset: 3px;
 }
 
@@ -193,13 +187,13 @@ h1 {
 
 .footer p {
   font-size: 0.85rem;
-  color: var(--text-muted);
+  color: var(--muted);
   font-weight: 300;
 }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 480px) {
-  .navbar { padding: 0 20px; }
+  .navbar  { padding: 0 20px; }
   .content { padding: 48px 20px; }
 }
 </style>

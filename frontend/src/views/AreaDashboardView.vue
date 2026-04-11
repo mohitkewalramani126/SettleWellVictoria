@@ -433,29 +433,43 @@ function pharmacyBarStyle(count) {
   .metric-card, .service-card { transition: none; }
 }
 
-/* ── Design tokens ────────────────────────────────────────────────────────── */
+/* ── Design tokens - matches HomeView aesthetic ───────────────────────────── */
 .page {
-  --cream:       #F5F0E8;
-  --forest:      #1E4035;
-  --forest-mid:  #2B5A47;
-  --text-primary:   #1A1A1A;
-  --text-secondary: #5C5650;
-  --text-muted:     #9A948E;
-  --card-bg:  #FFFFFF;
-  --border:   #E2DBD0;
+  --bg:      #FAFAF8;
+  --surface: #F2EDE7;
+  --black:   #181410;
+  --rust:    #BE3B1C;
+  --rust-dk: #98300F;
+  --border:  #E0DAD4;
+  --white:   #FFFFFF;
 
-  /* Traffic-light palette - muted enough to not feel alarming */
-  --green:    #2E7D50;
-  --green-bg: #EBF5EF;
-  --amber:    #B8621A;
-  --amber-bg: #FBF1E6;
-  --red:      #B03232;
+  /* Keep forest/forest-mid as aliases to black so any remaining references
+     don't break - they'll just render in the new color */
+  --forest:     #181410;
+  --forest-mid: #BE3B1C;
+  --card-bg:    #FFFFFF;
+
+  /* Text scale */
+  --text-primary:   #181410;
+  --text-secondary: #4A4542;
+  --text-muted:     #706B67;
+
+  /* Traffic-light palette - stays the same, these are semantic */
+  --green:    #256840;
+  --green-bg: #E8F4EE;
+  --amber:    #A05010;
+  --amber-bg: #FBF0E4;
+  --red:      #9B2323;
   --red-bg:   #FBEAEA;
-  --muted:    #9A948E;
+  --muted:    #706B67;
+
+  /* Font stack - matches home page */
+  --font-display: 'Bitter', Georgia, serif;
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
 
   min-height: 100vh;
-  background: var(--cream);
-  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  font-family: var(--font-body);
   font-size: 18px;
   line-height: 1.6;
   color: var(--text-primary);
@@ -463,10 +477,10 @@ function pharmacyBarStyle(count) {
 
 /* ── Navbar ───────────────────────────────────────────────────────────────── */
 .navbar {
-  background: rgba(255,255,255,0.97);
-  border-bottom: 1px solid var(--border);
+  background: var(--white);
+  border-bottom: 2px solid var(--black);
   padding: 0 32px;
-  height: 68px;
+  height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -488,7 +502,7 @@ function pharmacyBarStyle(count) {
 .back-btn {
   background: none;
   border: none;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.95rem;
   font-weight: 500;
   color: var(--forest);
@@ -529,7 +543,7 @@ function pharmacyBarStyle(count) {
 }
 
 .nav-area {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -568,18 +582,19 @@ function pharmacyBarStyle(count) {
 
 /* Disabled until iteration 2 */
 .compare-btn {
-  background: var(--forest);
+  background: var(--black);
   color: #fff;
   border: none;
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 10px 20px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: not-allowed;
-  opacity: 0.4;
+  opacity: 0.35;
   min-height: 44px;
   white-space: nowrap;
+  letter-spacing: 0.02em;
 }
 
 /* ── Dashboard container ──────────────────────────────────────────────────── */
@@ -602,16 +617,16 @@ function pharmacyBarStyle(count) {
 
 /* ── Quick insight panel ──────────────────────────────────────────────────── */
 .insight-panel {
-  border-left: 4px solid var(--forest);
+  border-left: 4px solid var(--rust);
   background: var(--card-bg);
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 6px 6px 0;
   padding: 22px 28px;
   margin-bottom: 32px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  box-shadow: 0 1px 4px rgba(24,20,16,0.06);
 }
 
 .insight-text {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-size: 1.1rem;
   line-height: 1.7;
@@ -630,17 +645,16 @@ function pharmacyBarStyle(count) {
 .metric-card {
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 28px 24px 24px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-  /* Top accent line on hover */
+  box-shadow: 0 1px 4px rgba(24,20,16,0.05);
   border-top: 3px solid transparent;
   transition: border-top-color 0.2s, box-shadow 0.2s;
 }
 
 .metric-card:hover {
-  border-top-color: var(--forest);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.09);
+  border-top-color: var(--rust);
+  box-shadow: 0 4px 14px rgba(24,20,16,0.09);
 }
 
 .metric-label {
@@ -653,14 +667,14 @@ function pharmacyBarStyle(count) {
 }
 
 .metric-number {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 2.6rem;
   font-weight: 700;
   line-height: 1;
   margin: 0 0 10px;
 }
 
-.metric-number.plain  { color: var(--forest); }
+.metric-number.plain  { color: var(--black); }
 .metric-number.green  { color: var(--green); }
 .metric-number.amber  { color: var(--amber); }
 .metric-number.red    { color: var(--red); }
@@ -724,7 +738,7 @@ function pharmacyBarStyle(count) {
 }
 
 .section-head h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.4rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -747,7 +761,7 @@ function pharmacyBarStyle(count) {
 .service-card {
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 24px;
   box-shadow: 0 1px 4px rgba(0,0,0,0.05);
   transition: box-shadow 0.2s;
@@ -767,10 +781,10 @@ function pharmacyBarStyle(count) {
 }
 
 .service-count {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 2.2rem;
   font-weight: 700;
-  color: var(--forest);
+  color: var(--black);
   margin: 0 0 2px;
   line-height: 1;
 }
@@ -835,7 +849,7 @@ function pharmacyBarStyle(count) {
 .about-strip {
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 20px 28px;
   display: flex;
   align-items: center;
@@ -885,7 +899,7 @@ function pharmacyBarStyle(count) {
 
 /* ── Null / missing data helpers ─────────────────────────────────────────── */
 .na-value {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 1rem;
   font-weight: 400;
   color: var(--text-muted);
@@ -904,9 +918,9 @@ function pharmacyBarStyle(count) {
 .skel {
   background: linear-gradient(
     90deg,
-    #EBE5DB 25%,
-    #F2EDE4 50%,
-    #EBE5DB 75%
+    #E8E4E0 25%,
+    #F0EDEA 50%,
+    #E8E4E0 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
@@ -937,7 +951,7 @@ function pharmacyBarStyle(count) {
 }
 
 .state-heading {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.6rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -953,21 +967,22 @@ function pharmacyBarStyle(count) {
 }
 
 .retry-btn {
-  background: var(--forest);
+  background: var(--black);
   color: #fff;
   border: none;
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 14px 32px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 1rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   min-height: 44px;
-  transition: background 0.2s;
+  letter-spacing: 0.02em;
+  transition: background 0.18s;
 }
 
 .retry-btn:hover {
-  background: var(--forest-mid);
+  background: var(--rust);
 }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
