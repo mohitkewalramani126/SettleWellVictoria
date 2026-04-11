@@ -960,27 +960,29 @@ function focusResult(index) {
 
 .what-item:last-child { border-bottom: none; }
 
-/* Square tick - not an icon library, just a CSS box with a checkmark */
+/* Square tick - CSS-only checkmark inside a rust-colored box */
 .what-tick {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
   background: var(--rust);
   border-radius: 3px;
   flex-shrink: 0;
   position: relative;
+  align-self: center;
 }
 
+/* Classic L-rotated checkmark - right border + bottom border at 45deg */
 .what-tick::after {
   content: '';
   position: absolute;
-  left: 4px;
-  top: 8px;
-  width: 5px;
-  height: 2.5px;
-  border-left: 2px solid white;
-  border-bottom: 2px solid white;
-  transform: rotate(-45deg);
-  transform-origin: left bottom;
+  left: 5px;
+  top: 3px;
+  width: 6px;
+  height: 10px;
+  border-right: 2.5px solid white;
+  border-bottom: 2.5px solid white;
+  transform: rotate(45deg);
 }
 
 .what-source {
