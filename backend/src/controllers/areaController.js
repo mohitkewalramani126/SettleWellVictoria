@@ -50,13 +50,29 @@ function rentAffordabilityLabel(score) {
   return 'Limited affordability';
 }
 
-// Community score from Mohit's two percentile columns.
-// Lone household percentile is inverted (higher lone % = worse community score).
-function communityScore(volunteeringPct, lonePct) {
+// Community Connectedness Score using Mohit's Option A formula.
+//
+// CCS = 0.30 * volunteering_rate_percentile
+//     + 0.25 * (100 - lone_household_percentile)
+//     + 0.20 * norm_community_poi_count       (0-100 normalised count)
+//     + 0.15 * norm_library_count             (0-100 normalised count)
+//     + 0.10 * norm_community_centre_count    (0-100 normalised count)
+//
+// If the DB has pre-computed community_connectedness_score (set by Mohit's
+// pipeline or the percentile SQL migration), use that directly.
+// This fallback only runs when percentile columns are still null.
+function communityScore(dbScore, volunteeringPct, lonePct) {
+  // Trust the DB's pre-computed score first
+  if (dbScore != null) return Math.round(parseFloat(dbScore));
+
+  // Fallback: estimate from the two percentile columns only.
+  // This matches the weights for the first two terms of Option A but drops
+  // the POI terms since normalised counts aren't available per-request.
+  // Weight ratio is preserved: 0.30 vol / 0.25 lone → 0.55 total → rescale to 100.
   if (volunteeringPct == null && lonePct == null) return null;
   const v = volunteeringPct != null ? parseFloat(volunteeringPct) : 50;
   const l = lonePct != null ? (100 - parseFloat(lonePct)) : 50;
-  return Math.round((v + l) / 2);
+  return Math.round((v * 0.30 + l * 0.25) / 0.55);
 }
 
 function communityScoreLabel(score) {
@@ -256,9 +272,15 @@ async function getAreaProfile(req, res, next) {
       }
     }
 
-    // Derived scores - all null-safe
+    // Derived scores - all null-safe.
+    // communityScore prefers the DB's pre-computed value (Mohit's pipeline),
+    // falling back to the two-percentile estimate when the DB value is null.
     const rentScore = rentAffordabilityScore(a.rent_to_pension_ratio);
-    const cScore    = communityScore(c.volunteering_rate_percentile, c.lone_household_percentile);
+    const cScore    = communityScore(
+      c.community_connectedness_score,
+      c.volunteering_rate_percentile,
+      c.lone_household_percentile
+    );
     const gpCount   = facilities.gp;
 
     res.json({
