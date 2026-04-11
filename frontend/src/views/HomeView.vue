@@ -1,330 +1,1394 @@
 <template>
   <div class="page">
-    <!-- Navbar -->
-    <nav class="navbar">
-      <span class="nav-logo">SettleWell Victoria</span>
+
+    <!-- ─────────────────────────────────────────────────────────────────
+         Navbar - white, slim, no blur theatrics.
+         Logo uses mix-blend-mode: multiply so only the icon shows through
+         against the white background - no white JPEG box.
+         ───────────────────────────────────────────────────────────────── -->
+    <nav class="navbar" aria-label="Site navigation">
+      <RouterLink to="/" class="nav-logo-link" aria-label="SettleWell Victoria home">
+        <img
+          src="/logo.jpeg"
+          alt="SettleWell Victoria"
+          class="nav-logo-img"
+          width="200"
+          height="60"
+          fetchpriority="high"
+        />
+      </RouterLink>
+      <div class="nav-links">
+        <a href="#how-it-works" class="nav-link">How it works</a>
+        <a href="#about-data" class="nav-link">About the data</a>
+      </div>
     </nav>
 
-    <!-- Hero -->
-    <main class="hero">
-      <h1>Find the Right Community for You</h1>
-      <p class="tagline">Compare regional areas based on healthcare, affordability, and community support.</p>
+    <main role="main">
 
-   
-      <div class="search-box">
-        <div class="search-input-row">
-          <span class="search-icon">🔍</span>
-          <input
-            id="search-input"
-            v-model="query"
-            type="text"
-            placeholder="Enter suburb or postcode"
-            aria-label="Search for a town or postcode"
-            @keyup.enter="handleSearch"
-          />
-        </div>
-        <button @click="handleSearch" :disabled="store.loading">
-          {{ store.loading ? 'Searching...' : 'Search' }}
-        </button>
-        <p class="search-hint">Example: "Melbourne 3000"</p>
+      <!-- ─────────────────────────────────────────────────────────────────
+           Hero - left column is the pitch, right column is the promise.
+           Right side uses topographic lines (CSS only, no images) to
+           suggest terrain and place without needing a map asset.
+           ───────────────────────────────────────────────────────────────── -->
+      <section class="hero" aria-label="Find a Victorian area">
 
-       
-        <ul v-if="store.searchResults.length > 0" class="results-list" role="listbox">
-          <li
-            v-for="area in store.searchResults"
-            :key="area.sa2_code"
-            @click="goToArea(area.sa2_code)"
-            class="result-item"
-            role="option"
-            tabindex="0"
-            @keyup.enter="goToArea(area.sa2_code)"
+        <div class="hero-left">
+
+          <p class="hero-eyebrow anim-1">Victorian regional area explorer</p>
+
+          <h1 class="hero-h1 anim-2">
+            Know before<br />you <span class="h1-accent">move.</span>
+          </h1>
+
+          <p class="hero-sub anim-3">
+            Look up any Victorian town before you commit. Healthcare, rent, and
+            community connections - all from government data, all in one place.
+          </p>
+
+          <div
+            class="search-wrap anim-4"
+            role="search"
+            aria-label="Search for a Victorian area"
           >
-            <span class="result-name">{{ area.sa2_name }}</span>
-            <span class="result-lga">{{ area.lga_name }}</span>
-          </li>
-        </ul>
+            <div class="search-field" :class="{ focused: inputFocused }">
+              <label for="location-input" class="sr-only">
+                Enter a suburb name or postcode
+              </label>
+              <input
+                id="location-input"
+                v-model="query"
+                type="search"
+                name="location"
+                placeholder="Suburb or postcode…"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                inputmode="text"
+                aria-label="Enter a suburb name or postcode"
+                aria-controls="search-results"
+                :aria-expanded="store.searchResults.length > 0 ? 'true' : 'false'"
+                style="touch-action: manipulation;"
+                @focus="inputFocused = true"
+                @blur="inputFocused = false"
+                @keyup.enter="handleSearch"
+                @keydown.arrow-down.prevent="focusResult(0)"
+              />
+              <button
+                class="search-btn"
+                :disabled="store.loading"
+                aria-label="Search for this location"
+                style="touch-action: manipulation;"
+                @click="handleSearch"
+              >
+                <span v-if="!store.loading">Search</span>
+                <span
+                  v-else
+                  class="dot-loader"
+                  aria-live="polite"
+                  aria-label="Searching"
+                >
+                  <span></span><span></span><span></span>
+                </span>
+              </button>
+            </div>
 
-        <p v-if="store.error" class="error-msg">{{ store.error }}</p>
-        <p v-else-if="searched && !store.loading && store.searchResults.length === 0" class="no-results">
-          No areas found. Try a different suburb or postcode.
-        </p>
+            <p class="search-tip">
+              Try "Ballarat", "Geelong North", or a 4-digit postcode
+            </p>
+
+            <ul
+              v-if="store.searchResults.length > 0"
+              id="search-results"
+              class="results-list"
+              role="listbox"
+              aria-label="Matching areas"
+            >
+              <li
+                v-for="(area, i) in store.searchResults"
+                :key="area.sa2_code"
+                :id="'result-' + i"
+                class="result-item"
+                role="option"
+                tabindex="0"
+                :aria-selected="false"
+                style="touch-action: manipulation;"
+                @click="goToArea(area.sa2_code)"
+                @keyup.enter="goToArea(area.sa2_code)"
+                @keydown.arrow-down.prevent="focusResult(i + 1)"
+                @keydown.arrow-up.prevent="focusResult(i - 1)"
+              >
+                <div class="result-left">
+                  <span class="result-name">{{ area.sa2_name }}</span>
+                  <span class="result-lga" v-if="area.lga_name">{{ area.lga_name }}</span>
+                </div>
+                <span class="result-postcode" v-if="area.postcode">{{ area.postcode }}</span>
+              </li>
+            </ul>
+
+            <p v-if="store.error" class="search-msg error" role="alert">
+              Could not reach the server. Check your connection and try again.
+            </p>
+            <p
+              v-else-if="searched && !store.loading && store.searchResults.length === 0"
+              class="search-msg empty"
+              role="status"
+            >
+              No areas matched. Try a different suburb or postcode.
+            </p>
+          </div>
+
+          <div class="quick-start anim-5" aria-label="Browse popular regional areas">
+            <span class="quick-label">Popular areas</span>
+            <div class="towns-row">
+              <button
+                v-for="town in featuredTowns"
+                :key="town.name"
+                class="town-chip"
+                :aria-label="'Explore ' + town.name"
+                style="touch-action: manipulation;"
+                @click="quickSearch(town.name)"
+              >
+                {{ town.name }}
+                <span class="town-region">{{ town.region }}</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right column: what you get - no fake preview data, just the
+             clear promise of what's inside. Topographic lines in the bg. -->
+        <aside class="hero-right anim-2" aria-label="What the tool provides">
+          <div class="what-card">
+            <div class="what-topo" aria-hidden="true"></div>
+            <div class="what-body">
+              <p class="what-heading">Six things you'll see</p>
+              <ul class="what-list">
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  GP clinics and hospitals nearby
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Median weekly rent
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Rent as a share of the Age Pension
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Volunteering and community activity
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Aged care availability
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Recorded crime rates by LGA
+                </li>
+              </ul>
+              <p class="what-source">
+                ABS Census 2021 · AIHW 2024 · Crime Statistics Agency
+              </p>
+            </div>
+          </div>
+        </aside>
+
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           Scope band - four facts about the dataset, horizontal row.
+           Uses a left border on each number instead of a dark background.
+           ───────────────────────────────────────────────────────────────── -->
+      <div class="scope-band" aria-label="Dataset coverage">
+        <div class="scope-item" v-for="stat in coverageStats" :key="stat.number">
+          <span class="scope-num">{{ stat.number }}</span>
+          <span class="scope-desc">{{ stat.desc }}</span>
+        </div>
       </div>
 
-    
-      <div class="info-cards">
-        <div class="info-card">
-          <div class="info-icon-wrap pink">
-            <span>❤️</span>
+      <!-- ─────────────────────────────────────────────────────────────────
+           How it works - numbered table rows with tagged step labels.
+           No giant muted background numbers. Each step gets a small
+           boxed tag and a clear heading.
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="how-it-works" class="steps-section" aria-labelledby="steps-h2">
+        <div class="section-inner">
+          <h2 id="steps-h2" class="section-h2 scroll-reveal">How it works</h2>
+          <p class="section-lead scroll-reveal">Three steps. No account needed.</p>
+          <div class="steps-table">
+            <div
+              class="step-row scroll-reveal"
+              v-for="(step, i) in steps"
+              :key="step.num"
+              :style="{ '--reveal-delay': (i * 0.12) + 's' }"
+            >
+              <div class="step-tag-col">
+                <span class="step-tag" :aria-label="'Step ' + step.num">{{ step.num }}</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">{{ step.title }}</h3>
+                <p class="step-body">{{ step.body }}</p>
+              </div>
+            </div>
           </div>
-          <h3>Healthcare Access</h3>
-          <p>Check GP availability, hospital access, and nearby health services.</p>
         </div>
-        <div class="info-card">
-          <div class="info-icon-wrap green">
-            <span>💲</span>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           What you can check - 2x2 grid, sharp corners, per-category
+           accent colour on hover. No generic rounded white cards.
+           ───────────────────────────────────────────────────────────────── -->
+      <section class="categories-section" aria-labelledby="cat-h2">
+        <div class="section-inner">
+          <h2 id="cat-h2" class="section-h2 scroll-reveal">What you can check</h2>
+          <p class="section-lead scroll-reveal">Real data. Practical questions.</p>
+          <div class="cat-grid">
+            <div
+              class="cat-cell scroll-reveal"
+              v-for="(cat, i) in categories"
+              :key="cat.title"
+              :data-cat="cat.key"
+              :style="{ '--reveal-delay': (i * 0.1) + 's' }"
+            >
+              <p class="cat-num" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</p>
+              <p class="cat-title">{{ cat.title }}</p>
+              <p class="cat-body">{{ cat.body }}</p>
+              <ul class="cat-list" aria-label="Examples">
+                <li v-for="item in cat.items" :key="item">{{ item }}</li>
+              </ul>
+            </div>
           </div>
-          <h3>Affordability</h3>
-          <p>Compare rent prices and cost of living for retirees.</p>
         </div>
-        <div class="info-card">
-          <div class="info-icon-wrap blue">
-            <span>👥</span>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           About the data - simple ruled rows, not cards.
+           Source names as bold inline labels.
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="about-data" class="sources-section" aria-labelledby="about-h2">
+        <div class="section-inner">
+          <h2 id="about-h2" class="section-h2 scroll-reveal">About the data</h2>
+          <p class="section-lead scroll-reveal">
+            All figures come from publicly available government datasets.
+          </p>
+          <div class="sources-list">
+            <div
+              class="source-row scroll-reveal"
+              v-for="(src, i) in dataSources"
+              :key="src.name"
+              :style="{ '--reveal-delay': (i * 0.08) + 's' }"
+            >
+              <p class="src-name">{{ src.name }}</p>
+              <p class="src-desc">{{ src.desc }}</p>
+            </div>
           </div>
-          <h3>Community</h3>
-          <p>Explore social connections, volunteering, and local support services.</p>
         </div>
-      </div>
+      </section>
+
     </main>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <p>Designed to help you make informed decisions about where to live</p>
+    <!-- ─────────────────────────────────────────────────────────────────
+         Footer - dark background. Logo inside a white container so the
+         JPEG background doesn't bleed into the dark surface.
+         ───────────────────────────────────────────────────────────────── -->
+    <footer class="footer" role="contentinfo">
+      <div class="footer-inner">
+        <RouterLink to="/" class="footer-logo-link" aria-label="SettleWell Victoria home">
+          <div class="footer-logo-wrap">
+            <img
+              src="/logo.jpeg"
+              alt="SettleWell Victoria"
+              class="footer-logo-img"
+              width="160"
+              height="48"
+              loading="lazy"
+            />
+          </div>
+        </RouterLink>
+        <p class="footer-copy">
+          Built for Victorians planning their next move.
+          Data from ABS 2021, AIHW 2024, Crime Statistics Agency Victoria, and OpenStreetMap.
+        </p>
+        <p class="footer-legal">
+          General information only. Not financial or medical advice.
+        </p>
+      </div>
     </footer>
+
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, onMounted } from 'vue';
+import { RouterLink, useRouter } from 'vue-router';
 import { useAreaStore } from '../stores/area';
 
-const query = ref('');
-const searched = ref(false);
-const store = useAreaStore();
-const router = useRouter();
+const store        = useAreaStore();
+const router       = useRouter();
+const query        = ref('');
+const searched     = ref(false);
+const inputFocused = ref(false);
 
+const featuredTowns = [
+  { name: 'Ballarat',    region: 'Central' },
+  { name: 'Bendigo',     region: 'Central' },
+  { name: 'Geelong',     region: 'South West' },
+  { name: 'Shepparton',  region: 'Hume' },
+  { name: 'Wangaratta',  region: 'Hume' },
+  { name: 'Warrnambool', region: 'South West' },
+  { name: 'Mildura',     region: 'Loddon Mallee' },
+  { name: 'Wodonga',     region: 'Hume' },
+];
+
+const coverageStats = [
+  { number: '525+', desc: 'Victorian SA2 regions' },
+  { number: '6',    desc: 'data categories per area' },
+  { number: '2021', desc: 'ABS Census - most recent' },
+  { number: 'Free', desc: 'no account required' },
+];
+
+const steps = [
+  {
+    num: '01',
+    title: 'Search for a town',
+    body: 'Type a Victorian suburb name or 4-digit postcode. Results show immediately.',
+  },
+  {
+    num: '02',
+    title: 'Select your area',
+    body: 'Pick the closest match. Each result maps to a Statistical Area Level 2 (SA2) region.',
+  },
+  {
+    num: '03',
+    title: 'Read the data',
+    body: 'Healthcare access, rent affordability, community activity, and safety - all in one view.',
+  },
+];
+
+const categories = [
+  {
+    key: 'healthcare',
+    title: 'Healthcare',
+    body: 'How many GPs, hospitals, and pharmacies are nearby.',
+    items: ['GP clinics within the SA2', 'Hospital count', 'Pharmacy access', 'Aged care availability'],
+  },
+  {
+    key: 'affordability',
+    title: 'Affordability',
+    body: 'How far the Age Pension stretches in each town.',
+    items: ['Median weekly rent', 'Rent-to-pension ratio', 'Rental stress rate', 'Vacancy rate'],
+  },
+  {
+    key: 'community',
+    title: 'Community',
+    body: 'Signals of an active, connected local community.',
+    items: ['Volunteering rate', 'Lone-person households', 'Libraries and community centres', 'Transport frequency'],
+  },
+  {
+    key: 'safety',
+    title: 'Safety',
+    body: 'Recorded crime rates by local government area.',
+    items: ['Total offences per 100,000', 'Family violence rate', 'Property crime rate', 'Violent crime rate'],
+  },
+];
+
+const dataSources = [
+  { name: 'ABS Census 2021',         desc: 'Population, income, household composition, and health condition data at SA2 level.' },
+  { name: 'SEIFA 2021',              desc: 'Socio-economic advantage and disadvantage scores by area.' },
+  { name: 'AIHW 2024',              desc: 'Aged care places, home care packages, and health service data.' },
+  { name: 'GEN Aged Care',           desc: 'Residential care places and home care packages at LGA level.' },
+  { name: 'Crime Statistics Agency', desc: 'Recorded offence rates and family violence data for Victorian LGAs.' },
+  { name: 'OpenStreetMap',           desc: 'GP clinics, hospitals, pharmacies, and community facilities.' },
+];
+
+// Scroll-reveal using IntersectionObserver - triggers once per element
+// as it enters the viewport. CSS transition handles the visual effect.
+onMounted(() => {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+  );
+  document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
+});
+
+// Auto-navigate when exactly one result comes back.
 async function handleSearch() {
-  if (query.value.trim().length < 2) return;
+  const q = query.value.trim();
+  if (q.length < 2) return;
   searched.value = true;
-  await store.search(query.value.trim());
+  await store.search(q);
+  if (store.searchResults.length === 1) {
+    goToArea(store.searchResults[0].sa2_code);
+  }
+}
+
+function quickSearch(townName) {
+  query.value = townName;
+  handleSearch();
 }
 
 function goToArea(sa2Code) {
   router.push(`/area/${sa2Code}`);
 }
+
+function focusResult(index) {
+  const items = document.querySelectorAll('#search-results .result-item');
+  if (items[index]) items[index].focus();
+}
 </script>
 
 <style scoped>
+/* ── Design tokens ────────────────────────────────────────────────────────── */
 .page {
+  /* New palette - away from the cream/forest-green AI template */
+  --bg:       #FAFAF8;
+  --surface:  #F2EDE7;
+  --black:    #181410;
+  --rust:     #BE3B1C;
+  --rust-dk:  #98300F;
+  --blue:     #2D4B8E;
+  --muted:    #706B67;
+  --border:   #E0DAD4;
+  --white:    #FFFFFF;
+  --green:    #256840;
+  --amber:    #A05010;
+  --shadow:   0 1px 4px rgba(24,20,16,0.08);
+
+  /* Heading font: Bitter (slab serif) - distinct from Playfair, very readable */
+  --font-display: 'Bitter', Georgia, serif;
+  /* Body: Source Sans 3 - clean, functional, good at small sizes */
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f0f4f8;
-  font-size: 16px;
+  font-family: var(--font-body);
+  font-size: 18px;
+  color: var(--black);
+  background: var(--bg);
 }
 
-/* Navbar */
+/* ── Reduced motion ───────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .anim-1, .anim-2, .anim-3, .anim-4, .anim-5 {
+    animation: none !important; opacity: 1 !important;
+  }
+  .dot-loader span  { animation: none !important; opacity: 1 !important; }
+  .what-tick        { animation: none !important; }
+  .scroll-reveal    { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
+
+/* ── Page-load animations ─────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.anim-1 { animation: fadeUp 0.5s ease forwards;        opacity: 0; }
+.anim-2 { animation: fadeUp 0.5s ease 0.08s forwards;  opacity: 0; }
+.anim-3 { animation: fadeUp 0.5s ease 0.18s forwards;  opacity: 0; }
+.anim-4 { animation: fadeUp 0.5s ease 0.28s forwards;  opacity: 0; }
+.anim-5 { animation: fadeUp 0.5s ease 0.4s forwards;   opacity: 0; }
+
+/* ── Scroll-reveal ────────────────────────────────────────────────────────── */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity  0.55s ease var(--reveal-delay, 0s),
+    transform 0.55s ease var(--reveal-delay, 0s);
+}
+
+.scroll-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Navbar ───────────────────────────────────────────────────────────────── */
 .navbar {
-  background: white;
-  padding: 16px 32px;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--white);
+  border-bottom: 2px solid var(--black);
+  padding: 0 48px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 200;
 }
 
-.nav-logo {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #1e3a5f;
+.nav-logo-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  min-height: 44px;
 }
 
-/* Hero */
+.nav-logo-link:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 4px;
+}
+
+/* mix-blend-mode: multiply makes white JPEG background invisible on white navbar */
+.nav-logo-img {
+  height: 60px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.nav-links {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+}
+
+.nav-link {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--black);
+  text-decoration: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  letter-spacing: 0.01em;
+  transition: color 0.15s;
+}
+
+/* Underline grows from left on hover - not a box, not a pill */
+.nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--rust);
+  transition: width 0.2s ease;
+}
+
+.nav-link:hover        { color: var(--rust); }
+.nav-link:hover::after { width: 100%; }
+
+.nav-link:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 4px;
+}
+
+/* ── Hero ─────────────────────────────────────────────────────────────────── */
 .hero {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 64px 16px 48px;
-  text-align: center;
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 64px;
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 72px 48px 80px;
+  width: 100%;
 }
 
-.hero h1 {
-  font-size: 3.6rem;
-  font-weight: 800;
-  color: #1e3a5f;
-  margin: 0 0 16px;
-  max-width: 1000px;
-  line-height: 1.2;
+/* Plain text eyebrow - no pill, no dot, no border-radius */
+.hero-eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--rust);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin: 0 0 20px;
 }
 
-.tagline {
+/* Bitter 900 - very different from Playfair. Punchy, editorial. */
+.hero-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 6vw, 5.2rem);
+  font-weight: 900;
+  line-height: 1.06;
+  color: var(--black);
+  margin: 0 0 24px;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* The accent word gets the rust color + a short underline decoration */
+.h1-accent {
+  color: var(--rust);
+  position: relative;
+}
+
+.h1-accent::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 3px;
+  background: var(--rust);
+  border-radius: 2px;
+}
+
+.hero-sub {
   font-size: 1.1rem;
-  color: #4b5563;
-  margin: 0 0 40px;
-  max-width: 500px;
-  line-height: 1.6;
+  font-weight: 300;
+  color: var(--muted);
+  line-height: 1.75;
+  margin: 0 0 36px;
+  max-width: 480px;
 }
 
-.search-box {
-  width: 100%;
-  max-width: 560px;
+/* ── Search ───────────────────────────────────────────────────────────────── */
+.search-wrap {
+  margin-bottom: 28px;
+  position: relative;
+}
+
+/* Sharp input - no 16px border-radius, just 6px */
+.search-field {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  margin-bottom: 56px;
+  background: var(--white);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 6px 6px 20px;
+  gap: 8px;
+  transition: border-color 0.18s, box-shadow 0.18s;
 }
 
-.search-input-row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  background: white;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 999px;
-  padding: 14px 20px;
-  gap: 10px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+.search-field.focused,
+.search-field:focus-within {
+  border-color: var(--rust);
+  box-shadow: 0 0 0 3px rgba(190,59,28,0.1);
 }
 
-.search-icon {
-  font-size: 1rem;
-  color: #9ca3af;
-}
-
-.search-input-row input {
+.search-field input {
   flex: 1;
+  min-width: 0;
   border: none;
   outline: none;
+  font-family: var(--font-body);
   font-size: 1rem;
-  color: #111827;
+  font-weight: 400;
+  color: var(--black);
   background: transparent;
-  min-height: 24px;
+  min-height: 46px;
 }
 
-.search-box button {
-  margin-top: 16px;
-  padding: 14px 48px;
-  font-size: 1rem;
-  font-weight: 600;
-  background: #16a34a;
-  color: white;
+.search-field input::placeholder { color: var(--muted); }
+.search-field input:focus         { outline: none; }
+
+.search-btn {
+  background: var(--rust);
+  color: var(--white);
   border: none;
-  border-radius: 999px;
+  border-radius: 4px;
+  padding: 13px 28px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
   cursor: pointer;
-  min-height: 44px;
-  transition: background 0.2s;
+  min-height: 46px;
+  min-width: 108px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+  transition: background 0.16s;
 }
 
-.search-box button:hover:not(:disabled) {
-  background: #15803d;
+.search-btn:hover:not(:disabled) { background: var(--rust-dk); }
+.search-btn:disabled              { opacity: 0.5; cursor: not-allowed; }
+.search-btn:focus-visible         { outline: 2px solid var(--rust); outline-offset: 3px; }
+
+.dot-loader {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.search-box button:disabled {
-  background: #86efac;
-  cursor: not-allowed;
+.dot-loader span {
+  width: 5px;
+  height: 5px;
+  background: white;
+  border-radius: 50%;
+  animation: dotBounce 1.1s ease-in-out infinite;
 }
 
-.search-hint {
-  font-size: 0.85rem;
-  color: #9ca3af;
-  margin: 10px 0 0;
+.dot-loader span:nth-child(2) { animation-delay: 0.18s; }
+.dot-loader span:nth-child(3) { animation-delay: 0.36s; }
+
+@keyframes dotBounce {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+  40%           { opacity: 1;   transform: scale(1); }
 }
 
+.search-tip {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 8px 0 0;
+  font-weight: 300;
+}
+
+/* Results dropdown */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 
 .results-list {
   list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  width: 100%;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  overflow: hidden;
-  background: white;
-  text-align: left;
+  padding: 4px;
+  margin: 8px 0 0;
+  background: var(--white);
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--black);
+  animation: slideDown 0.16s ease forwards;
+  position: relative;
+  z-index: 100;
 }
 
 .result-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 16px;
+  padding: 12px 14px;
+  border-radius: 3px;
   cursor: pointer;
-  border-bottom: 1px solid #f3f4f6;
-  transition: background 0.15s;
-  min-height: 44px;
+  min-height: 54px;
+  gap: 12px;
+  transition: background 0.1s;
 }
 
-.result-item:last-child { border-bottom: none; }
-.result-item:hover { background: #f0fdf4; }
+.result-item:hover, .result-item:focus { background: var(--surface); }
+.result-item:focus                     { outline: none; }
+.result-item:focus-visible             { outline: 2px solid var(--rust); outline-offset: -2px; }
+
+.result-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 
 .result-name {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  color: #111827;
+  color: var(--black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .result-lga {
-  font-size: 0.85rem;
-  color: #6b7280;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 300;
 }
 
-.error-msg {
-  color: #dc2626;
-  font-size: 0.9rem;
-  margin-top: 10px;
+.result-postcode {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 3px 8px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-.no-results {
-  color: #6b7280;
-  font-size: 0.9rem;
-  margin-top: 10px;
+.search-msg {
+  font-size: 0.88rem;
+  margin: 8px 0 0;
+  padding: 12px 16px;
+  border-radius: 4px;
+  line-height: 1.5;
+  border-left: 3px solid currentColor;
 }
 
+.search-msg.error { background: #FBEAEA; color: #9B2323; }
+.search-msg.empty { background: var(--surface); color: var(--muted); }
 
-.info-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  max-width: 900px;
-  width: 100%;
+/* ── Quick-start chips ────────────────────────────────────────────────────── */
+.quick-start {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.info-card {
-  background: white;
-  border-radius: 16px;
-  padding: 32px 24px;
-  text-align: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+.quick-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
-.info-icon-wrap {
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
+.towns-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.town-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 14px 6px;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--black);
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 1.2;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+
+.town-chip:hover {
+  border-color: var(--rust);
+  background: #FDF3F0;
+  color: var(--rust);
+}
+
+.town-chip:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+
+.town-region {
+  font-size: 0.7rem;
+  font-weight: 300;
+  color: var(--muted);
+  display: block;
+  margin-top: 1px;
+}
+
+.town-chip:hover .town-region { color: var(--rust-dk); opacity: 0.7; }
+
+/* ── What card (hero right) ───────────────────────────────────────────────── */
+.hero-right {
+  position: sticky;
+  top: 88px;
+}
+
+.what-card {
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 5px 5px 0 var(--black);
+}
+
+/* Topographic lines - CSS-only terrain pattern, no image files needed.
+   Suggests landscape and place without a real map asset. */
+.what-topo {
+  height: 72px;
+  background-color: var(--rust);
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 10px,
+      rgba(255,255,255,0.12) 10px,
+      rgba(255,255,255,0.12) 11px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 18px,
+      rgba(255,255,255,0.06) 18px,
+      rgba(255,255,255,0.06) 19px
+    );
+}
+
+.what-body {
+  padding: 24px 24px 20px;
+  background: var(--white);
+}
+
+.what-heading {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--black);
+  margin: 0 0 18px;
+  letter-spacing: -0.01em;
+}
+
+.what-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.what-item {
   display: flex;
   align-items: center;
+  gap: 12px;
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--black);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  line-height: 1.4;
+}
+
+.what-item:last-child { border-bottom: none; }
+
+/* Square tick - CSS-only checkmark inside a rust-colored box */
+.what-tick {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  background: var(--rust);
+  border-radius: 3px;
+  flex-shrink: 0;
+  position: relative;
+  align-self: center;
+}
+
+/* Classic L-rotated checkmark - right border + bottom border at 45deg */
+.what-tick::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  width: 6px;
+  height: 10px;
+  border-right: 2.5px solid white;
+  border-bottom: 2.5px solid white;
+  transform: rotate(45deg);
+}
+
+.what-source {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0;
+  font-weight: 300;
+  line-height: 1.5;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+/* ── Scope band ───────────────────────────────────────────────────────────── */
+.scope-band {
+  background: var(--black);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.scope-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 32px 36px;
+  border-right: 1px solid rgba(255,255,255,0.08);
+  gap: 8px;
+}
+
+.scope-item:last-child { border-right: none; }
+
+.scope-num {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: var(--white);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.scope-desc {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.45);
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+/* ── Shared section styles ────────────────────────────────────────────────── */
+.section-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 48px;
+}
+
+.section-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.5vw, 2.6rem);
+  font-weight: 900;
+  color: var(--black);
+  margin: 0 0 8px;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.section-lead {
+  font-size: 0.95rem;
+  color: var(--muted);
+  margin: 0 0 48px;
+  font-weight: 300;
+}
+
+/* ── How it works ─────────────────────────────────────────────────────────── */
+.steps-section {
+  background: var(--white);
+  border-top: 2px solid var(--black);
+  border-bottom: 2px solid var(--black);
+  padding: 88px 0;
+}
+
+.steps-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.step-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 0;
+  padding: 36px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  transition: background 0.18s;
+  border-radius: 4px;
+  margin: 0 -16px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.step-row:last-child { border-bottom: none; }
+.step-row:hover      { background: var(--surface); }
+
+/* Boxed step tag - small, distinct, not a giant decorative number */
+.step-tag-col {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.step-tag {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  font-size: 1.6rem;
-  margin: 0 auto 16px;
-}
-
-.info-icon-wrap.pink { background: #fce7f3; }
-.info-icon-wrap.green { background: #dcfce7; }
-.info-icon-wrap.blue { background: #dbeafe; }
-
-.info-card h3 {
-  font-size: 1.1rem;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
   font-weight: 700;
-  color: #111827;
-  margin: 0 0 10px;
+  color: var(--rust);
+  border: 2px solid var(--rust);
+  padding: 4px 10px;
+  border-radius: 4px;
+  letter-spacing: 0.08em;
+  min-width: 44px;
+  min-height: 32px;
+  transition: background 0.15s, color 0.15s;
 }
 
-.info-card p {
-  font-size: 0.9rem;
-  color: #6b7280;
-  line-height: 1.6;
+.step-row:hover .step-tag {
+  background: var(--rust);
+  color: var(--white);
+}
+
+.step-content {
+  padding-left: 32px;
+  border-left: 2px solid var(--border);
+  transition: border-color 0.2s;
+}
+
+.step-row:hover .step-content { border-left-color: var(--rust); }
+
+.step-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--black);
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+}
+
+.step-body {
+  font-size: 0.95rem;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0;
+  font-weight: 300;
+  max-width: 560px;
+}
+
+/* ── Categories ───────────────────────────────────────────────────────────── */
+.categories-section {
+  padding: 88px 0;
+  background: var(--bg);
+}
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0;
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* Per-category accent colours */
+[data-cat="healthcare"]    { --cat-color: #256840; }
+[data-cat="affordability"] { --cat-color: #A05010; }
+[data-cat="community"]     { --cat-color: #2D4B8E; }
+[data-cat="safety"]        { --cat-color: #7A2C1E; }
+
+.cat-cell {
+  background: var(--white);
+  padding: 36px 32px;
+  border-right: 1px solid var(--black);
+  border-bottom: 1px solid var(--black);
+  position: relative;
+  transition: background 0.18s;
+}
+
+/* Right column cells have no right border */
+.cat-cell:nth-child(2n) { border-right: none; }
+/* Bottom row cells have no bottom border */
+.cat-cell:nth-child(3),
+.cat-cell:nth-child(4)  { border-bottom: none; }
+
+.cat-cell:hover { background: var(--surface); }
+
+/* Large muted category number - smaller and positioned, not a full-bleed
+   decorative element. Acts as an index, not decoration. */
+.cat-num {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--cat-color, var(--rust));
+  margin: 0 0 14px;
+  letter-spacing: 0.06em;
+}
+
+.cat-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--black);
+  margin: 0 0 10px;
+  letter-spacing: -0.01em;
+}
+
+.cat-body {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 0 0 18px;
+  font-weight: 300;
+}
+
+.cat-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.cat-list li {
+  font-size: 0.82rem;
+  color: var(--muted);
+  padding-left: 16px;
+  position: relative;
+  line-height: 1.5;
+  font-weight: 300;
+}
+
+/* Dash prefix - editorial, not a bullet dot */
+.cat-list li::before {
+  content: '-';
+  position: absolute;
+  left: 0;
+  color: var(--cat-color, var(--rust));
+  font-weight: 600;
+}
+
+/* ── About the data ───────────────────────────────────────────────────────── */
+.sources-section {
+  background: var(--white);
+  border-top: 2px solid var(--black);
+  padding: 88px 0;
+}
+
+.sources-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.source-row {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 32px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: baseline;
+  transition: background 0.15s;
+  border-radius: 4px;
+  margin: 0 -16px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.source-row:last-child { border-bottom: none; }
+.source-row:hover      { background: var(--surface); }
+
+.src-name {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--black);
   margin: 0;
 }
 
-/* Footer */
-.footer {
-  text-align: center;
-  padding: 24px 16px;
-  background: #f0f4f8;
-  font-size: 0.85rem;
-  color: #9ca3af;
+.src-desc {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 0;
+  font-weight: 300;
 }
 
-@media (max-width: 768px) {
-  .hero h1 { font-size: 1.8rem; }
-  .info-cards { grid-template-columns: 1fr; }
+/* ── Footer ───────────────────────────────────────────────────────────────── */
+.footer {
+  background: var(--black);
+  padding: 52px 48px 44px;
+  margin-top: auto;
+  border-top: 3px solid var(--rust);
+}
+
+.footer-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.footer-logo-link {
+  display: inline-flex;
+  text-decoration: none;
+  min-height: 44px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.footer-logo-link:focus-visible {
+  outline: 2px solid rgba(255,255,255,0.7);
+  outline-offset: 4px;
+}
+
+/* White container so the JPEG shows cleanly on the dark footer.
+   Clean, intentional - many brand guides do this for dark backgrounds. */
+.footer-logo-wrap {
+  background: var(--white);
+  border-radius: 6px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.footer-logo-img {
+  height: 44px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.footer-copy {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.4);
+  line-height: 1.75;
+  max-width: 560px;
+  font-weight: 300;
+  margin: 0 0 8px;
+}
+
+.footer-legal {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.22);
+  font-weight: 300;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* ── Screen reader utility ────────────────────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .hero          { padding: 56px 32px 64px; gap: 48px; }
+  .section-inner { padding: 0 32px; }
+  .footer        { padding: 44px 32px 36px; }
+  .scope-item    { padding: 28px 24px; }
+}
+
+@media (max-width: 860px) {
+  .hero          { grid-template-columns: 1fr; gap: 40px; }
+  .hero-right    { position: static; }
+  .scope-band    { grid-template-columns: repeat(2, 1fr); }
+  .scope-item:nth-child(2) { border-right: none; }
+  .cat-grid      { grid-template-columns: 1fr; }
+  .cat-cell      { border-right: none; border-bottom: 1px solid var(--black); }
+  .cat-cell:last-child { border-bottom: none; }
+  .source-row    { grid-template-columns: 1fr; gap: 6px; }
+}
+
+@media (max-width: 640px) {
+  .navbar       { padding: 0 20px; height: 64px; }
+  .nav-logo-img { height: 48px; }
+  .nav-links    { gap: 18px; }
+
+  .hero         { padding: 40px 20px 52px; }
+  .hero-h1      { font-size: 2.6rem; }
+  .hero-sub     { font-size: 1rem; }
+
+  .scope-band   { grid-template-columns: 1fr 1fr; }
+  .scope-item   { padding: 24px 18px; }
+
+  .section-inner { padding: 0 20px; }
+  .steps-section,
+  .categories-section,
+  .sources-section { padding: 64px 0; }
+
+  .step-row  { grid-template-columns: 80px 1fr; padding: 28px 12px; margin: 0 -12px; }
+  .step-content { padding-left: 20px; }
+
+  .footer    { padding: 40px 20px 32px; }
+
+  .search-btn { padding: 12px 18px; min-width: 86px; font-size: 0.9rem; }
 }
 </style>

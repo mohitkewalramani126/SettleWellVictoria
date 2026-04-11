@@ -1,5 +1,6 @@
 const db = require('../db');
 
+// Chronic condition keys from health_indicators.
 const CONDITION_KEYS = [
   'arthritis_pct', 'asthma_pct', 'diabetes_pct', 'heart_disease_pct',
   'mental_health_pct', 'stroke_pct', 'kidney_disease_pct',
@@ -18,6 +19,7 @@ const CONDITION_LABELS = {
   dementia_pct:       'Dementia',
 };
 
+// Returns the top N conditions sorted by prevalence.
 function topConditions(row, n = 3) {
   if (!row) return [];
   return CONDITION_KEYS
@@ -31,41 +33,214 @@ function topConditions(row, n = 3) {
     }));
 }
 
+// Converts rent_to_pension_ratio to a 0-100 score.
+// 0.25 ratio (rent = 25% of pension) = 100 points.
+// 0.85+ (almost all pension goes to rent) = 0 points.
+// DB stores the ratio as a percentage (e.g. 80.83), so divide by 100 first.
+function rentAffordabilityScore(ratio) {
+  if (ratio == null) return null;
+  const r = parseFloat(ratio) / 100;
+  const score = Math.round(((0.85 - r) / (0.85 - 0.25)) * 100);
+  return Math.min(100, Math.max(0, score));
+}
+
+function rentAffordabilityLabel(score) {
+  if (score == null) return null;
+  if (score >= 70) return 'Good affordability';
+  if (score >= 45) return 'Moderate affordability';
+  return 'Limited affordability';
+}
+
+// Community Connectedness Score using Mohit's Option A formula.
+//
+// CCS = 0.30 * volunteering_rate_percentile
+//     + 0.25 * (100 - lone_household_percentile)
+//     + 0.20 * norm_community_poi_count       (0-100 normalised count)
+//     + 0.15 * norm_library_count             (0-100 normalised count)
+//     + 0.10 * norm_community_centre_count    (0-100 normalised count)
+//
+// If the DB has pre-computed community_connectedness_score (set by Mohit's
+// pipeline or the percentile SQL migration), use that directly.
+// This fallback only runs when percentile columns are still null.
+function communityScore(dbScore, volunteeringPct, lonePct) {
+  // Trust the DB's pre-computed score first
+  if (dbScore != null) return Math.round(parseFloat(dbScore));
+
+  // Fallback: estimate from the two percentile columns only.
+  // This matches the weights for the first two terms of Option A but drops
+  // the POI terms since normalised counts aren't available per-request.
+  // Weight ratio is preserved: 0.30 vol / 0.25 lone → 0.55 total → rescale to 100.
+  if (volunteeringPct == null && lonePct == null) return null;
+  const v = volunteeringPct != null ? parseFloat(volunteeringPct) : 50;
+  const l = lonePct != null ? (100 - parseFloat(lonePct)) : 50;
+  return Math.round((v * 0.30 + l * 0.25) / 0.55);
+}
+
+function communityScoreLabel(score) {
+  if (score == null) return null;
+  if (score >= 65) return 'Good support';
+  if (score >= 40) return 'Some support';
+  return 'Limited support';
+}
+
+function healthcareRating(gpCount, pop65) {
+  if (gpCount == null) return null;
+  if (pop65 == null || pop65 === 0) {
+    if (gpCount >= 8) return 'Good';
+    if (gpCount >= 4) return 'Fair';
+    return 'Limited';
+  }
+  const per1000 = (gpCount / pop65) * 1000;
+  if (per1000 >= 2.5) return 'Good';
+  if (per1000 >= 1.2) return 'Fair';
+  return 'Limited';
+}
+
+// One plain-language sentence for the "Quick Insight" card.
+function quickInsight(areaName, rentScore, gpCount) {
+  const name = areaName || 'This area';
+
+  const rentPart = rentScore != null
+    ? rentScore >= 70 ? 'rent is affordable on the pension'
+    : rentScore >= 45 ? 'rent takes a moderate share of the pension'
+    : 'rent is a stretch on the pension'
+    : null;
+
+  const gpPart = gpCount != null
+    ? gpCount >= 8 ? 'GP access is strong'
+    : gpCount >= 4 ? 'GP access is limited'
+    : 'very few GPs are nearby'
+    : null;
+
+  if (rentPart && gpPart) return `In ${name}, ${rentPart} and ${gpPart}.`;
+  if (rentPart) return `In ${name}, ${rentPart}.`;
+  if (gpPart)   return `In ${name}, ${gpPart}.`;
+  return `${name} data is still being loaded. Check back once the full dataset is live.`;
+}
+
+// Wraps optional table queries so one bad table doesn't break the whole response.
+// Returns { rows: [] } on failure and logs a warning for debugging.
+async function safeQuery(label, sql, params) {
+  try {
+    return await db.query(sql, params);
+  } catch (err) {
+    console.warn(`[area] ${label} query failed: ${err.message}`);
+    return { rows: [] };
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Schema notes (Yash's actual DB, confirmed from SQL script):
+//
+// - sa2_profile has NO lga_code/lga_name columns. LGA info lives in
+//   lga_dimension and is linked via correspondence_sa2_lga.
+//   An SA2 can span multiple LGAs - we pick the dominant one by population_ratio.
+//
+// - aged_care_metrics is a separate table (not columns on health_indicators).
+//   Column names: residential_places, occupancy_rate_pct (not residential_care_places,
+//   aged_care_occupancy_pct as our original migration assumed).
+//
+// - safety_metrics is keyed by lga_code (not sa2_code). We reach it by joining
+//   through correspondence_sa2_lga, again using the dominant LGA.
+//   Columns: total_offences_per_100k, property_crime_rate, violent_crime_rate,
+//   family_violence_rate, crime_data_period. No top_offence_1/2/3 columns.
+// ─────────────────────────────────────────────────────────────────────────────
+
 async function getAreaProfile(req, res, next) {
   try {
     const { sa2_code } = req.params;
 
-    const [profileResult, facilitiesResult] = await Promise.all([
+    // Run all queries in parallel. Failure in any optional section returns
+    // empty rows rather than a 500 - the frontend shows "not yet available".
+    const [
+      profileResult,
+      healthResult,
+      agedCareResult,
+      communityResult,
+      affordabilityResult,
+      safetyResult,
+      facilitiesResult,
+    ] = await Promise.all([
+
+      // Core profile - required. 404 if missing.
+      // LGA is resolved via the correspondence bridge, dominant LGA by population_ratio.
       db.query(
-        `SELECT
-           p.sa2_code, p.sa2_name, p.lga_code, p.lga_name, p.postcode,
-           p.population_total, p.population_65_plus, p.population_80_plus,
-           p.median_household_income, p.seifa_irsd, p.seifa_irsad,
-           p.lone_person_household_pct, p.volunteering_rate, p.data_year,
-           h.arthritis_pct, h.asthma_pct, h.diabetes_pct, h.heart_disease_pct,
-           h.mental_health_pct, h.stroke_pct, h.kidney_disease_pct,
-           h.lung_condition_pct, h.dementia_pct,
-           h.need_assistance_total, h.need_assistance_65_plus,
-           h.residential_care_places, h.home_care_packages,
-           h.aged_care_occupancy_pct, h.aged_care_places_per_1000,
-           c.community_connectedness_score,
-           c.volunteering_rate_percentile, c.lone_household_percentile,
-           c.community_poi_count, c.library_count, c.community_centre_count,
-           c.sports_club_count, c.church_count, c.transport_frequency_score,
-           a.median_weekly_rent, a.rent_to_pension_ratio,
-           a.rental_stress_pct, a.vacancy_rate, a.age_pension_weekly,
-           s.total_crime_rate_per_100k, s.family_violence_rate,
-           s.top_offence_1, s.top_offence_2, s.top_offence_3,
-           s.melbourne_avg_crime_rate
+        `SELECT p.sa2_code, p.sa2_name, p.postcode, p.sa3_code,
+                p.population_total, p.population_65_plus, p.population_80_plus,
+                p.median_household_income, p.seifa_irsd, p.seifa_irsad,
+                p.lone_person_household_pct, p.volunteering_rate,
+                p.centroid_lat, p.centroid_lng,
+                lga.lga_code, lga.lga_name
          FROM sa2_profile p
-         LEFT JOIN health_indicators     h ON h.sa2_code = p.sa2_code
-         LEFT JOIN community_scores      c ON c.sa2_code = p.sa2_code
-         LEFT JOIN affordability_metrics a ON a.sa2_code = p.sa2_code
-         LEFT JOIN safety_metrics        s ON s.sa2_code = p.sa2_code
+         LEFT JOIN LATERAL (
+           SELECT ld.lga_code, ld.lga_name
+           FROM correspondence_sa2_lga c
+           JOIN lga_dimension ld ON ld.lga_code = c.lga_code
+           WHERE c.sa2_code = p.sa2_code
+           ORDER BY c.population_ratio DESC
+           LIMIT 1
+         ) lga ON true
          WHERE p.sa2_code = $1`,
         [sa2_code]
       ),
-      db.query(
+
+      // Health indicators - Sheng's Census pipeline (G18, G20)
+      safeQuery('health_indicators',
+        `SELECT arthritis_pct, asthma_pct, diabetes_pct, heart_disease_pct,
+                mental_health_pct, stroke_pct, kidney_disease_pct,
+                lung_condition_pct, dementia_pct,
+                need_assistance_total, need_assistance_65_plus
+         FROM health_indicators
+         WHERE sa2_code = $1`,
+        [sa2_code]
+      ),
+
+      // Aged care - separate table in Yash's schema.
+      // Note: column is residential_places (not residential_care_places).
+      safeQuery('aged_care_metrics',
+        `SELECT residential_places, home_care_packages,
+                occupancy_rate_pct, aged_care_places_per_1000
+         FROM aged_care_metrics
+         WHERE sa2_code = $1`,
+        [sa2_code]
+      ),
+
+      // Community scores - Mohit's connectedness pipeline
+      safeQuery('community_scores',
+        `SELECT community_connectedness_score, wellbeing_access_score,
+                volunteering_rate_percentile, lone_household_percentile,
+                community_poi_count, library_count, community_centre_count,
+                sports_club_count, church_count, transport_frequency_score
+         FROM community_scores
+         WHERE sa2_code = $1`,
+        [sa2_code]
+      ),
+
+      // Affordability - Yash's rental pipeline
+      safeQuery('affordability_metrics',
+        `SELECT median_weekly_rent, rent_to_pension_ratio,
+                rental_stress_pct, vacancy_rate, age_pension_weekly
+         FROM affordability_metrics
+         WHERE sa2_code = $1`,
+        [sa2_code]
+      ),
+
+      // Safety - LGA-level data. Join through correspondence to find
+      // the dominant LGA for this SA2, then pull that LGA's crime stats.
+      safeQuery('safety_metrics',
+        `SELECT sm.total_offences_per_100k, sm.property_crime_rate,
+                sm.violent_crime_rate, sm.family_violence_rate,
+                sm.crime_data_period
+         FROM correspondence_sa2_lga c
+         JOIN safety_metrics sm ON sm.lga_code = c.lga_code
+         WHERE c.sa2_code = $1
+         ORDER BY c.population_ratio DESC
+         LIMIT 1`,
+        [sa2_code]
+      ),
+
+      // Facility counts grouped by type - Yash's OSM pipeline
+      safeQuery('facility_locations',
         `SELECT facility_type, COUNT(*)::int AS count
          FROM facility_locations
          WHERE sa2_code = $1
@@ -78,81 +253,123 @@ async function getAreaProfile(req, res, next) {
       return res.status(404).json({ error: 'Area not found' });
     }
 
-    const r = profileResult.rows[0];
+    const p  = profileResult.rows[0];
+    const h  = healthResult.rows[0]        || {};
+    const ac = agedCareResult.rows[0]      || {};
+    const c  = communityResult.rows[0]     || {};
+    const a  = affordabilityResult.rows[0] || {};
+    const s  = safetyResult.rows[0]        || {};
 
+    // Build facility map. Defaults to null (not 0) so the frontend
+    // distinguishes "zero confirmed" from "not loaded yet".
     const facilities = {
-      hospital: 0, gp: 0, pharmacy: 0, aged_care: 0,
-      community_health: 0, library: 0, community_centre: 0,
-      sports_club: 0, church: 0,
+      hospital: null, gp: null, pharmacy: null, aged_care: null,
+      community_health: null, library: null, community_centre: null,
+      sports_club: null, church: null,
     };
     for (const row of facilitiesResult.rows) {
-      facilities[row.facility_type] = row.count;
+      if (Object.prototype.hasOwnProperty.call(facilities, row.facility_type)) {
+        facilities[row.facility_type] = row.count;
+      }
     }
 
+    // Derived scores - all null-safe.
+    // communityScore prefers the DB's pre-computed value (Mohit's pipeline),
+    // falling back to the two-percentile estimate when the DB value is null.
+    const rentScore = rentAffordabilityScore(a.rent_to_pension_ratio);
+    const cScore    = communityScore(
+      c.community_connectedness_score,
+      c.volunteering_rate_percentile,
+      c.lone_household_percentile
+    );
+    const gpCount   = facilities.gp;
+
     res.json({
-      sa2_code:  r.sa2_code,
-      sa2_name:  r.sa2_name,
-      lga_code:  r.lga_code,
-      lga_name:  r.lga_name,
-      postcode:  r.postcode,
-      data_year: r.data_year,
+      sa2_code:     p.sa2_code,
+      sa2_name:     p.sa2_name,
+      lga_code:     p.lga_code  || '',
+      lga_name:     p.lga_name  || '',
+      postcode:     p.postcode,
+      sa3_code:     p.sa3_code,
+      centroid_lat: p.centroid_lat,
+      centroid_lng: p.centroid_lng,
+
+      // Flat fields - what the dashboard template reads directly.
+      population_65_plus:       p.population_65_plus,
+      median_weekly_rent:       a.median_weekly_rent    ?? null,
+      gp_count:                 gpCount,
+      hospital_count:           facilities.hospital,
+      pharmacy_count:           facilities.pharmacy,
+      rent_affordability_score: rentScore,
+      rent_affordability_label: rentAffordabilityLabel(rentScore),
+      community_score:          cScore,
+      community_score_label:    communityScoreLabel(cScore),
+      healthcare_rating:        healthcareRating(gpCount, p.population_65_plus),
+      quick_insight:            quickInsight(p.sa2_name, rentScore, gpCount),
+
+      // Nested structure for future dashboard sections
       demographics: {
-        population_total:          r.population_total,
-        population_65_plus:        r.population_65_plus,
-        population_80_plus:        r.population_80_plus,
-        median_household_income:   r.median_household_income,
-        seifa_irsd:                r.seifa_irsd,
-        seifa_irsad:               r.seifa_irsad,
-        lone_person_household_pct: r.lone_person_household_pct,
-        volunteering_rate:         r.volunteering_rate,
+        population_total:          p.population_total,
+        population_65_plus:        p.population_65_plus,
+        population_80_plus:        p.population_80_plus,
+        median_household_income:   p.median_household_income,
+        seifa_irsd:                p.seifa_irsd,
+        seifa_irsad:               p.seifa_irsad,
+        lone_person_household_pct: p.lone_person_household_pct,
+        volunteering_rate:         p.volunteering_rate,
       },
       health: {
-        top_conditions: topConditions(r),
+        top_conditions: topConditions(h),
         conditions: {
-          arthritis_pct:      r.arthritis_pct,
-          asthma_pct:         r.asthma_pct,
-          diabetes_pct:       r.diabetes_pct,
-          heart_disease_pct:  r.heart_disease_pct,
-          mental_health_pct:  r.mental_health_pct,
-          stroke_pct:         r.stroke_pct,
-          kidney_disease_pct: r.kidney_disease_pct,
-          lung_condition_pct: r.lung_condition_pct,
-          dementia_pct:       r.dementia_pct,
+          arthritis_pct:      h.arthritis_pct      ?? null,
+          asthma_pct:         h.asthma_pct         ?? null,
+          diabetes_pct:       h.diabetes_pct       ?? null,
+          heart_disease_pct:  h.heart_disease_pct  ?? null,
+          mental_health_pct:  h.mental_health_pct  ?? null,
+          stroke_pct:         h.stroke_pct         ?? null,
+          kidney_disease_pct: h.kidney_disease_pct ?? null,
+          lung_condition_pct: h.lung_condition_pct ?? null,
+          dementia_pct:       h.dementia_pct       ?? null,
         },
-        need_assistance_total:   r.need_assistance_total,
-        need_assistance_65_plus: r.need_assistance_65_plus,
+        need_assistance_total:   h.need_assistance_total   ?? null,
+        need_assistance_65_plus: h.need_assistance_65_plus ?? null,
+        // aged_care_metrics is a separate table - ac alias, not h
         aged_care: {
-          residential_care_places: r.residential_care_places,
-          home_care_packages:      r.home_care_packages,
-          occupancy_pct:           r.aged_care_occupancy_pct,
-          places_per_1000_over_65: r.aged_care_places_per_1000,
+          residential_places:      ac.residential_places      ?? null,
+          home_care_packages:      ac.home_care_packages      ?? null,
+          occupancy_pct:           ac.occupancy_rate_pct      ?? null,
+          places_per_1000_over_65: ac.aged_care_places_per_1000 ?? null,
         },
       },
       community: {
-        connectedness_score:          r.community_connectedness_score,
-        volunteering_rate_percentile: r.volunteering_rate_percentile,
-        lone_household_percentile:    r.lone_household_percentile,
-        transport_frequency_score:    r.transport_frequency_score,
+        connectedness_score:          c.community_connectedness_score   ?? null,
+        wellbeing_access_score:       c.wellbeing_access_score          ?? null,
+        volunteering_rate_percentile: c.volunteering_rate_percentile    ?? null,
+        lone_household_percentile:    c.lone_household_percentile       ?? null,
+        transport_frequency_score:    c.transport_frequency_score       ?? null,
         poi_counts: {
-          total:             r.community_poi_count,
-          libraries:         r.library_count,
-          community_centres: r.community_centre_count,
-          sports_clubs:      r.sports_club_count,
-          churches:          r.church_count,
+          total:             c.community_poi_count    ?? null,
+          libraries:         c.library_count          ?? null,
+          community_centres: c.community_centre_count ?? null,
+          sports_clubs:      c.sports_club_count      ?? null,
+          churches:          c.church_count           ?? null,
         },
       },
       affordability: {
-        median_weekly_rent:    r.median_weekly_rent,
-        rent_to_pension_ratio: r.rent_to_pension_ratio,
-        rental_stress_pct:     r.rental_stress_pct,
-        vacancy_rate:          r.vacancy_rate,
-        age_pension_weekly:    r.age_pension_weekly,
+        median_weekly_rent:    a.median_weekly_rent    ?? null,
+        rent_to_pension_ratio: a.rent_to_pension_ratio ?? null,
+        rental_stress_pct:     a.rental_stress_pct     ?? null,
+        vacancy_rate:          a.vacancy_rate          ?? null,
+        age_pension_weekly:    a.age_pension_weekly    ?? null,
       },
+      // Safety columns match Yash's actual schema.
+      // top_offence_1/2/3 and melbourne_avg_crime_rate don't exist in safety_metrics.
       safety: {
-        total_crime_rate_per_100k: r.total_crime_rate_per_100k,
-        family_violence_rate:      r.family_violence_rate,
-        top_offences:              [r.top_offence_1, r.top_offence_2, r.top_offence_3].filter(Boolean),
-        melbourne_avg_crime_rate:  r.melbourne_avg_crime_rate,
+        total_offences_per_100k: s.total_offences_per_100k ?? null,
+        property_crime_rate:     s.property_crime_rate     ?? null,
+        violent_crime_rate:      s.violent_crime_rate      ?? null,
+        family_violence_rate:    s.family_violence_rate    ?? null,
+        crime_data_period:       s.crime_data_period       ?? null,
       },
       facilities,
     });
