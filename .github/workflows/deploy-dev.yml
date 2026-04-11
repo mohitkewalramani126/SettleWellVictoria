@@ -1,0 +1,32 @@
+name: Deploy – dev
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - 'backend/**'
+
+jobs:
+  deploy:
+    name: SSH deploy to Azure VM (dev)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy backend to VM
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          password: ${{ secrets.VM_PASSWORD }}
+          script: |
+            set -e
+            cd ~/SettleWellVictoriaByPoplytics
+            git fetch origin
+            git checkout dev
+            git pull origin dev
+            cd backend
+            npm install --omit=dev
+            pm2 restart settlewell-api-dev --update-env
+            pm2 save
+            echo "dev deploy done – $(date)"
