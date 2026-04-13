@@ -93,8 +93,8 @@ const passwordInput = ref(null);
 const team = [
   { name: 'Anmol Salwan',        id: '34560203' },
   { name: 'Leticia Liao',        id: '34578544' },
-  { name: 'Mohit Ramakumar',     id: '34460810' },
-  { name: 'Sheng Lei',           id: '35208856' },
+  { name: 'Mohit Kewalramani',     id: '34460810' },
+  { name: 'Sheng Lai',           id: '35208856' },
   { name: 'Shunda Song',         id: '34665226' },
   { name: 'Yash Doshi',          id: '35202580' },
 ];
