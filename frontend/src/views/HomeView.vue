@@ -1,27 +1,14 @@
 <template>
   <div class="page">
 
-    <!-- ─────────────────────────────────────────────────────────────────
-         Navbar - white, slim, no blur theatrics.
-         Logo uses mix-blend-mode: multiply so only the icon shows through
-         against the white background - no white JPEG box.
-         ───────────────────────────────────────────────────────────────── -->
-    <nav class="navbar" aria-label="Site navigation">
-      <RouterLink to="/" class="nav-logo-link" aria-label="SettleWell Victoria home">
-        <img
-          src="/logo.jpeg"
-          alt="SettleWell Victoria"
-          class="nav-logo-img"
-          width="200"
-          height="60"
-          fetchpriority="high"
-        />
-      </RouterLink>
-      <div class="nav-links">
-        <a href="#how-it-works" class="nav-link">How it works</a>
-        <a href="#about-data" class="nav-link">About the data</a>
-      </div>
-    </nav>
+    <AppNavbar aria-label="Site navigation">
+      <template #right>
+        <div class="nav-links">
+          <a href="#how-it-works" class="nav-link">How it works</a>
+          <a href="#about-data" class="nav-link">About the data</a>
+        </div>
+      </template>
+    </AppNavbar>
 
     <main role="main">
 
@@ -326,6 +313,7 @@
 import { ref, onMounted } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { useAreaStore } from '../stores/area';
+import AppNavbar from '../components/AppNavbar.vue';
 
 const store        = useAreaStore();
 const router       = useRouter();
@@ -520,41 +508,7 @@ function focusResult(index) {
   transform: translateY(0);
 }
 
-/* ── Navbar ───────────────────────────────────────────────────────────────── */
-.navbar {
-  background: var(--white);
-  border-bottom: 2px solid var(--black);
-  padding: 0 48px;
-  height: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 200;
-}
-
-.nav-logo-link {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  min-height: 44px;
-}
-
-.nav-logo-link:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: 4px;
-}
-
-/* mix-blend-mode: multiply makes white JPEG background invisible on white navbar */
-.nav-logo-img {
-  height: 60px;
-  width: auto;
-  display: block;
-  object-fit: contain;
-  mix-blend-mode: multiply;
-}
-
+/* ── Navbar links (slotted into AppNavbar) ────────────────────────────────── */
 .nav-links {
   display: flex;
   gap: 32px;
@@ -563,7 +517,7 @@ function focusResult(index) {
 
 .nav-link {
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--black);
   text-decoration: none;
@@ -575,7 +529,6 @@ function focusResult(index) {
   transition: color 0.15s;
 }
 
-/* Underline grows from left on hover - not a box, not a pill */
 .nav-link::after {
   content: '';
   position: absolute;
