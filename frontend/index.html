@@ -2,36 +2,64 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Explicitly allow scaling - never set maximum-scale=1 or user-scalable=no -->
+    <!-- Never disable scaling - required for accessibility and WCAG 2.1 AA -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>SettleWell Victoria</title>
-    <meta name="description" content="Find out if a regional Victorian town is right for you before you move. Check healthcare access, rent, and community connections." />
+    <!-- ── Primary meta ─────────────────────────────────────────────────── -->
+    <title>SettleWell Victoria: Know before you move</title>
+    <meta name="description" content="Look up any Victorian town before you move. Check healthcare access, weekly rent, and community connections. All from government data, all in one place." />
+    <meta name="keywords" content="Victoria, regional Victoria, retirement, relocation, healthcare access, rent affordability, aged care, community, ABS Census" />
+    <meta name="author" content="Poplytics, Monash University FIT5120" />
+    <meta name="robots" content="index, follow" />
 
-    <!-- theme-color matches the navbar background so the browser chrome blends -->
+    <!-- ── Favicon ───────────────────────────────────────────────────────── -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Fallback for browsers that don't support SVG favicons -->
+    <link rel="alternate icon" href="/logo.jpeg" type="image/jpeg" />
+    <!-- Apple touch icon (home screen on iOS) -->
+    <link rel="apple-touch-icon" href="/logo.jpeg" />
+
+    <!-- ── Browser chrome colour ─────────────────────────────────────────── -->
+    <!-- Matches the navbar background and the rust top-border accent -->
     <meta name="theme-color" content="#ffffff" />
+    <meta name="msapplication-TileColor" content="#181410" />
 
+    <!-- ── Open Graph (Facebook, LinkedIn, Slack previews) ───────────────── -->
+    <meta property="og:type"        content="website" />
+    <meta property="og:site_name"   content="SettleWell Victoria" />
+    <meta property="og:title"       content="SettleWell Victoria: Know before you move" />
+    <meta property="og:description" content="Look up any Victorian town before you move. Check healthcare access, weekly rent, and community connections. All from government data, all in one place." />
+    <meta property="og:image"       content="/logo.jpeg" />
+    <meta property="og:locale"      content="en_AU" />
+
+    <!-- ── Twitter / X card ─────────────────────────────────────────────── -->
+    <meta name="twitter:card"        content="summary" />
+    <meta name="twitter:title"       content="SettleWell Victoria: Know before you move" />
+    <meta name="twitter:description" content="Look up any Victorian town before you move. Healthcare, rent, and community data from ABS, AIHW, and OpenStreetMap." />
+    <meta name="twitter:image"       content="/logo.jpeg" />
+
+    <!-- ── Google Fonts ─────────────────────────────────────────────────── -->
     <!--
-      Preconnect to Google Fonts so the DNS + TLS handshake happens early.
-      Without this the fonts can block rendering on slow connections.
+      Preconnect so the DNS + TLS handshake happens early.
+      Without this, fonts can stall rendering on slow connections.
     -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
     <!--
-      Preload the two display weights we use above the fold.
-      font-display: swap means body text shows immediately in the fallback
-      font while these download, so there's no invisible text flash.
+      Load as stylesheet via onload - non-blocking font load pattern.
+      font-display: swap in the URL means body text shows in the fallback
+      font immediately while Bitter and Source Sans 3 download.
     -->
     <link
       rel="preload"
-      href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,700;0,900;1,700&family=Source+Sans+3:opsz,wght@9..46,300;9..46,400;9..46,600&family=Playfair+Display:ital,wght@0,700;0,800;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,700;0,900;1,700&family=Source+Sans+3:opsz,wght@9..46,300;9..46,400;9..46,600&display=swap"
       as="style"
       onload="this.rel='stylesheet'"
     />
     <noscript>
       <link
-        href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,700;0,900;1,700&family=Source+Sans+3:opsz,wght@9..46,300;9..46,400;9..46,600&family=Playfair+Display:ital,wght@0,700;0,800;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,700;0,900;1,700&family=Source+Sans+3:opsz,wght@9..46,300;9..46,400;9..46,600&display=swap"
         rel="stylesheet"
       />
     </noscript>

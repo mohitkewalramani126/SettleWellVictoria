@@ -1,34 +1,43 @@
 <template>
   <div class="page">
 
-    <nav class="navbar" aria-label="Site navigation">
-      <RouterLink to="/" class="nav-logo" aria-label="SettleWell Victoria - go to home">
-        <img
-          src="/logo.jpeg"
-          alt="SettleWell Victoria"
-          width="180"
-          height="54"
-          fetchpriority="high"
-          class="nav-logo-img"
-        />
-      </RouterLink>
-    </nav>
+    <AppNavbar aria-label="Site navigation" />
 
-    <main class="content" role="main">
+    <main id="main-content" class="content" role="main">
 
-      <!-- aria-hidden: the number is decorative. The <h1> below says what happened. -->
-      <p class="big-num" aria-hidden="true">404</p>
+      <div class="not-found-inner">
 
-      <h1>Page not found</h1>
+        <!-- Left: the explanation -->
+        <div class="nf-left">
+          <p class="nf-eyebrow" aria-hidden="true">404</p>
+          <h1>That page doesn't exist</h1>
+          <p class="nf-detail">
+            The link may be broken, or the area you searched for
+            isn't in our dataset yet. Victoria has 525+ SA2 regions -
+            try searching by suburb name or postcode from the home page.
+          </p>
+          <RouterLink to="/" class="home-link">Back to search</RouterLink>
+        </div>
 
-      <p class="detail">
-        The link you followed does not exist or the area you searched for
-        is not in our dataset yet. Try searching from the home page.
-      </p>
+        <!-- Right: shortcut to popular areas via search -->
+        <aside class="nf-right" aria-label="Popular areas to search">
+          <p class="nf-towns-label">Popular areas to search</p>
+          <ul class="nf-towns" role="list">
+            <li v-for="town in popularAreas" :key="town.name">
+              <RouterLink
+                :to="{ path: '/', query: { q: town.name } }"
+                class="nf-town-link"
+                :aria-label="'Search for ' + town.name + ' in ' + town.region"
+              >
+                <span class="nf-town-name">{{ town.name }}</span>
+                <span class="nf-town-region">{{ town.region }}</span>
+                <span class="nf-arrow" aria-hidden="true">→</span>
+              </RouterLink>
+            </li>
+          </ul>
+        </aside>
 
-      <RouterLink to="/" class="home-link">
-        Back to home
-      </RouterLink>
+      </div>
 
     </main>
 
@@ -41,15 +50,27 @@
 
 <script setup>
 import { RouterLink } from 'vue-router';
+import AppNavbar from '../components/AppNavbar.vue';
+
+// A handful of well-known regional areas so the 404 page stays useful
+const popularAreas = [
+  { name: 'Ballarat',    region: 'Central Highlands' },
+  { name: 'Bendigo',     region: 'Loddon Campaspe' },
+  { name: 'Geelong',     region: 'Barwon' },
+  { name: 'Shepparton',  region: 'Hume' },
+  { name: 'Warrnambool', region: 'South West' },
+];
 </script>
 
 <style scoped>
-/* ── Design tokens - same as HomeView and AreaDashboardView ───────────────── */
+/* ── Design tokens ────────────────────────────────────────────────────────── */
 .page {
   --bg:      #FAFAF8;
   --black:   #181410;
   --rust:    #BE3B1C;
+  --rust-dk: #98300F;
   --border:  #E0DAD4;
+  --surface: #F2EDE7;
   --white:   #FFFFFF;
   --muted:   #706B67;
 
@@ -61,121 +82,192 @@ import { RouterLink } from 'vue-router';
   flex-direction: column;
   background: var(--bg);
   font-family: var(--font-body);
-  font-size: 18px;
+  font-size: 19px;
   color: var(--black);
-}
-
-/* ── Navbar ───────────────────────────────────────────────────────────────── */
-.navbar {
-  background: var(--white);
-  border-bottom: 2px solid var(--black);
-  padding: 0 48px;
-  height: 72px;
-  display: flex;
-  align-items: center;
-}
-
-.nav-logo {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  min-height: 44px;
-}
-
-.nav-logo:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: 4px;
-}
-
-/* mix-blend-mode removes white JPEG background on the white navbar */
-.nav-logo-img {
-  height: 56px;
-  width: auto;
-  display: block;
-  object-fit: contain;
-  mix-blend-mode: multiply;
 }
 
 /* ── Main content ─────────────────────────────────────────────────────────── */
 .content {
   flex: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  padding: 64px 24px;
+  padding: 72px 48px;
 }
 
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(16px); }
+.not-found-inner {
+  max-width: 960px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 72px;
+  align-items: start;
+}
+
+/* ── Left column ──────────────────────────────────────────────────────────── */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .big-num, h1, .detail, .home-link { animation: none !important; opacity: 1 !important; }
+  .nf-eyebrow, h1, .nf-detail, .home-link { animation: none !important; opacity: 1 !important; }
 }
 
-/* Large decorative number - low opacity so it reads as texture, not content */
-.big-num {
+/* The 404 sits as a decorative label above the heading, not the heading itself */
+.nf-eyebrow {
   font-family: var(--font-display);
-  font-size: clamp(6rem, 20vw, 12rem);
-  font-weight: 900;
-  color: var(--border);
-  line-height: 1;
-  margin-bottom: 16px;
-  letter-spacing: -0.04em;
-  animation: fadeUp 0.5s ease forwards;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--rust);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin: 0 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: slideUp 0.4s ease forwards;
   opacity: 0;
-  user-select: none;
+}
+
+.nf-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 32px;
+  height: 2px;
+  background: var(--rust);
 }
 
 h1 {
   font-family: var(--font-display);
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
   font-weight: 900;
   color: var(--black);
-  margin-bottom: 20px;
-  letter-spacing: -0.02em;
-  animation: fadeUp 0.5s ease 0.1s forwards;
+  margin: 0 0 24px;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  animation: slideUp 0.45s ease 0.07s forwards;
   opacity: 0;
 }
 
-.detail {
+.nf-detail {
   font-size: 1rem;
   color: var(--muted);
-  max-width: 440px;
-  line-height: 1.7;
-  margin-bottom: 40px;
+  max-width: 420px;
+  line-height: 1.75;
+  margin: 0 0 40px;
   font-weight: 300;
-  animation: fadeUp 0.5s ease 0.2s forwards;
+  animation: slideUp 0.45s ease 0.14s forwards;
   opacity: 0;
 }
 
-/* RouterLink styled as a button - correct semantics for permanent navigation */
 .home-link {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
   background: var(--black);
   color: #fff;
   text-decoration: none;
   border-radius: 4px;
-  padding: 14px 36px;
+  padding: 14px 28px;
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   min-height: 44px;
   transition: background 0.18s;
-  animation: fadeUp 0.5s ease 0.3s forwards;
+  animation: slideUp 0.45s ease 0.22s forwards;
   opacity: 0;
+}
+
+.home-link::after {
+  content: '→';
+  font-size: 1rem;
 }
 
 .home-link:hover      { background: var(--rust); }
 .home-link:focus-visible {
   outline: 2px solid var(--rust);
   outline-offset: 3px;
+}
+
+/* ── Right column - quick-jump towns ─────────────────────────────────────── */
+.nf-right {
+  background: var(--white);
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--black);
+  overflow: hidden;
+  animation: slideUp 0.5s ease 0.1s forwards;
+  opacity: 0;
+}
+
+.nf-towns-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin: 0;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.nf-towns {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.nf-town-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.12s;
+  min-height: 56px;
+}
+
+.nf-towns li:last-child .nf-town-link {
+  border-bottom: none;
+}
+
+.nf-town-link:hover {
+  background: var(--surface);
+}
+
+.nf-town-link:hover .nf-arrow {
+  transform: translateX(3px);
+  color: var(--rust);
+}
+
+.nf-town-link:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: -2px;
+}
+
+.nf-town-name {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--black);
+  flex: 1;
+}
+
+.nf-town-region {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 300;
+}
+
+.nf-arrow {
+  font-size: 0.95rem;
+  color: var(--muted);
+  transition: transform 0.15s, color 0.15s;
+  flex-shrink: 0;
 }
 
 /* ── Footer ───────────────────────────────────────────────────────────────── */
@@ -186,14 +278,18 @@ h1 {
 }
 
 .footer p {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--muted);
   font-weight: 300;
 }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 720px) {
+  .content          { padding: 48px 20px; }
+  .not-found-inner  { grid-template-columns: 1fr; gap: 40px; }
+}
+
 @media (max-width: 480px) {
-  .navbar  { padding: 0 20px; }
-  .content { padding: 48px 20px; }
+  .content { padding: 40px 16px; }
 }
 </style>
