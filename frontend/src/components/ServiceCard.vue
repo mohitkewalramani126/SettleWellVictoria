@@ -1,6 +1,9 @@
 <template>
-  <div class="service-card" role="listitem">
-    <p class="service-name">{{ name }}</p>
+  <div class="service-card" :class="colorClass" role="listitem">
+    <div class="service-top">
+      <span v-if="icon" class="service-icon" aria-hidden="true">{{ icon }}</span>
+      <p class="service-name">{{ name }}</p>
+    </div>
     <p class="service-count">{{ count ?? 0 }}</p>
     <p class="service-unit">{{ unit }}</p>
     <ScoreBar
@@ -28,6 +31,7 @@ defineProps({
   colorClass:  { type: String, default: 'muted' },
   // the count that maps to 100% bar fill
   max:         { type: Number, default: 10 },
+  icon:        { type: String, default: '' },
 });
 </script>
 
@@ -35,15 +39,33 @@ defineProps({
 .service-card {
   background: #FFFFFF;
   border: 1px solid #E0DAD4;
+  border-top: 3px solid #E0DAD4;
   border-radius: 6px;
   padding: 26px 24px;
   box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-  transition: box-shadow 0.2s, border-color 0.2s;
+  transition: box-shadow 0.2s, border-color 0.2s, border-top-color 0.2s;
 }
+
+.service-card.green { border-top-color: #256840; }
+.service-card.amber { border-top-color: #A05010; }
+.service-card.red   { border-top-color: #9B2323; }
 
 .service-card:hover {
   box-shadow: 0 6px 18px rgba(0,0,0,0.09);
   border-color: #C8C2BC;
+}
+
+.service-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.service-icon {
+  font-size: 1.2rem;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .service-name {
@@ -52,7 +74,7 @@ defineProps({
   color: #4A4240;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  margin: 0 0 12px;
+  margin: 0;
 }
 
 .service-count {

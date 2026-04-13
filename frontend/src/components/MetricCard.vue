@@ -1,6 +1,9 @@
 <template>
   <div class="metric-card" :class="colorClass" role="listitem">
-    <p class="metric-label">{{ label }}</p>
+    <div class="metric-top">
+      <p class="metric-label">{{ label }}</p>
+      <span v-if="icon" class="metric-icon" aria-hidden="true">{{ icon }}</span>
+    </div>
     <p class="metric-number" :class="colorClass">
       <span v-if="value != null">
         {{ displayedValue.toLocaleString() }}<span v-if="showDenom" class="metric-denom">/100</span>
@@ -33,6 +36,7 @@ const props = defineProps({
   colorClass: { type: String, default: 'plain' },
   showBar:  { type: Boolean, default: true },
   showDenom: { type: Boolean, default: false },
+  icon:     { type: String, default: '' },
 });
 
 const displayedValue = ref(0);
@@ -77,13 +81,29 @@ watch(() => props.value, (val) => {
 .metric-card.red   { border-top-color: #9B2323; }
 .metric-card.plain { border-top-color: #BE3B1C; }
 
+.metric-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
 .metric-label {
   font-size: 0.88rem;
   font-weight: 600;
   color: #4A4240;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  margin: 0 0 14px;
+  margin: 0;
+  flex: 1;
+}
+
+.metric-icon {
+  font-size: 1.3rem;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: -1px;
 }
 
 .metric-number {
@@ -92,6 +112,7 @@ watch(() => props.value, (val) => {
   font-weight: 900;
   line-height: 1;
   margin: 0 0 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .metric-number.plain { color: #181410; }
