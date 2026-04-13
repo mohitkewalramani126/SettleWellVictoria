@@ -260,12 +260,12 @@ async function getAreaProfile(req, res, next) {
     const a  = affordabilityResult.rows[0] || {};
     const s  = safetyResult.rows[0]        || {};
 
-    // Build facility map. Defaults to null (not 0) so the frontend
-    // distinguishes "zero confirmed" from "not loaded yet".
+    // Build facility map. Defaults to 0 - Yash's pipeline is complete so
+    // null and zero mean the same thing now (no facilities of that type nearby).
     const facilities = {
-      hospital: null, gp: null, pharmacy: null, aged_care: null,
-      community_health: null, library: null, community_centre: null,
-      sports_club: null, church: null,
+      hospital: 0, gp: 0, pharmacy: 0, aged_care: 0,
+      community_health: 0, library: 0, community_centre: 0,
+      sports_club: 0, church: 0,
     };
     for (const row of facilitiesResult.rows) {
       if (Object.prototype.hasOwnProperty.call(facilities, row.facility_type)) {

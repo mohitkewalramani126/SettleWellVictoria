@@ -1,29 +1,22 @@
 <template>
   <div class="page">
 
-    <!-- ─────────────────────────────────────────────────────────────────
-         Navbar - white, slim, no blur theatrics.
-         Logo uses mix-blend-mode: multiply so only the icon shows through
-         against the white background - no white JPEG box.
-         ───────────────────────────────────────────────────────────────── -->
-    <nav class="navbar" aria-label="Site navigation">
-      <RouterLink to="/" class="nav-logo-link" aria-label="SettleWell Victoria home">
-        <img
-          src="/logo.jpeg"
-          alt="SettleWell Victoria"
-          class="nav-logo-img"
-          width="200"
-          height="60"
-          fetchpriority="high"
-        />
-      </RouterLink>
-      <div class="nav-links">
-        <a href="#how-it-works" class="nav-link">How it works</a>
-        <a href="#about-data" class="nav-link">About the data</a>
-      </div>
-    </nav>
+    <AppNavbar
+      aria-label="Site navigation"
+      :menu-links="[
+        { label: 'How it works', href: '#how-it-works' },
+        { label: 'About the data', href: '#about-data' },
+      ]"
+    >
+      <template #right>
+        <div class="nav-links">
+          <a href="#how-it-works" class="nav-link">How it works</a>
+          <a href="#about-data" class="nav-link">About the data</a>
+        </div>
+      </template>
+    </AppNavbar>
 
-    <main role="main">
+    <main id="main-content" role="main">
 
       <!-- ─────────────────────────────────────────────────────────────────
            Hero - left column is the pitch, right column is the promise.
@@ -41,8 +34,8 @@
           </h1>
 
           <p class="hero-sub anim-3">
-            Look up any Victorian town before you commit. Healthcare, rent, and
-            community connections - all from government data, all in one place.
+            Look up any Victorian town before you commit. Healthcare access, weekly rent,
+            and community life - all from public data, all in one place.
           </p>
 
           <div
@@ -94,7 +87,7 @@
             </div>
 
             <p class="search-tip">
-              Try "Ballarat", "Geelong North", or a 4-digit postcode
+              Try &#8220;Ballarat&#8221;, &#8220;Geelong North&#8221;, or a 4-digit postcode
             </p>
 
             <ul
@@ -157,12 +150,31 @@
 
         </div>
 
-        <!-- Right column: what you get - no fake preview data, just the
-             clear promise of what's inside. Topographic lines in the bg. -->
+        <!-- Right column: a live-feel preview of what the dashboard shows -->
         <aside class="hero-right anim-2" aria-label="What the tool provides">
           <div class="what-card">
-            <div class="what-topo" aria-hidden="true"></div>
+
+            <!-- Photo header - Victorian countryside feel -->
+            <div class="what-photo-header" aria-hidden="true">
+              <div class="what-photo-overlay">
+                <span class="what-photo-label">Sample area · Ballarat Central</span>
+              </div>
+            </div>
+
             <div class="what-body">
+              <!-- Mini score preview - shows users what they'll actually see -->
+              <div class="preview-scores">
+                <div class="preview-score">
+                  <span class="preview-score-val green">72<span class="preview-denom">/100</span></span>
+                  <span class="preview-score-label">Rent affordability</span>
+                </div>
+                <div class="preview-score-divider" aria-hidden="true"></div>
+                <div class="preview-score">
+                  <span class="preview-score-val amber">48<span class="preview-denom">/100</span></span>
+                  <span class="preview-score-label">Community connections</span>
+                </div>
+              </div>
+
               <p class="what-heading">Six things you'll see</p>
               <ul class="what-list">
                 <li class="what-item">
@@ -210,6 +222,28 @@
         </div>
       </div>
 
+      <!-- Reassurance strip for older users -->
+      <div class="reassure-strip" role="complementary" aria-label="About this tool">
+        <div class="reassure-inner">
+          <div class="reassure-badge">
+            <span class="reassure-icon" aria-hidden="true">✓</span>
+            <span>Plain language, no jargon</span>
+          </div>
+          <div class="reassure-badge">
+            <span class="reassure-icon" aria-hidden="true">✓</span>
+            <span>No account needed</span>
+          </div>
+          <div class="reassure-badge">
+            <span class="reassure-icon" aria-hidden="true">✓</span>
+            <span>Free to use, always</span>
+          </div>
+          <div class="reassure-badge">
+            <span class="reassure-icon" aria-hidden="true">✓</span>
+            <span>Government data only</span>
+          </div>
+        </div>
+      </div>
+
       <!-- ─────────────────────────────────────────────────────────────────
            How it works - numbered table rows with tagged step labels.
            No giant muted background numbers. Each step gets a small
@@ -227,6 +261,9 @@
               :style="{ '--reveal-delay': (i * 0.12) + 's' }"
             >
               <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true">
+                  <span class="step-icon">{{ step.icon }}</span>
+                </div>
                 <span class="step-tag" :aria-label="'Step ' + step.num">{{ step.num }}</span>
               </div>
               <div class="step-content">
@@ -291,6 +328,34 @@
 
     </main>
 
+    <!-- Trust strip - warm green, before footer -->
+    <div class="trust-strip" role="complementary" aria-label="About SettleWell Victoria">
+      <div class="trust-inner">
+        <div class="trust-text">
+          <p class="trust-head">Built for Victorians planning their next move</p>
+          <p class="trust-body">
+            We built this so older Australians could look up hard facts about a town
+            before committing to a move. No glossy brochures, no real estate spin.
+            Just government data, shown plainly.
+          </p>
+        </div>
+        <div class="trust-stats">
+          <div class="trust-stat">
+            <span class="trust-num">525+</span>
+            <span class="trust-desc">Victorian areas covered</span>
+          </div>
+          <div class="trust-stat">
+            <span class="trust-num">6</span>
+            <span class="trust-desc">data categories</span>
+          </div>
+          <div class="trust-stat">
+            <span class="trust-num">Free</span>
+            <span class="trust-desc">no account needed</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ─────────────────────────────────────────────────────────────────
          Footer - dark background. Logo inside a white container so the
          JPEG background doesn't bleed into the dark surface.
@@ -324,11 +389,13 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAreaStore } from '../stores/area';
+import AppNavbar from '../components/AppNavbar.vue';
 
 const store        = useAreaStore();
 const router       = useRouter();
+const route        = useRoute();
 const query        = ref('');
 const searched     = ref(false);
 const inputFocused = ref(false);
@@ -354,16 +421,19 @@ const coverageStats = [
 const steps = [
   {
     num: '01',
+    icon: '🔍',
     title: 'Search for a town',
     body: 'Type a Victorian suburb name or 4-digit postcode. Results show immediately.',
   },
   {
     num: '02',
+    icon: '📍',
     title: 'Select your area',
     body: 'Pick the closest match. Each result maps to a Statistical Area Level 2 (SA2) region.',
   },
   {
     num: '03',
+    icon: '📊',
     title: 'Read the data',
     body: 'Healthcare access, rent affordability, community activity, and safety - all in one view.',
   },
@@ -385,7 +455,7 @@ const categories = [
   {
     key: 'community',
     title: 'Community',
-    body: 'Signals of an active, connected local community.',
+    body: 'Are people in this area connected, or is isolation a real risk?',
     items: ['Volunteering rate', 'Lone-person households', 'Libraries and community centres', 'Transport frequency'],
   },
   {
@@ -408,6 +478,12 @@ const dataSources = [
 // Scroll-reveal using IntersectionObserver - triggers once per element
 // as it enters the viewport. CSS transition handles the visual effect.
 onMounted(() => {
+  // Pre-fill search if the 404 page linked here with ?q=SomeTown
+  if (route.query.q) {
+    query.value = String(route.query.q);
+    handleSearch();
+  }
+
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach(entry => {
@@ -474,7 +550,7 @@ function focusResult(index) {
   display: flex;
   flex-direction: column;
   font-family: var(--font-body);
-  font-size: 18px;
+  font-size: 19px;
   color: var(--black);
   background: var(--bg);
 }
@@ -520,41 +596,7 @@ function focusResult(index) {
   transform: translateY(0);
 }
 
-/* ── Navbar ───────────────────────────────────────────────────────────────── */
-.navbar {
-  background: var(--white);
-  border-bottom: 2px solid var(--black);
-  padding: 0 48px;
-  height: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 200;
-}
-
-.nav-logo-link {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  min-height: 44px;
-}
-
-.nav-logo-link:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: 4px;
-}
-
-/* mix-blend-mode: multiply makes white JPEG background invisible on white navbar */
-.nav-logo-img {
-  height: 60px;
-  width: auto;
-  display: block;
-  object-fit: contain;
-  mix-blend-mode: multiply;
-}
-
+/* ── Navbar links (slotted into AppNavbar) ────────────────────────────────── */
 .nav-links {
   display: flex;
   gap: 32px;
@@ -563,7 +605,7 @@ function focusResult(index) {
 
 .nav-link {
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--black);
   text-decoration: none;
@@ -575,7 +617,6 @@ function focusResult(index) {
   transition: color 0.15s;
 }
 
-/* Underline grows from left on hover - not a box, not a pill */
 .nav-link::after {
   content: '';
   position: absolute;
@@ -1020,6 +1061,7 @@ function focusResult(index) {
   color: var(--white);
   line-height: 1;
   letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 .scope-desc {
@@ -1054,11 +1096,13 @@ function focusResult(index) {
 }
 
 /* ── How it works ─────────────────────────────────────────────────────────── */
+/* scroll-margin-top accounts for the sticky navbar (72px) plus breathing room */
 .steps-section {
   background: var(--white);
   border-top: 2px solid var(--black);
   border-bottom: 2px solid var(--black);
   padding: 88px 0;
+  scroll-margin-top: 80px;
 }
 
 .steps-table {
@@ -1083,11 +1127,13 @@ function focusResult(index) {
 .step-row:last-child { border-bottom: none; }
 .step-row:hover      { background: var(--surface); }
 
-/* Boxed step tag - small, distinct, not a giant decorative number */
+/* Step left column - icon circle stacked above the numbered tag */
 .step-tag-col {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
+  gap: 8px;
 }
 
 .step-tag {
@@ -1238,6 +1284,7 @@ function focusResult(index) {
   background: var(--white);
   border-top: 2px solid var(--black);
   padding: 88px 0;
+  scroll-margin-top: 80px;
 }
 
 .sources-list {
@@ -1338,6 +1385,222 @@ function focusResult(index) {
   line-height: 1.6;
 }
 
+/* ── Hero right - photo header ────────────────────────────────────────────── */
+/* Victorian landscape photo (Unsplash, free to use). Overlaid with a
+   gradient so the label below is always readable regardless of image. */
+.what-photo-header {
+  height: 160px;
+  background-image: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=800&q=80');
+  background-size: cover;
+  background-position: center 60%;
+  position: relative;
+  overflow: hidden;
+}
+
+.what-photo-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(24,20,16,0.15) 0%,
+    rgba(24,20,16,0.65) 100%
+  );
+  display: flex;
+  align-items: flex-end;
+  padding: 12px 18px;
+}
+
+.what-photo-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: rgba(255,255,255,0.82);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ── Preview scores (inside the hero card) ────────────────────────────────── */
+.preview-scores {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.preview-score {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 14px 0 12px;
+  gap: 3px;
+}
+
+.preview-score-divider {
+  width: 1px;
+  background: var(--border);
+  align-self: stretch;
+  margin: 8px 18px;
+  flex-shrink: 0;
+}
+
+.preview-score-val {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.preview-score-val.green { color: var(--green); }
+.preview-score-val.amber { color: var(--amber); }
+
+.preview-denom {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 1px;
+}
+
+.preview-score-label {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+/* ── Reassurance strip ────────────────────────────────────────────────────── */
+.reassure-strip {
+  background: #EEF5EA;
+  border-top: 1px solid #C8DCC0;
+  border-bottom: 1px solid #C8DCC0;
+  padding: 22px 48px;
+}
+
+.reassure-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 40px;
+  align-items: center;
+  justify-content: center;
+}
+
+.reassure-badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #2B5420;
+}
+
+/* Circle checkmark - CSS only, no image */
+.reassure-icon {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  background: #2B5420;
+  color: white;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ── Step icon circles ────────────────────────────────────────────────────── */
+.step-icon-wrap {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  background: var(--rust);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.step-row:hover .step-icon-wrap {
+  background: var(--rust-dk);
+  transform: scale(1.08);
+}
+
+.step-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+  display: block;
+}
+
+/* ── Trust strip (deep green, before footer) ──────────────────────────────── */
+.trust-strip {
+  background: #163324;
+  padding: 60px 48px;
+}
+
+.trust-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 64px;
+  align-items: center;
+}
+
+.trust-head {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin: 0 0 14px;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.trust-body {
+  font-size: 0.92rem;
+  color: rgba(255,255,255,0.58);
+  line-height: 1.75;
+  margin: 0;
+  font-weight: 300;
+  max-width: 480px;
+}
+
+.trust-stats {
+  display: flex;
+  gap: 44px;
+  flex-shrink: 0;
+}
+
+.trust-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.trust-num {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: #6FCF8D;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.trust-desc {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.45);
+  font-weight: 300;
+  text-align: center;
+  line-height: 1.35;
+  max-width: 80px;
+}
+
 /* ── Screen reader utility ────────────────────────────────────────────────── */
 .sr-only {
   position: absolute;
@@ -1350,10 +1613,13 @@ function focusResult(index) {
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 1024px) {
-  .hero          { padding: 56px 32px 64px; gap: 48px; }
-  .section-inner { padding: 0 32px; }
-  .footer        { padding: 44px 32px 36px; }
-  .scope-item    { padding: 28px 24px; }
+  .hero           { padding: 56px 32px 64px; gap: 48px; }
+  .section-inner  { padding: 0 32px; }
+  .footer         { padding: 44px 32px 36px; }
+  .scope-item     { padding: 28px 24px; }
+  .reassure-strip { padding: 20px 32px; }
+  .trust-strip    { padding: 48px 32px; }
+  .trust-inner    { gap: 40px; }
 }
 
 @media (max-width: 860px) {
@@ -1365,12 +1631,13 @@ function focusResult(index) {
   .cat-cell      { border-right: none; border-bottom: 1px solid var(--black); }
   .cat-cell:last-child { border-bottom: none; }
   .source-row    { grid-template-columns: 1fr; gap: 6px; }
+  .trust-inner   { grid-template-columns: 1fr; gap: 32px; }
+  .trust-stats   { justify-content: flex-start; gap: 32px; }
 }
 
 @media (max-width: 640px) {
   .navbar       { padding: 0 20px; height: 64px; }
   .nav-logo-img { height: 48px; }
-  .nav-links    { gap: 18px; }
 
   .hero         { padding: 40px 20px 52px; }
   .hero-h1      { font-size: 2.6rem; }
@@ -1386,6 +1653,17 @@ function focusResult(index) {
 
   .step-row  { grid-template-columns: 80px 1fr; padding: 28px 12px; margin: 0 -12px; }
   .step-content { padding-left: 20px; }
+  .step-icon-wrap { width: 40px; height: 40px; }
+  .step-icon      { font-size: 1.1rem; }
+
+  .reassure-strip { padding: 18px 20px; }
+  .reassure-inner { gap: 8px 24px; }
+  .reassure-badge { font-size: 0.82rem; }
+
+  .trust-strip  { padding: 40px 20px; }
+  .trust-head   { font-size: 1.2rem; }
+  .trust-stats  { gap: 24px; }
+  .trust-num    { font-size: 1.9rem; }
 
   .footer    { padding: 40px 20px 32px; }
 
