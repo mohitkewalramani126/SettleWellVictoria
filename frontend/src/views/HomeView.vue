@@ -1,7 +1,13 @@
 <template>
   <div class="page">
 
-    <AppNavbar aria-label="Site navigation">
+    <AppNavbar
+      aria-label="Site navigation"
+      :menu-links="[
+        { label: 'How it works', href: '#how-it-works' },
+        { label: 'About the data', href: '#about-data' },
+      ]"
+    >
       <template #right>
         <div class="nav-links">
           <a href="#how-it-works" class="nav-link">How it works</a>
@@ -10,7 +16,7 @@
       </template>
     </AppNavbar>
 
-    <main role="main">
+    <main id="main-content" role="main">
 
       <!-- ─────────────────────────────────────────────────────────────────
            Hero - left column is the pitch, right column is the promise.
@@ -28,8 +34,8 @@
           </h1>
 
           <p class="hero-sub anim-3">
-            Look up any Victorian town before you commit. Healthcare, rent, and
-            community connections - all from government data, all in one place.
+            Look up any Victorian town before you commit. Healthcare access, weekly rent,
+            and community life - all from public data, all in one place.
           </p>
 
           <div
@@ -81,7 +87,7 @@
             </div>
 
             <p class="search-tip">
-              Try "Ballarat", "Geelong North", or a 4-digit postcode
+              Try &#8220;Ballarat&#8221;, &#8220;Geelong North&#8221;, or a 4-digit postcode
             </p>
 
             <ul
@@ -328,8 +334,9 @@
         <div class="trust-text">
           <p class="trust-head">Built for Victorians planning their next move</p>
           <p class="trust-body">
-            Helping older Australians make informed decisions about where to live.
-            All data is publicly available, updated yearly, and presented in plain English.
+            We built this so older Australians could look up hard facts about a town
+            before committing to a move. No glossy brochures, no real estate spin.
+            Just government data, shown plainly.
           </p>
         </div>
         <div class="trust-stats">
@@ -382,12 +389,13 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAreaStore } from '../stores/area';
 import AppNavbar from '../components/AppNavbar.vue';
 
 const store        = useAreaStore();
 const router       = useRouter();
+const route        = useRoute();
 const query        = ref('');
 const searched     = ref(false);
 const inputFocused = ref(false);
@@ -447,7 +455,7 @@ const categories = [
   {
     key: 'community',
     title: 'Community',
-    body: 'Signals of an active, connected local community.',
+    body: 'Are people in this area connected, or is isolation a real risk?',
     items: ['Volunteering rate', 'Lone-person households', 'Libraries and community centres', 'Transport frequency'],
   },
   {
@@ -470,6 +478,12 @@ const dataSources = [
 // Scroll-reveal using IntersectionObserver - triggers once per element
 // as it enters the viewport. CSS transition handles the visual effect.
 onMounted(() => {
+  // Pre-fill search if the 404 page linked here with ?q=SomeTown
+  if (route.query.q) {
+    query.value = String(route.query.q);
+    handleSearch();
+  }
+
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach(entry => {
@@ -1047,6 +1061,7 @@ function focusResult(index) {
   color: var(--white);
   line-height: 1;
   letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 .scope-desc {
@@ -1081,11 +1096,13 @@ function focusResult(index) {
 }
 
 /* ── How it works ─────────────────────────────────────────────────────────── */
+/* scroll-margin-top accounts for the sticky navbar (72px) plus breathing room */
 .steps-section {
   background: var(--white);
   border-top: 2px solid var(--black);
   border-bottom: 2px solid var(--black);
   padding: 88px 0;
+  scroll-margin-top: 80px;
 }
 
 .steps-table {
@@ -1267,6 +1284,7 @@ function focusResult(index) {
   background: var(--white);
   border-top: 2px solid var(--black);
   padding: 88px 0;
+  scroll-margin-top: 80px;
 }
 
 .sources-list {
@@ -1620,7 +1638,6 @@ function focusResult(index) {
 @media (max-width: 640px) {
   .navbar       { padding: 0 20px; height: 64px; }
   .nav-logo-img { height: 48px; }
-  .nav-links    { gap: 18px; }
 
   .hero         { padding: 40px 20px 52px; }
   .hero-h1      { font-size: 2.6rem; }

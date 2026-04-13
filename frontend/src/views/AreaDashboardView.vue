@@ -7,7 +7,7 @@
       <div class="skel skel-title"></div>
       <div class="skel skel-btn"></div>
     </nav>
-    <main class="dashboard">
+    <main id="main-content" class="dashboard">
       <div class="skel skel-insight"></div>
       <div class="metrics-row">
         <div class="metric-card skel-card" v-for="i in 3" :key="i">
@@ -50,7 +50,7 @@
       <template #left>
         <div class="nav-divider" aria-hidden="true"></div>
         <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
-        <div class="nav-divider" aria-hidden="true"></div>
+        <div class="nav-divider nav-divider-title" aria-hidden="true"></div>
         <div class="nav-title">
           <span class="nav-area">{{ area.sa2_name }}</span>
           <span class="nav-lga">{{ area.lga_name }}</span>
@@ -68,7 +68,29 @@
       </template>
     </AppNavbar>
 
-    <main class="dashboard">
+    <!-- Area hero header -->
+    <div class="area-hero anim-0">
+      <div class="area-hero-inner">
+        <div class="area-hero-left">
+          <p class="area-breadcrumb">
+            <span>Victoria</span>
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <span>{{ area.lga_name }}</span>
+          </p>
+          <h1 class="area-name">{{ area.sa2_name }}</h1>
+          <div class="area-tags" aria-label="Area details">
+            <span class="area-tag">SA2 {{ area.sa2_code }}</span>
+            <span class="area-tag" v-if="area.lga_name">{{ area.lga_name }}</span>
+            <span class="area-tag region-tag">Victoria</span>
+          </div>
+        </div>
+        <div class="area-hero-right" aria-hidden="true">
+          <span class="area-hero-glyph">◎</span>
+        </div>
+      </div>
+    </div>
+
+    <main id="main-content" class="dashboard">
 
       <!-- Quick insight -->
       <div class="insight-panel anim-1" role="note" aria-label="Quick insight for this area">
@@ -80,30 +102,33 @@
       <div class="metrics-row anim-2" role="list" aria-label="Key statistics">
 
         <MetricCard
-          label="Residents aged 65 and over"
+          label="Residents aged 65+"
           :value="area.population_65_plus"
           sublabel="people in this area"
           color-class="plain"
           :show-bar="false"
           :show-denom="false"
+          icon="👥"
         />
 
         <MetricCard
           label="Rent affordability"
           :value="area.rent_affordability_score"
-          :sublabel="area.rent_affordability_label || 'Data loading'"
+          :sublabel="area.rent_affordability_label || 'Data not yet available'"
           :color-class="ratingClass(area.rent_affordability_label)"
           :show-bar="true"
           :show-denom="true"
+          icon="🏠"
         />
 
         <MetricCard
           label="Community connections"
           :value="area.community_score"
-          :sublabel="area.community_score_label || 'Data loading'"
+          :sublabel="area.community_score_label || 'Data not yet available'"
           :color-class="ratingClass(area.community_score_label)"
           :show-bar="true"
           :show-denom="true"
+          icon="🤝"
         />
 
       </div>
@@ -111,8 +136,11 @@
       <!-- Healthcare services -->
       <section class="content-section anim-3" aria-labelledby="healthcare-heading">
         <div class="section-head">
-          <h2 id="healthcare-heading">Healthcare services</h2>
-          <p class="section-sub">Access to medical care in this area</p>
+          <span class="section-icon" aria-hidden="true">🏥</span>
+          <div>
+            <h2 id="healthcare-heading">Healthcare</h2>
+            <p class="section-sub">Medical facilities within or close to this area</p>
+          </div>
         </div>
 
         <div class="services-row" role="list">
@@ -124,6 +152,7 @@
             :status-label="gpStatusLabel(area.gp_count)"
             :color-class="ratingClass(gpStatusLabel(area.gp_count))"
             :max="15"
+            icon="👨‍⚕️"
           />
 
           <ServiceCard
@@ -133,6 +162,7 @@
             :status-label="hospitalStatusLabel(area.hospital_count)"
             :color-class="ratingClass(hospitalStatusLabel(area.hospital_count))"
             :max="5"
+            icon="🏨"
           />
 
           <ServiceCard
@@ -142,30 +172,49 @@
             :status-label="pharmacyStatusLabel(area.pharmacy_count)"
             :color-class="ratingClass(pharmacyStatusLabel(area.pharmacy_count))"
             :max="12"
+            icon="💊"
           />
 
         </div>
       </section>
 
-      <!-- Summary strip -->
-      <div class="about-strip anim-4" role="complementary" aria-label="Area summary">
+      <!-- Stats strip -->
+      <div class="about-strip anim-4" role="complementary" aria-label="Area statistics">
         <div class="about-stat">
+          <span class="about-icon" aria-hidden="true">💵</span>
           <span class="about-label">Median weekly rent</span>
           <span class="about-value">
-            {{ area.median_weekly_rent != null ? '$' + area.median_weekly_rent : 'Not yet available' }}
+            {{ area.median_weekly_rent != null ? '$' + area.median_weekly_rent + ' / week' : 'Not yet available' }}
           </span>
         </div>
         <div class="about-divider" aria-hidden="true"></div>
         <div class="about-stat">
+          <span class="about-icon" aria-hidden="true">⚕️</span>
           <span class="about-label">Healthcare rating</span>
           <span class="about-value" :class="ratingClass(area.healthcare_rating)">
             {{ area.healthcare_rating || 'Not yet available' }}
           </span>
         </div>
+        <div class="about-divider" aria-hidden="true"></div>
+        <div class="about-stat">
+          <span class="about-icon" aria-hidden="true">📍</span>
+          <span class="about-label">Local government area</span>
+          <span class="about-value">{{ area.lga_name || 'Not listed' }}</span>
+        </div>
+      </div>
+
+      <!-- Context note - tells the user what the scores actually mean -->
+      <div class="context-box anim-4">
+        <p class="context-heading">How to read these scores</p>
+        <p class="context-body">
+          Scores run from 0 to 100 and compare this area against all other Victorian SA2 regions.
+          A score of 70 means this area sits in the top 30% statewide for that measure.
+          All figures come from ABS Census 2021, AIHW 2024, and OpenStreetMap data.
+        </p>
       </div>
 
       <p class="source-note">
-        Source: ABS Census 2021, AIHW 2024, GEN Aged Care Data, OpenStreetMap contributors
+        ABS Census 2021 · AIHW 2024 · GEN Aged Care · OpenStreetMap contributors
       </p>
 
     </main>
@@ -244,7 +293,7 @@ function pharmacyStatusLabel(count) {
 <style scoped>
 /* ── Reduced motion ───────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .anim-1, .anim-2, .anim-3, .anim-4 { animation: none; opacity: 1; }
+  .anim-0, .anim-1, .anim-2, .anim-3, .anim-4 { animation: none; opacity: 1; }
   .metric-card, .service-card { transition: none; }
 }
 
@@ -348,6 +397,88 @@ function pharmacyStatusLabel(count) {
   letter-spacing: 0.02em;
 }
 
+/* ── Area hero header ─────────────────────────────────────────────────────── */
+.area-hero {
+  background: var(--black);
+  border-bottom: 3px solid var(--rust);
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.area-hero-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 36px 24px 32px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.area-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(255,255,255,0.4);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin: 0 0 12px;
+}
+
+.breadcrumb-sep {
+  color: rgba(255,255,255,0.2);
+}
+
+.area-name {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 900;
+  color: #FFFFFF;
+  margin: 0 0 16px;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+
+.area-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.area-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(255,255,255,0.6);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 3px;
+  padding: 4px 10px;
+  letter-spacing: 0.04em;
+}
+
+.region-tag {
+  color: rgba(190,59,28,0.85);
+  border-color: rgba(190,59,28,0.3);
+  background: rgba(190,59,28,0.1);
+}
+
+/* Decorative target glyph - purely visual, no semantic meaning */
+.area-hero-right {
+  flex-shrink: 0;
+}
+
+.area-hero-glyph {
+  font-size: clamp(4rem, 8vw, 7rem);
+  color: rgba(255,255,255,0.04);
+  line-height: 1;
+  display: block;
+  user-select: none;
+  font-family: var(--font-display);
+}
+
 /* ── Dashboard container ──────────────────────────────────────────────────── */
 .dashboard {
   max-width: 980px;
@@ -361,10 +492,11 @@ function pharmacyStatusLabel(count) {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.anim-1 { animation: fadeUp 0.5s ease forwards;        opacity: 0; }
-.anim-2 { animation: fadeUp 0.5s ease 0.12s forwards;  opacity: 0; }
-.anim-3 { animation: fadeUp 0.5s ease 0.24s forwards;  opacity: 0; }
-.anim-4 { animation: fadeUp 0.5s ease 0.36s forwards;  opacity: 0; }
+.anim-0 { animation: fadeUp 0.4s ease forwards;        opacity: 0; }
+.anim-1 { animation: fadeUp 0.5s ease 0.1s  forwards;  opacity: 0; }
+.anim-2 { animation: fadeUp 0.5s ease 0.2s  forwards;  opacity: 0; }
+.anim-3 { animation: fadeUp 0.5s ease 0.3s  forwards;  opacity: 0; }
+.anim-4 { animation: fadeUp 0.5s ease 0.4s  forwards;  opacity: 0; }
 
 /* ── Quick insight panel ──────────────────────────────────────────────────── */
 .insight-panel {
@@ -413,11 +545,17 @@ function pharmacyStatusLabel(count) {
 
 .section-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 16px;
   margin-bottom: 20px;
   padding-bottom: 12px;
   border-bottom: 2px solid var(--black);
+}
+
+.section-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .section-head h2 {
@@ -425,14 +563,15 @@ function pharmacyStatusLabel(count) {
   font-size: 1.5rem;
   font-weight: 900;
   color: var(--text-primary);
-  margin: 0;
+  margin: 0 0 2px;
 }
 
 .section-sub {
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   font-weight: 400;
   color: var(--text-muted);
   margin: 0;
+  line-height: 1.4;
 }
 
 /* ── Service cards ────────────────────────────────────────────────────────── */
@@ -442,55 +581,95 @@ function pharmacyStatusLabel(count) {
   gap: 18px;
 }
 
-/* ── Summary strip ────────────────────────────────────────────────────────── */
+/* ── Stats strip ──────────────────────────────────────────────────────────── */
 .about-strip {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 24px 32px;
+  background: var(--black);
+  border-radius: 6px;
+  padding: 28px 32px;
   display: flex;
   align-items: center;
-  gap: 32px;
-  margin-bottom: 28px;
+  gap: 0;
+  margin-bottom: 24px;
 }
 
 .about-stat {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: 0 24px;
+}
+
+.about-stat:first-child { padding-left: 0; }
+.about-stat:last-child  { padding-right: 0; }
+
+.about-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+  margin-bottom: 2px;
+  display: block;
 }
 
 .about-label {
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: rgba(255,255,255,0.38);
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.09em;
 }
 
 .about-value {
-  font-size: 1.2rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: rgba(255,255,255,0.88);
 }
 
-.about-value.green { color: var(--green); }
-.about-value.amber { color: var(--amber); }
-.about-value.red   { color: var(--red); }
+.about-value.green { color: #6FCF8D; }
+.about-value.amber { color: #F4B86A; }
+.about-value.red   { color: #F08080; }
 
 .about-divider {
   width: 1px;
-  height: 44px;
-  background: var(--border);
+  height: 52px;
+  background: rgba(255,255,255,0.1);
   flex-shrink: 0;
+}
+
+/* ── Context explanation box ──────────────────────────────────────────────── */
+.context-box {
+  background: #EEF5EA;
+  border: 1px solid #C8DCC0;
+  border-left: 4px solid #256840;
+  border-radius: 0 6px 6px 0;
+  padding: 18px 24px;
+  margin-bottom: 24px;
+}
+
+.context-heading {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1E4A29;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin: 0 0 6px;
+}
+
+.context-body {
+  font-size: 0.88rem;
+  color: #2B5420;
+  line-height: 1.7;
+  margin: 0;
+  font-weight: 400;
 }
 
 /* ── Source note ──────────────────────────────────────────────────────────── */
 .source-note {
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
   text-align: center;
   margin: 0;
+  letter-spacing: 0.02em;
 }
 
 /* ── Loading skeleton ─────────────────────────────────────────────────────── */
@@ -561,13 +740,32 @@ function pharmacyStatusLabel(count) {
 
 .retry-btn:hover { background: var(--rust); }
 
+/* ── Reduced motion extras ────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .anim-0 { animation: none; opacity: 1; }
+}
+
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 720px) {
-  .dashboard { padding: 28px 16px 52px; }
+  /* Navbar: hide area title and compare button on mobile - back link only */
+  .nav-title         { display: none; }
+  .nav-divider-title { display: none; }
+  .compare-btn       { display: none; }
+
+  .area-hero-inner  { padding: 28px 16px 24px; }
+  .area-hero-right  { display: none; }
+  .area-name        { font-size: 2rem; }
+
+  .dashboard { padding: 24px 16px 52px; }
   .metrics-row, .services-row { grid-template-columns: 1fr; }
-  .about-strip { flex-direction: column; align-items: flex-start; gap: 16px; }
+
+  .about-strip { flex-direction: column; align-items: flex-start; gap: 0; padding: 20px; }
+  .about-stat  { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.08); width: 100%; }
+  .about-stat:last-child { border-bottom: none; }
   .about-divider { display: none; }
-  .section-head { flex-direction: column; gap: 4px; }
+
+  .section-head { align-items: flex-start; }
+  .section-icon { font-size: 1.3rem; }
   .insight-quote { display: none; }
 }
 </style>
