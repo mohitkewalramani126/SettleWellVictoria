@@ -186,14 +186,8 @@
           <!-- GP clinics -->
           <div class="service-card" role="listitem">
             <p class="service-name">GP clinics</p>
-            <p class="service-count">
-              <span v-if="area.gp_count != null">{{ area.gp_count }}</span>
-              <span v-else class="na-value">-</span>
-            </p>
-            <p class="service-unit">
-              <span v-if="area.gp_count != null">clinics nearby</span>
-              <span v-else class="na-text">Data loading</span>
-            </p>
+            <p class="service-count">{{ area.gp_count ?? 0 }}</p>
+            <p class="service-unit">clinics nearby</p>
             <div class="service-bar-wrap" aria-hidden="true">
               <div class="service-bar-bg">
                 <div
@@ -212,14 +206,8 @@
           <!-- Hospitals -->
           <div class="service-card" role="listitem">
             <p class="service-name">Hospitals</p>
-            <p class="service-count">
-              <span v-if="area.hospital_count != null">{{ area.hospital_count }}</span>
-              <span v-else class="na-value">-</span>
-            </p>
-            <p class="service-unit">
-              <span v-if="area.hospital_count != null">within reach</span>
-              <span v-else class="na-text">Data loading</span>
-            </p>
+            <p class="service-count">{{ area.hospital_count ?? 0 }}</p>
+            <p class="service-unit">within reach</p>
             <div class="service-bar-wrap" aria-hidden="true">
               <div class="service-bar-bg">
                 <div
@@ -238,14 +226,8 @@
           <!-- Pharmacies -->
           <div class="service-card" role="listitem">
             <p class="service-name">Pharmacies</p>
-            <p class="service-count">
-              <span v-if="area.pharmacy_count != null">{{ area.pharmacy_count }}</span>
-              <span v-else class="na-value">-</span>
-            </p>
-            <p class="service-unit">
-              <span v-if="area.pharmacy_count != null">locations</span>
-              <span v-else class="na-text">Data loading</span>
-            </p>
+            <p class="service-count">{{ area.pharmacy_count ?? 0 }}</p>
+            <p class="service-unit">locations</p>
             <div class="service-bar-wrap" aria-hidden="true">
               <div class="service-bar-bg">
                 <div
