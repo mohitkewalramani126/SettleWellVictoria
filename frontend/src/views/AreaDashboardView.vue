@@ -1,9 +1,6 @@
 <template>
 
-  <!-- ─────────────────────────────────────────────────────
-       Loading skeleton - mirrors the real layout so the
-       page doesn't jump when data arrives.
-       ───────────────────────────────────────────────────── -->
+  <!-- Loading skeleton -->
   <div v-if="store.loading" class="page">
     <nav class="navbar">
       <div class="skel skel-back"></div>
@@ -13,7 +10,7 @@
     <main class="dashboard">
       <div class="skel skel-insight"></div>
       <div class="metrics-row">
-        <div class="metric-card" v-for="i in 3" :key="i">
+        <div class="metric-card skel-card" v-for="i in 3" :key="i">
           <div class="skel skel-label"></div>
           <div class="skel skel-number"></div>
           <div class="skel skel-bar"></div>
@@ -22,7 +19,7 @@
       </div>
       <div class="skel skel-section-head"></div>
       <div class="services-row">
-        <div class="service-card" v-for="i in 3" :key="i">
+        <div class="service-card skel-card" v-for="i in 3" :key="i">
           <div class="skel skel-label"></div>
           <div class="skel skel-number-sm"></div>
           <div class="skel skel-bar"></div>
@@ -32,149 +29,86 @@
     </main>
   </div>
 
-  <!-- ─────────────────────────────────────────────────────
-       API error state - show what went wrong and let the
-       user try again without refreshing the whole page.
-       ───────────────────────────────────────────────────── -->
+  <!-- API error state -->
   <div v-else-if="store.error" class="page">
-    <nav class="navbar" aria-label="Page navigation">
-      <!-- RouterLink is correct here - this is navigation, not an action -->
-      <RouterLink to="/" class="back-btn" aria-label="Back to search">
-        Back to search
-      </RouterLink>
-    </nav>
+    <AppNavbar aria-label="Page navigation">
+      <template #left>
+        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+      </template>
+    </AppNavbar>
     <main class="dashboard centered-state">
       <p class="state-heading">Something went wrong</p>
       <p class="state-detail">{{ store.error }}</p>
-      <button class="retry-btn" @click="store.fetchArea(route.params.sa2_code)">
-        Try again
-      </button>
+      <button class="retry-btn" @click="store.fetchArea(route.params.sa2_code)">Try again</button>
     </main>
   </div>
 
-  <!-- ─────────────────────────────────────────────────────
-       Main dashboard - only shown when area data is loaded.
-       Each section has a staggered fade-up animation.
-       ───────────────────────────────────────────────────── -->
+  <!-- Main dashboard -->
   <div v-else-if="area" class="page">
 
-    <nav class="navbar" aria-label="Page navigation">
-      <div class="nav-left">
-        <!-- Logo links home - correct for both branding and navigation -->
-        <RouterLink to="/" class="nav-logo-link" aria-label="SettleWell Victoria - back to home">
-          <img
-            src="/logo.jpeg"
-            alt="SettleWell Victoria"
-            width="120"
-            height="36"
-            fetchpriority="high"
-            class="nav-logo-img"
-          />
-        </RouterLink>
+    <AppNavbar aria-label="Page navigation">
+      <template #left>
         <div class="nav-divider" aria-hidden="true"></div>
-        <!-- RouterLink for back navigation - correct semantics for a link -->
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">
-          Back to search
-        </RouterLink>
+        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
         <div class="nav-divider" aria-hidden="true"></div>
         <div class="nav-title">
           <span class="nav-area">{{ area.sa2_name }}</span>
           <span class="nav-lga">{{ area.lga_name }}</span>
         </div>
-      </div>
-      <!-- Compare is coming in iteration 2 - disabled with a tooltip so
-           users understand it's on the way, not broken. -->
-      <button
-        class="compare-btn"
-        disabled
-        aria-disabled="true"
-        title="Comparing areas is coming in the next update"
-      >
-        Compare areas
-      </button>
-    </nav>
+      </template>
+      <template #right>
+        <button
+          class="compare-btn"
+          disabled
+          aria-disabled="true"
+          title="Comparing areas is coming in the next update"
+        >
+          Compare areas
+        </button>
+      </template>
+    </AppNavbar>
 
     <main class="dashboard">
 
-      <!-- Quick insight panel - one plain sentence from the API -->
+      <!-- Quick insight -->
       <div class="insight-panel anim-1" role="note" aria-label="Quick insight for this area">
+        <span class="insight-quote" aria-hidden="true">"</span>
         <p class="insight-text">{{ area.quick_insight }}</p>
       </div>
 
       <!-- Three headline metrics -->
       <div class="metrics-row anim-2" role="list" aria-label="Key statistics">
 
-        <!-- Population 65+ -->
-        <div class="metric-card" role="listitem">
-          <p class="metric-label">Residents aged 65 and over</p>
-          <p class="metric-number plain">
-            <span v-if="area.population_65_plus != null">
-              {{ displayedPop.toLocaleString() }}
-            </span>
-            <span v-else class="na-value">Not yet available</span>
-          </p>
-          <p class="metric-sub" v-if="area.population_65_plus != null">
-            people in this area
-          </p>
-        </div>
+        <MetricCard
+          label="Residents aged 65 and over"
+          :value="area.population_65_plus"
+          sublabel="people in this area"
+          color-class="plain"
+          :show-bar="false"
+          :show-denom="false"
+        />
 
-        <!-- Rent affordability score -->
-        <div class="metric-card" role="listitem">
-          <p class="metric-label">Rent affordability</p>
-          <p class="metric-number" :class="ratingClass(area.rent_affordability_label)">
-            <span v-if="area.rent_affordability_score != null">
-              {{ displayedRent }}<span class="metric-denom">/100</span>
-            </span>
-            <span v-else class="na-value">Not yet available</span>
-          </p>
-          <div
-            v-if="area.rent_affordability_score != null"
-            class="score-bar-wrap"
-            aria-hidden="true"
-          >
-            <div class="score-bar-bg">
-              <div
-                class="score-bar-fill"
-                :class="ratingClass(area.rent_affordability_label)"
-                :style="{ '--fill-pct': area.rent_affordability_score + '%' }"
-              ></div>
-            </div>
-          </div>
-          <p class="metric-sub" :class="ratingClass(area.rent_affordability_label)">
-            {{ area.rent_affordability_label || 'Data loading' }}
-          </p>
-        </div>
+        <MetricCard
+          label="Rent affordability"
+          :value="area.rent_affordability_score"
+          :sublabel="area.rent_affordability_label || 'Data loading'"
+          :color-class="ratingClass(area.rent_affordability_label)"
+          :show-bar="true"
+          :show-denom="true"
+        />
 
-        <!-- Community connections score -->
-        <div class="metric-card" role="listitem">
-          <p class="metric-label">Community connections</p>
-          <p class="metric-number" :class="ratingClass(area.community_score_label)">
-            <span v-if="area.community_score != null">
-              {{ displayedCommunity }}<span class="metric-denom">/100</span>
-            </span>
-            <span v-else class="na-value">Not yet available</span>
-          </p>
-          <div
-            v-if="area.community_score != null"
-            class="score-bar-wrap"
-            aria-hidden="true"
-          >
-            <div class="score-bar-bg">
-              <div
-                class="score-bar-fill"
-                :class="ratingClass(area.community_score_label)"
-                :style="{ '--fill-pct': area.community_score + '%' }"
-              ></div>
-            </div>
-          </div>
-          <p class="metric-sub" :class="ratingClass(area.community_score_label)">
-            {{ area.community_score_label || 'Data loading' }}
-          </p>
-        </div>
+        <MetricCard
+          label="Community connections"
+          :value="area.community_score"
+          :sublabel="area.community_score_label || 'Data loading'"
+          :color-class="ratingClass(area.community_score_label)"
+          :show-bar="true"
+          :show-denom="true"
+        />
 
       </div>
 
-      <!-- Healthcare services section -->
+      <!-- Healthcare services -->
       <section class="content-section anim-3" aria-labelledby="healthcare-heading">
         <div class="section-head">
           <h2 id="healthcare-heading">Healthcare services</h2>
@@ -183,70 +117,37 @@
 
         <div class="services-row" role="list">
 
-          <!-- GP clinics -->
-          <div class="service-card" role="listitem">
-            <p class="service-name">GP clinics</p>
-            <p class="service-count">{{ area.gp_count ?? 0 }}</p>
-            <p class="service-unit">clinics nearby</p>
-            <div class="service-bar-wrap" aria-hidden="true">
-              <div class="service-bar-bg">
-                <div
-                  class="service-bar-fill"
-                  :class="gpBarClass(area.gp_count)"
-                  :style="gpBarStyle(area.gp_count)"
-                ></div>
-              </div>
-            </div>
-            <p class="service-status" :class="ratingClass(gpStatusLabel(area.gp_count))">
-              <span class="status-dot" :class="ratingClass(gpStatusLabel(area.gp_count))"></span>
-              {{ gpStatusLabel(area.gp_count) || 'Not yet available' }}
-            </p>
-          </div>
+          <ServiceCard
+            name="GP clinics"
+            :count="area.gp_count"
+            unit="clinics nearby"
+            :status-label="gpStatusLabel(area.gp_count)"
+            :color-class="ratingClass(gpStatusLabel(area.gp_count))"
+            :max="15"
+          />
 
-          <!-- Hospitals -->
-          <div class="service-card" role="listitem">
-            <p class="service-name">Hospitals</p>
-            <p class="service-count">{{ area.hospital_count ?? 0 }}</p>
-            <p class="service-unit">within reach</p>
-            <div class="service-bar-wrap" aria-hidden="true">
-              <div class="service-bar-bg">
-                <div
-                  class="service-bar-fill"
-                  :class="hospitalBarClass(area.hospital_count)"
-                  :style="hospitalBarStyle(area.hospital_count)"
-                ></div>
-              </div>
-            </div>
-            <p class="service-status" :class="ratingClass(hospitalStatusLabel(area.hospital_count))">
-              <span class="status-dot" :class="ratingClass(hospitalStatusLabel(area.hospital_count))"></span>
-              {{ hospitalStatusLabel(area.hospital_count) || 'Not yet available' }}
-            </p>
-          </div>
+          <ServiceCard
+            name="Hospitals"
+            :count="area.hospital_count"
+            unit="within reach"
+            :status-label="hospitalStatusLabel(area.hospital_count)"
+            :color-class="ratingClass(hospitalStatusLabel(area.hospital_count))"
+            :max="5"
+          />
 
-          <!-- Pharmacies -->
-          <div class="service-card" role="listitem">
-            <p class="service-name">Pharmacies</p>
-            <p class="service-count">{{ area.pharmacy_count ?? 0 }}</p>
-            <p class="service-unit">locations</p>
-            <div class="service-bar-wrap" aria-hidden="true">
-              <div class="service-bar-bg">
-                <div
-                  class="service-bar-fill"
-                  :class="pharmacyBarClass(area.pharmacy_count)"
-                  :style="pharmacyBarStyle(area.pharmacy_count)"
-                ></div>
-              </div>
-            </div>
-            <p class="service-status" :class="ratingClass(pharmacyStatusLabel(area.pharmacy_count))">
-              <span class="status-dot" :class="ratingClass(pharmacyStatusLabel(area.pharmacy_count))"></span>
-              {{ pharmacyStatusLabel(area.pharmacy_count) || 'Not yet available' }}
-            </p>
-          </div>
+          <ServiceCard
+            name="Pharmacies"
+            :count="area.pharmacy_count"
+            unit="locations"
+            :status-label="pharmacyStatusLabel(area.pharmacy_count)"
+            :color-class="ratingClass(pharmacyStatusLabel(area.pharmacy_count))"
+            :max="12"
+          />
 
         </div>
       </section>
 
-      <!-- Summary strip: rent + healthcare rating side by side -->
+      <!-- Summary strip -->
       <div class="about-strip anim-4" role="complementary" aria-label="Area summary">
         <div class="about-stat">
           <span class="about-label">Median weekly rent</span>
@@ -270,15 +171,13 @@
     </main>
   </div>
 
-  <!-- ─────────────────────────────────────────────────────
-       Area not found - cleaner than a blank screen.
-       ───────────────────────────────────────────────────── -->
+  <!-- Area not found -->
   <div v-else class="page">
-    <nav class="navbar" aria-label="Page navigation">
-      <RouterLink to="/" class="back-btn" aria-label="Back to search">
-        Back to search
-      </RouterLink>
-    </nav>
+    <AppNavbar aria-label="Page navigation">
+      <template #left>
+        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+      </template>
+    </AppNavbar>
     <main class="dashboard centered-state">
       <p class="state-heading">Area not found</p>
       <p class="state-detail">
@@ -291,119 +190,54 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, watch } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useAreaStore } from '../stores/area';
+import AppNavbar    from '../components/AppNavbar.vue';
+import MetricCard   from '../components/MetricCard.vue';
+import ServiceCard  from '../components/ServiceCard.vue';
 
 const store  = useAreaStore();
 const route  = useRoute();
 const router = useRouter();
 
-// The area data - null until the API responds successfully.
 const area = computed(() => store.currentArea);
 
-// Displayed values for the count-up animation on the three metric cards.
-// Separate from the raw store values so the animation doesn't block rendering.
-const displayedPop       = ref(0);
-const displayedRent      = ref(0);
-const displayedCommunity = ref(0);
+onMounted(() => store.fetchArea(route.params.sa2_code));
 
-// Animates a ref from 0 to `target` over `duration` milliseconds.
-// Uses an ease-out cubic curve so the number decelerates near the end,
-// which feels more satisfying than a linear count.
-function animateCount(targetRef, target, duration = 900) {
-  if (target == null) {
-    targetRef.value = 0;
-    return;
-  }
-  const startTime = performance.now();
-
-  function step(now) {
-    const elapsed  = now - startTime;
-    const progress = Math.min(elapsed / duration, 1);
-    const eased    = 1 - Math.pow(1 - progress, 3);
-    targetRef.value = Math.round(eased * target);
-    if (progress < 1) requestAnimationFrame(step);
-  }
-
-  requestAnimationFrame(step);
-}
-
-// Start the count-up animations once data arrives.
-// The 120ms delay lets the CSS fade-ins begin first.
-watch(area, (newArea) => {
-  if (!newArea) return;
-  setTimeout(() => {
-    animateCount(displayedPop,       newArea.population_65_plus,        1100);
-    animateCount(displayedRent,      newArea.rent_affordability_score,   850);
-    animateCount(displayedCommunity, newArea.community_score,            850);
-  }, 120);
-}, { immediate: true });
-
-// Fetch area data when the component mounts.
-onMounted(() => {
-  store.fetchArea(route.params.sa2_code);
-});
-
-// Handle navigation between areas in case a user ever ends up clicking
-// from one area to another without going back to home first.
 watch(() => route.params.sa2_code, (newCode) => {
   if (newCode) store.fetchArea(newCode);
 });
 
-// ─── Status helpers ──────────────────────────────────────────────────────────
-
-// Maps a rating label like "Good affordability" or "Limited support" to a
-// CSS color class. The API sets these labels consistently so a keyword
-// check is enough - no need to pass raw numbers around.
+// Maps a rating label to a CSS color class.
 function ratingClass(label) {
   if (!label) return 'muted';
   const l = label.toLowerCase();
-  if (l.includes('good'))                               return 'green';
+  if (l.includes('good'))                                       return 'green';
   if (l.includes('moderate') || l.includes('some') || l.includes('fair')) return 'amber';
-  if (l.includes('limited')  || l.includes('poor'))    return 'red';
+  if (l.includes('limited')  || l.includes('poor'))            return 'red';
   return 'muted';
 }
 
-// GP thresholds match the healthcareRating logic in the backend controller.
-// If the thresholds ever change there, update them here too.
 function gpStatusLabel(count) {
-  if (count == null) return null;
-  if (count >= 8) return 'Good access';
-  if (count >= 4) return 'Limited access';
+  const n = count ?? 0;
+  if (n >= 8) return 'Good access';
+  if (n >= 4) return 'Limited access';
   return 'Poor access';
 }
 
-function gpBarClass(count)  { return ratingClass(gpStatusLabel(count)); }
-function gpBarStyle(count)  {
-  const pct = count != null ? Math.min((count / 15) * 100, 100) : 0;
-  return { '--fill-pct': pct + '%' };
-}
-
 function hospitalStatusLabel(count) {
-  if (count == null) return null;
-  if (count >= 2) return 'Good access';
-  if (count >= 1) return 'Fair access';
+  const n = count ?? 0;
+  if (n >= 2) return 'Good access';
+  if (n >= 1) return 'Fair access';
   return 'Limited access';
 }
 
-function hospitalBarClass(count) { return ratingClass(hospitalStatusLabel(count)); }
-function hospitalBarStyle(count) {
-  const pct = count != null ? Math.min((count / 5) * 100, 100) : 0;
-  return { '--fill-pct': pct + '%' };
-}
-
 function pharmacyStatusLabel(count) {
-  if (count == null) return null;
-  if (count >= 6) return 'Good coverage';
-  if (count >= 3) return 'Some coverage';
+  const n = count ?? 0;
+  if (n >= 6) return 'Good coverage';
+  if (n >= 3) return 'Some coverage';
   return 'Limited coverage';
-}
-
-function pharmacyBarClass(count) { return ratingClass(pharmacyStatusLabel(count)); }
-function pharmacyBarStyle(count) {
-  const pct = count != null ? Math.min((count / 12) * 100, 100) : 0;
-  return { '--fill-pct': pct + '%' };
 }
 </script>
 
@@ -411,102 +245,59 @@ function pharmacyBarStyle(count) {
 /* ── Reduced motion ───────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .anim-1, .anim-2, .anim-3, .anim-4 { animation: none; opacity: 1; }
-  .score-bar-fill, .service-bar-fill  { animation: none; width: var(--fill-pct, 0%); }
   .metric-card, .service-card { transition: none; }
 }
 
-/* ── Design tokens - matches HomeView aesthetic ───────────────────────────── */
+/* ── Design tokens ────────────────────────────────────────────────────────── */
 .page {
   --bg:      #FAFAF8;
-  --surface: #F2EDE7;
+  --surface: #F0EAE3;
   --black:   #181410;
   --rust:    #BE3B1C;
-  --rust-dk: #98300F;
   --border:  #E0DAD4;
   --white:   #FFFFFF;
 
-  /* Keep forest/forest-mid as aliases to black so any remaining references
-     don't break - they'll just render in the new color */
-  --forest:     #181410;
-  --forest-mid: #BE3B1C;
-  --card-bg:    #FFFFFF;
-
-  /* Text scale */
   --text-primary:   #181410;
-  --text-secondary: #4A4542;
-  --text-muted:     #706B67;
+  --text-secondary: #3A3330;
+  --text-muted:     #4A4240;
 
-  /* Traffic-light palette - stays the same, these are semantic */
   --green:    #256840;
   --green-bg: #E8F4EE;
   --amber:    #A05010;
   --amber-bg: #FBF0E4;
   --red:      #9B2323;
   --red-bg:   #FBEAEA;
-  --muted:    #706B67;
 
-  /* Font stack - matches home page */
   --font-display: 'Bitter', Georgia, serif;
   --font-body: 'Source Sans 3', system-ui, sans-serif;
 
   min-height: 100vh;
   background: var(--bg);
   font-family: var(--font-body);
-  font-size: 18px;
-  line-height: 1.6;
+  font-size: 19px;
+  line-height: 1.65;
   color: var(--text-primary);
 }
 
-/* ── Navbar ───────────────────────────────────────────────────────────────── */
-.navbar {
-  background: var(--white);
-  border-bottom: 2px solid var(--black);
-  padding: 0 32px;
-  height: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-
-.nav-left {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-width: 0; /* prevents overflow on small screens */
-}
-
-/* Back link - works as <RouterLink> which renders as <a>.
-   We use a link (not a button) because this is navigation,
-   which means right-click "open in new tab" works correctly. */
+/* ── Navbar passthrough styles ────────────────────────────────────────────── */
 .back-btn {
-  background: none;
-  border: none;
   font-family: var(--font-body);
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--forest);
-  cursor: pointer;
-  padding: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--black);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.15s;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: transparent;
-  /* Only animate specific properties, not `all` */
-  transition: text-decoration-color 0.15s;
 }
 
-.back-btn:hover {
-  text-decoration-color: var(--forest);
-}
-
+.back-btn:hover { text-decoration-color: var(--black); }
 .back-btn:focus-visible {
-  outline: 2px solid var(--forest);
+  outline: 2px solid var(--rust);
   outline-offset: 3px;
   border-radius: 3px;
 }
@@ -535,34 +326,12 @@ function pharmacyBarStyle(count) {
 }
 
 .nav-lga {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 500;
   color: var(--text-muted);
   white-space: nowrap;
 }
 
-/* Logo link in the navbar */
-.nav-logo-link {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  min-height: 44px;
-  flex-shrink: 0;
-}
-
-.nav-logo-link:focus-visible {
-  outline: 2px solid var(--forest);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-
-.nav-logo-img {
-  height: 36px;
-  width: auto;
-  display: block;
-  object-fit: contain;
-}
-
-/* Disabled until iteration 2 */
 .compare-btn {
   background: var(--black);
   color: #fff;
@@ -570,7 +339,7 @@ function pharmacyBarStyle(count) {
   border-radius: 4px;
   padding: 10px 20px;
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: not-allowed;
   opacity: 0.35;
@@ -581,9 +350,9 @@ function pharmacyBarStyle(count) {
 
 /* ── Dashboard container ──────────────────────────────────────────────────── */
 .dashboard {
-  max-width: 960px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: 40px 24px 64px;
+  padding: 44px 24px 72px;
 }
 
 /* ── Animations ───────────────────────────────────────────────────────────── */
@@ -599,264 +368,109 @@ function pharmacyBarStyle(count) {
 
 /* ── Quick insight panel ──────────────────────────────────────────────────── */
 .insight-panel {
-  border-left: 4px solid var(--rust);
-  background: var(--card-bg);
-  border-radius: 0 6px 6px 0;
-  padding: 22px 28px;
-  margin-bottom: 32px;
-  box-shadow: 0 1px 4px rgba(24,20,16,0.06);
+  border-left: 5px solid var(--rust);
+  background: var(--white);
+  border-radius: 0 8px 8px 0;
+  padding: 26px 32px;
+  margin-bottom: 36px;
+  box-shadow: 0 2px 8px rgba(24,20,16,0.07);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.insight-quote {
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  font-weight: 900;
+  color: var(--rust);
+  line-height: 0.8;
+  flex-shrink: 0;
+  margin-top: 4px;
+  opacity: 0.6;
 }
 
 .insight-text {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   line-height: 1.7;
   color: var(--text-secondary);
   margin: 0;
 }
 
-/* ── Metric cards (3-column row) ─────────────────────────────────────────── */
+/* ── Metric cards ─────────────────────────────────────────────────────────── */
 .metrics-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  margin-bottom: 40px;
+  gap: 18px;
+  margin-bottom: 44px;
 }
 
-.metric-card {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 28px 24px 24px;
-  box-shadow: 0 1px 4px rgba(24,20,16,0.05);
-  border-top: 3px solid transparent;
-  transition: border-top-color 0.2s, box-shadow 0.2s;
-}
-
-.metric-card:hover {
-  border-top-color: var(--rust);
-  box-shadow: 0 4px 14px rgba(24,20,16,0.09);
-}
-
-.metric-label {
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin: 0 0 12px;
-}
-
-.metric-number {
-  font-family: var(--font-display);
-  font-size: 2.6rem;
-  font-weight: 700;
-  line-height: 1;
-  margin: 0 0 10px;
-}
-
-.metric-number.plain  { color: var(--black); }
-.metric-number.green  { color: var(--green); }
-.metric-number.amber  { color: var(--amber); }
-.metric-number.red    { color: var(--red); }
-.metric-number.muted  { color: var(--text-muted); }
-
-/* The "/100" denominator in a smaller, lighter weight */
-.metric-denom {
-  font-size: 1.1rem;
-  font-weight: 400;
-  color: var(--text-muted);
-  margin-left: 2px;
-}
-
-/* Score bar - fills from 0 to the score over 1 second */
-.score-bar-wrap {
-  margin: 10px 0 8px;
-}
-
-.score-bar-bg {
-  height: 6px;
-  background: var(--border);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-@keyframes fillBar {
-  from { width: 0; }
-  to   { width: var(--fill-pct, 0%); }
-}
-
-.score-bar-fill {
-  height: 100%;
-  width: 0;
-  border-radius: 3px;
-  animation: fillBar 1s ease forwards 0.5s;
-}
-
-.score-bar-fill.green { background: var(--green); }
-.score-bar-fill.amber { background: var(--amber); }
-.score-bar-fill.red   { background: var(--red); }
-.score-bar-fill.muted { background: var(--text-muted); }
-
-.metric-sub {
-  font-size: 0.85rem;
-  font-weight: 500;
-  margin: 0;
-}
-
-.metric-sub.green { color: var(--green); }
-.metric-sub.amber { color: var(--amber); }
-.metric-sub.red   { color: var(--red); }
-.metric-sub.muted { color: var(--text-muted); }
-
-/* ── Content section (healthcare) ────────────────────────────────────────── */
-.content-section {
-  margin-bottom: 40px;
-}
+/* ── Content section ──────────────────────────────────────────────────────── */
+.content-section { margin-bottom: 44px; }
 
 .section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
   margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--black);
 }
 
 .section-head h2 {
   font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 700;
+  font-size: 1.5rem;
+  font-weight: 900;
   color: var(--text-primary);
-  margin: 0 0 4px;
+  margin: 0;
 }
 
 .section-sub {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 400;
   color: var(--text-muted);
   margin: 0;
 }
 
-/* ── Service cards (GP / Hospital / Pharmacy) ────────────────────────────── */
+/* ── Service cards ────────────────────────────────────────────────────────── */
 .services-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  gap: 18px;
 }
-
-.service-card {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 24px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-  transition: box-shadow 0.2s;
-}
-
-.service-card:hover {
-  box-shadow: 0 4px 14px rgba(0,0,0,0.09);
-}
-
-.service-name {
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin: 0 0 10px;
-}
-
-.service-count {
-  font-family: var(--font-display);
-  font-size: 2.2rem;
-  font-weight: 700;
-  color: var(--black);
-  margin: 0 0 2px;
-  line-height: 1;
-}
-
-.service-unit {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  margin: 0 0 14px;
-}
-
-/* Service bar - same fill animation as metric bar */
-.service-bar-wrap { margin-bottom: 14px; }
-
-.service-bar-bg {
-  height: 5px;
-  background: var(--border);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.service-bar-fill {
-  height: 100%;
-  width: 0;
-  border-radius: 3px;
-  animation: fillBar 1s ease forwards 0.6s;
-}
-
-.service-bar-fill.green { background: var(--green); }
-.service-bar-fill.amber { background: var(--amber); }
-.service-bar-fill.red   { background: var(--red); }
-.service-bar-fill.muted { background: var(--text-muted); }
-
-/* Status row: small filled dot + label text */
-.service-status {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  margin: 0;
-}
-
-.service-status.green { color: var(--green); }
-.service-status.amber { color: var(--amber); }
-.service-status.red   { color: var(--red); }
-.service-status.muted { color: var(--text-muted); }
-
-/* The colored dot - CSS-only, no icon library needed */
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.status-dot.green { background: var(--green); }
-.status-dot.amber { background: var(--amber); }
-.status-dot.red   { background: var(--red); }
-.status-dot.muted { background: var(--text-muted); }
 
 /* ── Summary strip ────────────────────────────────────────────────────────── */
 .about-strip {
-  background: var(--card-bg);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 20px 28px;
+  border-radius: 8px;
+  padding: 24px 32px;
   display: flex;
   align-items: center;
-  gap: 24px;
-  margin-bottom: 24px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  gap: 32px;
+  margin-bottom: 28px;
 }
 
 .about-stat {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .about-label {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 500;
+  letter-spacing: 0.07em;
 }
 
 .about-value {
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: 1.2rem;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
@@ -866,29 +480,17 @@ function pharmacyBarStyle(count) {
 
 .about-divider {
   width: 1px;
-  height: 40px;
+  height: 44px;
   background: var(--border);
   flex-shrink: 0;
 }
 
-/* ── Source attribution ───────────────────────────────────────────────────── */
+/* ── Source note ──────────────────────────────────────────────────────────── */
 .source-note {
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   text-align: center;
   margin: 0;
-}
-
-/* ── Null / missing data helpers ─────────────────────────────────────────── */
-.na-value {
-  font-family: var(--font-body);
-  font-size: 1rem;
-  font-weight: 400;
-  color: var(--text-muted);
-}
-
-.na-text {
-  color: var(--text-muted);
 }
 
 /* ── Loading skeleton ─────────────────────────────────────────────────────── */
@@ -898,29 +500,23 @@ function pharmacyBarStyle(count) {
 }
 
 .skel {
-  background: linear-gradient(
-    90deg,
-    #E8E4E0 25%,
-    #F0EDEA 50%,
-    #E8E4E0 75%
-  );
+  background: linear-gradient(90deg, #E8E4E0 25%, #F0EDEA 50%, #E8E4E0 75%);
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
   border-radius: 6px;
 }
 
-/* Sizes that match the real layout elements */
-.skel-back    { width: 120px;  height: 22px; }
-.skel-title   { width: 200px;  height: 32px; }
-.skel-btn     { width: 120px;  height: 40px; border-radius: 8px; }
-.skel-insight { height: 72px;  margin-bottom: 32px; border-radius: 10px; }
-.skel-label   { width: 60%;    height: 14px; margin-bottom: 12px; }
-.skel-number  { width: 50%;    height: 48px; margin-bottom: 10px; }
-.skel-number-sm { width: 40%; height: 40px; margin-bottom: 8px; }
-.skel-bar     { height: 6px;   margin-bottom: 10px; border-radius: 3px; }
-.skel-sub     { width: 70%;    height: 14px; }
-.skel-section-head { width: 200px; height: 28px; margin-bottom: 20px; }
-.skel-card    { padding: 24px; }
+.skel-back        { width: 120px;  height: 22px; }
+.skel-title       { width: 200px;  height: 32px; }
+.skel-btn         { width: 120px;  height: 40px; border-radius: 8px; }
+.skel-insight     { height: 80px;  margin-bottom: 36px; border-radius: 10px; }
+.skel-label       { width: 60%;    height: 16px; margin-bottom: 14px; }
+.skel-number      { width: 50%;    height: 52px; margin-bottom: 10px; }
+.skel-number-sm   { width: 40%;    height: 44px; margin-bottom: 8px; }
+.skel-bar         { height: 8px;   margin-bottom: 10px; border-radius: 4px; }
+.skel-sub         { width: 70%;    height: 16px; }
+.skel-section-head { width: 220px; height: 30px; margin-bottom: 20px; }
+.skel-card        { padding: 24px; background: #fff; border: 1px solid #E0DAD4; border-radius: 6px; }
 
 /* ── Error / not-found states ─────────────────────────────────────────────── */
 .centered-state {
@@ -934,18 +530,18 @@ function pharmacyBarStyle(count) {
 
 .state-heading {
   font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-size: 1.7rem;
+  font-weight: 900;
   color: var(--text-primary);
-  margin: 0 0 12px;
+  margin: 0 0 14px;
 }
 
 .state-detail {
-  font-size: 1rem;
+  font-size: 1.05rem;
   color: var(--text-secondary);
   max-width: 440px;
-  margin: 0 0 28px;
-  line-height: 1.6;
+  margin: 0 0 32px;
+  line-height: 1.65;
 }
 
 .retry-btn {
@@ -953,7 +549,7 @@ function pharmacyBarStyle(count) {
   color: #fff;
   border: none;
   border-radius: 4px;
-  padding: 14px 32px;
+  padding: 14px 36px;
   font-family: var(--font-body);
   font-size: 1rem;
   font-weight: 600;
@@ -963,27 +559,15 @@ function pharmacyBarStyle(count) {
   transition: background 0.18s;
 }
 
-.retry-btn:hover {
-  background: var(--rust);
-}
+.retry-btn:hover { background: var(--rust); }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 720px) {
-  .navbar { padding: 0 16px; }
-
-  .nav-area { font-size: 1rem; }
-
-  .dashboard { padding: 28px 16px 48px; }
-
-  /* Stack metric and service cards on mobile */
-  .metrics-row,
-  .services-row {
-    grid-template-columns: 1fr;
-  }
-
+  .dashboard { padding: 28px 16px 52px; }
+  .metrics-row, .services-row { grid-template-columns: 1fr; }
   .about-strip { flex-direction: column; align-items: flex-start; gap: 16px; }
   .about-divider { display: none; }
-
-  .metric-number { font-size: 2rem; }
+  .section-head { flex-direction: column; gap: 4px; }
+  .insight-quote { display: none; }
 }
 </style>

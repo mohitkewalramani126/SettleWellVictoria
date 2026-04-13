@@ -1,18 +1,7 @@
 <template>
   <div class="page">
 
-    <nav class="navbar" aria-label="Site navigation">
-      <RouterLink to="/" class="nav-logo" aria-label="SettleWell Victoria - go to home">
-        <img
-          src="/logo.jpeg"
-          alt="SettleWell Victoria"
-          width="180"
-          height="54"
-          fetchpriority="high"
-          class="nav-logo-img"
-        />
-      </RouterLink>
-    </nav>
+    <AppNavbar aria-label="Site navigation" />
 
     <main class="content" role="main">
 
@@ -41,6 +30,7 @@
 
 <script setup>
 import { RouterLink } from 'vue-router';
+import AppNavbar from '../components/AppNavbar.vue';
 </script>
 
 <style scoped>
@@ -61,40 +51,10 @@ import { RouterLink } from 'vue-router';
   flex-direction: column;
   background: var(--bg);
   font-family: var(--font-body);
-  font-size: 18px;
+  font-size: 19px;
   color: var(--black);
 }
 
-/* ── Navbar ───────────────────────────────────────────────────────────────── */
-.navbar {
-  background: var(--white);
-  border-bottom: 2px solid var(--black);
-  padding: 0 48px;
-  height: 72px;
-  display: flex;
-  align-items: center;
-}
-
-.nav-logo {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  min-height: 44px;
-}
-
-.nav-logo:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: 4px;
-}
-
-/* mix-blend-mode removes white JPEG background on the white navbar */
-.nav-logo-img {
-  height: 56px;
-  width: auto;
-  display: block;
-  object-fit: contain;
-  mix-blend-mode: multiply;
-}
 
 /* ── Main content ─────────────────────────────────────────────────────────── */
 .content {
