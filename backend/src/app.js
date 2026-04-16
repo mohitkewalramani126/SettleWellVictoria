@@ -10,8 +10,15 @@ const app = express();
 
 app.use(helmet());
 
+// FRONTEND_URL can be a comma-separated list for multiple deployments,
+// e.g. "https://settlewellvictoria.dev,https://settlewellvictoria.live"
+const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173')
+  .split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
   optionsSuccessStatus: 200,
 }));
 
