@@ -119,6 +119,7 @@
           :show-bar="true"
           :show-denom="true"
           icon="🏠"
+          info-text="Scored out of 100 based on median weekly rent against the 2021 Age Pension rate. A score of 100 means rent is 25% or less of the pension, which is very manageable. A score of 0 means rent takes 85% or more. Lower scores signal financial pressure for renters relying on the pension."
         />
 
         <MetricCard
@@ -129,6 +130,7 @@
           :show-bar="true"
           :show-denom="true"
           icon="🤝"
+          info-text="Scored out of 100 using ABS Census data on volunteering rates and lone-person households. A higher score means more community activity and fewer people living alone. Scores compare this area against all other Victorian regions, so 70 means this area is in the top 30% statewide."
         />
 
       </div>
