@@ -2,7 +2,28 @@
   <div class="metric-card" :class="colorClass" role="listitem">
     <div class="metric-top">
       <p class="metric-label">{{ label }}</p>
-      <span v-if="icon" class="metric-icon" aria-hidden="true">{{ icon }}</span>
+      <div class="metric-top-right">
+        <!-- Info button - only shown when infoText is provided -->
+        <div v-if="infoText" class="info-wrap">
+          <button
+            class="info-btn"
+            :aria-expanded="infoOpen ? 'true' : 'false'"
+            :aria-controls="tooltipId"
+            :aria-label="'How ' + label + ' is calculated'"
+            @click.stop="toggleInfo"
+            @keydown.escape="closeInfo"
+          >ℹ</button>
+          <div
+            v-if="infoOpen"
+            :id="tooltipId"
+            class="info-tooltip"
+            role="tooltip"
+          >
+            <p class="tooltip-text">{{ infoText }}</p>
+          </div>
+        </div>
+        <span v-if="icon" class="metric-icon" aria-hidden="true">{{ icon }}</span>
+      </div>
     </div>
     <p class="metric-number" :class="colorClass">
       <span v-if="value != null">
@@ -25,7 +46,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue';
+import { ref, watch, onMounted, onUnmounted } from 'vue';
 import ScoreBar from './ScoreBar.vue';
 
 const props = defineProps({
@@ -37,7 +58,24 @@ const props = defineProps({
   showBar:  { type: Boolean, default: true },
   showDenom: { type: Boolean, default: false },
   icon:     { type: String, default: '' },
+  infoText: { type: String, default: '' },
 });
+
+// Unique ID for aria-controls linkage
+const tooltipId = `metric-tip-${Math.random().toString(36).slice(2, 8)}`;
+const infoOpen  = ref(false);
+
+function toggleInfo() { infoOpen.value = !infoOpen.value; }
+function closeInfo()  { infoOpen.value = false; }
+
+function handleOutsideClick(e) {
+  if (infoOpen.value && !e.target.closest('.info-wrap')) {
+    infoOpen.value = false;
+  }
+}
+
+onMounted(()   => document.addEventListener('click', handleOutsideClick));
+onUnmounted(() => document.removeEventListener('click', handleOutsideClick));
 
 const displayedValue = ref(0);
 
@@ -87,6 +125,87 @@ watch(() => props.value, (val) => {
   justify-content: space-between;
   gap: 8px;
   margin: 0 0 14px;
+}
+
+.metric-top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* ── Info button ──────────────────────────────────────────────────────────── */
+.info-wrap {
+  position: relative;
+}
+
+.info-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid #C0B9B3;
+  background: transparent;
+  color: #706B67;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+}
+
+.info-btn:hover,
+.info-btn:focus-visible {
+  border-color: #BE3B1C;
+  color: #BE3B1C;
+  background: rgba(190,59,28,0.06);
+  outline: none;
+}
+
+.info-btn[aria-expanded="true"] {
+  border-color: #BE3B1C;
+  color: #BE3B1C;
+  background: rgba(190,59,28,0.06);
+}
+
+/* ── Tooltip ──────────────────────────────────────────────────────────────── */
+.info-tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  background: #181410;
+  color: #F5F0EB;
+  border-radius: 8px;
+  padding: 12px 14px;
+  z-index: 200;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+}
+
+/* Upward arrow pointing to the button */
+.info-tooltip::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  width: 12px;
+  height: 12px;
+  background: #181410;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+
+.tooltip-text {
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  margin: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .metric-label {
