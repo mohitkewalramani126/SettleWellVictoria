@@ -388,7 +388,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, watch, onMounted } from 'vue';
 import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAreaStore } from '../stores/area';
 import AppNavbar from '../components/AppNavbar.vue';
@@ -399,6 +399,27 @@ const route        = useRoute();
 const query        = ref('');
 const searched     = ref(false);
 const inputFocused = ref(false);
+
+// Real-time search: fires 350ms after the user stops typing.
+// Clears results immediately when the field drops below 2 characters.
+let debounceTimer = null;
+watch(query, (val) => {
+  clearTimeout(debounceTimer);
+  const trimmed = val.trim();
+  if (trimmed.length < 2) {
+    store.searchResults = [];
+    searched.value = false;
+    return;
+  }
+  debounceTimer = setTimeout(() => {
+    searched.value = true;
+    store.search(trimmed).then(() => {
+      if (store.searchResults.length === 1) {
+        goToArea(store.searchResults[0].sa2_code);
+      }
+    });
+  }, 350);
+});
 
 const featuredTowns = [
   { name: 'Ballarat',    region: 'Central' },
@@ -498,10 +519,12 @@ onMounted(() => {
   document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
 });
 
-// Auto-navigate when exactly one result comes back.
+// Explicit search (Enter key or Search button): cancel any pending debounce
+// and fire immediately so the user isn't waiting an extra 350ms.
 async function handleSearch() {
   const q = query.value.trim();
   if (q.length < 2) return;
+  clearTimeout(debounceTimer);
   searched.value = true;
   await store.search(q);
   if (store.searchResults.length === 1) {
