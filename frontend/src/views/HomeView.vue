@@ -1,0 +1,1695 @@
+<template>
+  <div class="page">
+
+    <AppNavbar
+      aria-label="Site navigation"
+      :menu-links="[
+        { label: 'How it works', href: '#how-it-works' },
+        { label: 'About the data', href: '#about-data' },
+      ]"
+    >
+      <template #right>
+        <div class="nav-links">
+          <a href="#how-it-works" class="nav-link">How it works</a>
+          <a href="#about-data" class="nav-link">About the data</a>
+        </div>
+      </template>
+    </AppNavbar>
+
+    <main id="main-content" role="main">
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           Hero - left column is the pitch, right column is the promise.
+           Right side uses topographic lines (CSS only, no images) to
+           suggest terrain and place without needing a map asset.
+           ───────────────────────────────────────────────────────────────── -->
+      <section class="hero" aria-label="Find a Victorian area">
+
+        <div class="hero-left">
+
+          <p class="hero-eyebrow anim-1">Victorian regional area explorer</p>
+
+          <h1 class="hero-h1 anim-2">
+            Know before<br />you <span class="h1-accent">move.</span>
+          </h1>
+
+          <p class="hero-sub anim-3">
+            Look up any Victorian town before you commit. Healthcare access, weekly rent,
+            and community life - all from public data, all in one place.
+          </p>
+
+          <div
+            class="search-wrap anim-4"
+            role="search"
+            aria-label="Search for a Victorian area"
+          >
+            <div class="search-field" :class="{ focused: inputFocused }">
+              <label for="location-input" class="sr-only">
+                Enter a suburb name or postcode
+              </label>
+              <input
+                id="location-input"
+                v-model="query"
+                type="search"
+                name="location"
+                placeholder="Suburb or postcode…"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                inputmode="text"
+                aria-label="Enter a suburb name or postcode"
+                aria-controls="search-results"
+                :aria-expanded="store.searchResults.length > 0 ? 'true' : 'false'"
+                style="touch-action: manipulation;"
+                @focus="inputFocused = true"
+                @blur="inputFocused = false"
+                @keyup.enter="handleSearch"
+                @keydown.arrow-down.prevent="focusResult(0)"
+              />
+              <button
+                class="search-btn"
+                :disabled="store.loading"
+                aria-label="Search for this location"
+                style="touch-action: manipulation;"
+                @click="handleSearch"
+              >
+                <span v-if="!store.loading">Search</span>
+                <span
+                  v-else
+                  class="dot-loader"
+                  aria-live="polite"
+                  aria-label="Searching"
+                >
+                  <span></span><span></span><span></span>
+                </span>
+              </button>
+            </div>
+
+            <p class="search-tip">
+              Try &#8220;Ballarat&#8221;, &#8220;Geelong North&#8221;, or a 4-digit postcode
+            </p>
+
+            <ul
+              v-if="store.searchResults.length > 0"
+              id="search-results"
+              class="results-list"
+              role="listbox"
+              aria-label="Matching areas"
+            >
+              <li
+                v-for="(area, i) in store.searchResults"
+                :key="area.sa2_code"
+                :id="'result-' + i"
+                class="result-item"
+                role="option"
+                tabindex="0"
+                :aria-selected="false"
+                style="touch-action: manipulation;"
+                @click="goToArea(area.sa2_code)"
+                @keyup.enter="goToArea(area.sa2_code)"
+                @keydown.arrow-down.prevent="focusResult(i + 1)"
+                @keydown.arrow-up.prevent="focusResult(i - 1)"
+              >
+                <div class="result-left">
+                  <span class="result-name">{{ area.sa2_name }}</span>
+                  <span class="result-lga" v-if="area.lga_name">{{ area.lga_name }}</span>
+                </div>
+                <span class="result-postcode" v-if="area.postcode">{{ area.postcode }}</span>
+              </li>
+            </ul>
+
+            <p v-if="store.error" class="search-msg error" role="alert">
+              Could not reach the server. Check your connection and try again.
+            </p>
+            <p
+              v-else-if="searched && !store.loading && store.searchResults.length === 0"
+              class="search-msg empty"
+              role="status"
+            >
+              No areas matched. Try a different suburb or postcode.
+            </p>
+          </div>
+
+          <div class="quick-start anim-5" aria-label="Browse popular regional areas">
+            <span class="quick-label">Popular areas</span>
+            <div class="towns-row">
+              <button
+                v-for="town in featuredTowns"
+                :key="town.name"
+                class="town-chip"
+                :aria-label="'Explore ' + town.name"
+                style="touch-action: manipulation;"
+                @click="quickSearch(town.name)"
+              >
+                {{ town.name }}
+                <span class="town-region">{{ town.region }}</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right column: a live-feel preview of what the dashboard shows -->
+        <aside class="hero-right anim-2" aria-label="What the tool provides">
+          <div class="what-card">
+
+            <!-- Photo header - Victorian countryside feel -->
+            <div class="what-photo-header" aria-hidden="true">
+              <div class="what-photo-overlay">
+                <span class="what-photo-label">Sample area · Ballarat Central</span>
+              </div>
+            </div>
+
+            <div class="what-body">
+              <!-- Mini score preview - shows users what they'll actually see -->
+              <div class="preview-scores">
+                <div class="preview-score">
+                  <span class="preview-score-val green">72<span class="preview-denom">/100</span></span>
+                  <span class="preview-score-label">Rent affordability</span>
+                </div>
+                <div class="preview-score-divider" aria-hidden="true"></div>
+                <div class="preview-score">
+                  <span class="preview-score-val amber">48<span class="preview-denom">/100</span></span>
+                  <span class="preview-score-label">Community connections</span>
+                </div>
+              </div>
+
+              <p class="what-heading">Six things you'll see</p>
+              <ul class="what-list">
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  GP clinics and hospitals nearby
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Median weekly rent
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Rent as a share of the Age Pension
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Volunteering and community activity
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Aged care availability
+                </li>
+                <li class="what-item">
+                  <span class="what-tick" aria-hidden="true"></span>
+                  Recorded crime rates by LGA
+                </li>
+              </ul>
+              <p class="what-source">
+                ABS Census 2021 · AIHW 2024 · Crime Statistics Agency
+              </p>
+            </div>
+          </div>
+        </aside>
+
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           Scope band - four facts about the dataset, horizontal row.
+           Uses a left border on each number instead of a dark background.
+           ───────────────────────────────────────────────────────────────── -->
+      <div class="scope-band" aria-label="Dataset coverage">
+        <div class="scope-item" v-for="stat in coverageStats" :key="stat.number">
+          <span class="scope-num">{{ stat.number }}</span>
+          <span class="scope-desc">{{ stat.desc }}</span>
+        </div>
+      </div>
+
+      <!-- Reassurance strip for older users -->
+      <div class="reassure-strip" role="complementary" aria-label="About this tool">
+        <div class="reassure-inner">
+          <div class="reassure-badge">
+            <span class="reassure-icon" aria-hidden="true">✓</span>
+            <span>Plain language, no jargon</span>
+          </div>
+          <div class="reassure-badge">
+            <span class="reassure-icon" aria-hidden="true">✓</span>
+            <span>No account needed</span>
+          </div>
+          <div class="reassure-badge">
+            <span class="reassure-icon" aria-hidden="true">✓</span>
+            <span>Free to use, always</span>
+          </div>
+          <div class="reassure-badge">
+            <span class="reassure-icon" aria-hidden="true">✓</span>
+            <span>Government data only</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           How it works - numbered table rows with tagged step labels.
+           No giant muted background numbers. Each step gets a small
+           boxed tag and a clear heading.
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="how-it-works" class="steps-section" aria-labelledby="steps-h2">
+        <div class="section-inner">
+          <h2 id="steps-h2" class="section-h2 scroll-reveal">How it works</h2>
+          <p class="section-lead scroll-reveal">Three steps. No account needed.</p>
+          <div class="steps-table">
+            <div
+              class="step-row scroll-reveal"
+              v-for="(step, i) in steps"
+              :key="step.num"
+              :style="{ '--reveal-delay': (i * 0.12) + 's' }"
+            >
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true">
+                  <span class="step-icon">{{ step.icon }}</span>
+                </div>
+                <span class="step-tag" :aria-label="'Step ' + step.num">{{ step.num }}</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">{{ step.title }}</h3>
+                <p class="step-body">{{ step.body }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           What you can check - 2x2 grid, sharp corners, per-category
+           accent colour on hover. No generic rounded white cards.
+           ───────────────────────────────────────────────────────────────── -->
+      <section class="categories-section" aria-labelledby="cat-h2">
+        <div class="section-inner">
+          <h2 id="cat-h2" class="section-h2 scroll-reveal">What you can check</h2>
+          <p class="section-lead scroll-reveal">Real data. Practical questions.</p>
+          <div class="cat-grid">
+            <div
+              class="cat-cell scroll-reveal"
+              v-for="(cat, i) in categories"
+              :key="cat.title"
+              :data-cat="cat.key"
+              :style="{ '--reveal-delay': (i * 0.1) + 's' }"
+            >
+              <p class="cat-num" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</p>
+              <p class="cat-title">{{ cat.title }}</p>
+              <p class="cat-body">{{ cat.body }}</p>
+              <ul class="cat-list" aria-label="Examples">
+                <li v-for="item in cat.items" :key="item">{{ item }}</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           About the data - simple ruled rows, not cards.
+           Source names as bold inline labels.
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="about-data" class="sources-section" aria-labelledby="about-h2">
+        <div class="section-inner">
+          <h2 id="about-h2" class="section-h2 scroll-reveal">About the data</h2>
+          <p class="section-lead scroll-reveal">
+            All figures come from publicly available government datasets.
+          </p>
+          <div class="sources-list">
+            <div
+              class="source-row scroll-reveal"
+              v-for="(src, i) in dataSources"
+              :key="src.name"
+              :style="{ '--reveal-delay': (i * 0.08) + 's' }"
+            >
+              <p class="src-name">{{ src.name }}</p>
+              <p class="src-desc">{{ src.desc }}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Trust strip - warm green, before footer -->
+    <div class="trust-strip" role="complementary" aria-label="About SettleWell Victoria">
+      <div class="trust-inner">
+        <div class="trust-text">
+          <p class="trust-head">Built for Victorians planning their next move</p>
+          <p class="trust-body">
+            We built this so older Australians could look up hard facts about a town
+            before committing to a move. No glossy brochures, no real estate spin.
+            Just government data, shown plainly.
+          </p>
+        </div>
+        <div class="trust-stats">
+          <div class="trust-stat">
+            <span class="trust-num">525+</span>
+            <span class="trust-desc">Victorian areas covered</span>
+          </div>
+          <div class="trust-stat">
+            <span class="trust-num">6</span>
+            <span class="trust-desc">data categories</span>
+          </div>
+          <div class="trust-stat">
+            <span class="trust-num">Free</span>
+            <span class="trust-desc">no account needed</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────────────────────
+         Footer - dark background. Logo inside a white container so the
+         JPEG background doesn't bleed into the dark surface.
+         ───────────────────────────────────────────────────────────────── -->
+    <footer class="footer" role="contentinfo">
+      <div class="footer-inner">
+        <RouterLink to="/" class="footer-logo-link" aria-label="SettleWell Victoria home">
+          <div class="footer-logo-wrap">
+            <img
+              src="/logo.jpeg"
+              alt="SettleWell Victoria"
+              class="footer-logo-img"
+              width="160"
+              height="48"
+              loading="lazy"
+            />
+          </div>
+        </RouterLink>
+        <p class="footer-copy">
+          Built for Victorians planning their next move.
+          Data from ABS 2021, AIHW 2024, Crime Statistics Agency Victoria, and OpenStreetMap.
+        </p>
+        <p class="footer-legal">
+          General information only. Not financial or medical advice.
+        </p>
+      </div>
+    </footer>
+
+  </div>
+</template>
+
+<script setup>
+import { ref, watch, onMounted } from 'vue';
+import { RouterLink, useRouter, useRoute } from 'vue-router';
+import { useAreaStore } from '../stores/area';
+import AppNavbar from '../components/AppNavbar.vue';
+
+const store        = useAreaStore();
+const router       = useRouter();
+const route        = useRoute();
+const query        = ref('');
+const searched     = ref(false);
+const inputFocused = ref(false);
+
+// Real-time search: fires 350ms after the user stops typing.
+// Clears results immediately when the field drops below 2 characters.
+let debounceTimer = null;
+watch(query, (val) => {
+  clearTimeout(debounceTimer);
+  const trimmed = val.trim();
+  if (trimmed.length < 2) {
+    store.searchResults = [];
+    searched.value = false;
+    return;
+  }
+  debounceTimer = setTimeout(() => {
+    searched.value = true;
+    store.search(trimmed).then(() => {
+      if (store.searchResults.length === 1) {
+        goToArea(store.searchResults[0].sa2_code);
+      }
+    });
+  }, 350);
+});
+
+const featuredTowns = [
+  { name: 'Ballarat',    region: 'Central' },
+  { name: 'Bendigo',     region: 'Central' },
+  { name: 'Geelong',     region: 'South West' },
+  { name: 'Shepparton',  region: 'Hume' },
+  { name: 'Wangaratta',  region: 'Hume' },
+  { name: 'Warrnambool', region: 'South West' },
+  { name: 'Mildura',     region: 'Loddon Mallee' },
+  { name: 'Wodonga',     region: 'Hume' },
+];
+
+const coverageStats = [
+  { number: '525+', desc: 'Victorian SA2 regions' },
+  { number: '6',    desc: 'data categories per area' },
+  { number: '2021', desc: 'ABS Census - most recent' },
+  { number: 'Free', desc: 'no account required' },
+];
+
+const steps = [
+  {
+    num: '01',
+    icon: '🔍',
+    title: 'Search for a town',
+    body: 'Type a Victorian suburb name or 4-digit postcode. Results show immediately.',
+  },
+  {
+    num: '02',
+    icon: '📍',
+    title: 'Select your area',
+    body: 'Pick the closest match. Each result maps to a Statistical Area Level 2 (SA2) region.',
+  },
+  {
+    num: '03',
+    icon: '📊',
+    title: 'Read the data',
+    body: 'Healthcare access, rent affordability, community activity, and safety - all in one view.',
+  },
+];
+
+const categories = [
+  {
+    key: 'healthcare',
+    title: 'Healthcare',
+    body: 'How many GPs, hospitals, and pharmacies are nearby.',
+    items: ['GP clinics within the SA2', 'Hospital count', 'Pharmacy access', 'Aged care availability'],
+  },
+  {
+    key: 'affordability',
+    title: 'Affordability',
+    body: 'How far the Age Pension stretches in each town.',
+    items: ['Median weekly rent', 'Rent-to-pension ratio', 'Rental stress rate', 'Vacancy rate'],
+  },
+  {
+    key: 'community',
+    title: 'Community',
+    body: 'Are people in this area connected, or is isolation a real risk?',
+    items: ['Volunteering rate', 'Lone-person households', 'Libraries and community centres', 'Transport frequency'],
+  },
+  {
+    key: 'safety',
+    title: 'Safety',
+    body: 'Recorded crime rates by local government area.',
+    items: ['Total offences per 100,000', 'Family violence rate', 'Property crime rate', 'Violent crime rate'],
+  },
+];
+
+const dataSources = [
+  { name: 'ABS Census 2021',         desc: 'Population, income, household composition, and health condition data at SA2 level.' },
+  { name: 'SEIFA 2021',              desc: 'Socio-economic advantage and disadvantage scores by area.' },
+  { name: 'AIHW 2024',              desc: 'Aged care places, home care packages, and health service data.' },
+  { name: 'GEN Aged Care',           desc: 'Residential care places and home care packages at LGA level.' },
+  { name: 'Crime Statistics Agency', desc: 'Recorded offence rates and family violence data for Victorian LGAs.' },
+  { name: 'OpenStreetMap',           desc: 'GP clinics, hospitals, pharmacies, and community facilities.' },
+];
+
+// Scroll-reveal using IntersectionObserver - triggers once per element
+// as it enters the viewport. CSS transition handles the visual effect.
+onMounted(() => {
+  // Pre-fill search if the 404 page linked here with ?q=SomeTown
+  if (route.query.q) {
+    query.value = String(route.query.q);
+    handleSearch();
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+  );
+  document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
+});
+
+// Explicit search (Enter key or Search button): cancel any pending debounce
+// and fire immediately so the user isn't waiting an extra 350ms.
+async function handleSearch() {
+  const q = query.value.trim();
+  if (q.length < 2) return;
+  clearTimeout(debounceTimer);
+  searched.value = true;
+  await store.search(q);
+  if (store.searchResults.length === 1) {
+    goToArea(store.searchResults[0].sa2_code);
+  }
+}
+
+function quickSearch(townName) {
+  query.value = townName;
+  handleSearch();
+}
+
+function goToArea(sa2Code) {
+  router.push(`/area/${sa2Code}`);
+}
+
+function focusResult(index) {
+  const items = document.querySelectorAll('#search-results .result-item');
+  if (items[index]) items[index].focus();
+}
+</script>
+
+<style scoped>
+/* ── Design tokens ────────────────────────────────────────────────────────── */
+.page {
+  /* New palette - away from the cream/forest-green AI template */
+  --bg:       #FAFAF8;
+  --surface:  #F2EDE7;
+  --black:    #181410;
+  --rust:     #BE3B1C;
+  --rust-dk:  #98300F;
+  --blue:     #2D4B8E;
+  --muted:    #706B67;
+  --border:   #E0DAD4;
+  --white:    #FFFFFF;
+  --green:    #256840;
+  --amber:    #A05010;
+  --shadow:   0 1px 4px rgba(24,20,16,0.08);
+
+  /* Heading font: Bitter (slab serif) - distinct from Playfair, very readable */
+  --font-display: 'Bitter', Georgia, serif;
+  /* Body: Source Sans 3 - clean, functional, good at small sizes */
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-body);
+  font-size: 19px;
+  color: var(--black);
+  background: var(--bg);
+}
+
+/* ── Reduced motion ───────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .anim-1, .anim-2, .anim-3, .anim-4, .anim-5 {
+    animation: none !important; opacity: 1 !important;
+  }
+  .dot-loader span  { animation: none !important; opacity: 1 !important; }
+  .what-tick        { animation: none !important; }
+  .scroll-reveal    { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
+
+/* ── Page-load animations ─────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.anim-1 { animation: fadeUp 0.5s ease forwards;        opacity: 0; }
+.anim-2 { animation: fadeUp 0.5s ease 0.08s forwards;  opacity: 0; }
+.anim-3 { animation: fadeUp 0.5s ease 0.18s forwards;  opacity: 0; }
+.anim-4 { animation: fadeUp 0.5s ease 0.28s forwards;  opacity: 0; }
+.anim-5 { animation: fadeUp 0.5s ease 0.4s forwards;   opacity: 0; }
+
+/* ── Scroll-reveal ────────────────────────────────────────────────────────── */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity  0.55s ease var(--reveal-delay, 0s),
+    transform 0.55s ease var(--reveal-delay, 0s);
+}
+
+.scroll-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Navbar links (slotted into AppNavbar) ────────────────────────────────── */
+.nav-links {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+}
+
+.nav-link {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--black);
+  text-decoration: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  letter-spacing: 0.01em;
+  transition: color 0.15s;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--rust);
+  transition: width 0.2s ease;
+}
+
+.nav-link:hover        { color: var(--rust); }
+.nav-link:hover::after { width: 100%; }
+
+.nav-link:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 4px;
+}
+
+/* ── Hero ─────────────────────────────────────────────────────────────────── */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 64px;
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 72px 48px 80px;
+  width: 100%;
+}
+
+/* Plain text eyebrow - no pill, no dot, no border-radius */
+.hero-eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--rust);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin: 0 0 20px;
+}
+
+/* Bitter 900 - very different from Playfair. Punchy, editorial. */
+.hero-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 6vw, 5.2rem);
+  font-weight: 900;
+  line-height: 1.06;
+  color: var(--black);
+  margin: 0 0 24px;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* The accent word gets the rust color + a short underline decoration */
+.h1-accent {
+  color: var(--rust);
+  position: relative;
+}
+
+.h1-accent::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 3px;
+  background: var(--rust);
+  border-radius: 2px;
+}
+
+.hero-sub {
+  font-size: 1.1rem;
+  font-weight: 300;
+  color: var(--muted);
+  line-height: 1.75;
+  margin: 0 0 36px;
+  max-width: 480px;
+}
+
+/* ── Search ───────────────────────────────────────────────────────────────── */
+.search-wrap {
+  margin-bottom: 28px;
+  position: relative;
+}
+
+/* Sharp input - no 16px border-radius, just 6px */
+.search-field {
+  display: flex;
+  align-items: center;
+  background: var(--white);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 6px 6px 20px;
+  gap: 8px;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+.search-field.focused,
+.search-field:focus-within {
+  border-color: var(--rust);
+  box-shadow: 0 0 0 3px rgba(190,59,28,0.1);
+}
+
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--black);
+  background: transparent;
+  min-height: 46px;
+}
+
+.search-field input::placeholder { color: var(--muted); }
+.search-field input:focus         { outline: none; }
+
+.search-btn {
+  background: var(--rust);
+  color: var(--white);
+  border: none;
+  border-radius: 4px;
+  padding: 13px 28px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 46px;
+  min-width: 108px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+  transition: background 0.16s;
+}
+
+.search-btn:hover:not(:disabled) { background: var(--rust-dk); }
+.search-btn:disabled              { opacity: 0.5; cursor: not-allowed; }
+.search-btn:focus-visible         { outline: 2px solid var(--rust); outline-offset: 3px; }
+
+.dot-loader {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dot-loader span {
+  width: 5px;
+  height: 5px;
+  background: white;
+  border-radius: 50%;
+  animation: dotBounce 1.1s ease-in-out infinite;
+}
+
+.dot-loader span:nth-child(2) { animation-delay: 0.18s; }
+.dot-loader span:nth-child(3) { animation-delay: 0.36s; }
+
+@keyframes dotBounce {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+  40%           { opacity: 1;   transform: scale(1); }
+}
+
+.search-tip {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 8px 0 0;
+  font-weight: 300;
+}
+
+/* Results dropdown */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.results-list {
+  list-style: none;
+  padding: 4px;
+  margin: 8px 0 0;
+  background: var(--white);
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--black);
+  animation: slideDown 0.16s ease forwards;
+  position: relative;
+  z-index: 100;
+}
+
+.result-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  min-height: 54px;
+  gap: 12px;
+  transition: background 0.1s;
+}
+
+.result-item:hover, .result-item:focus { background: var(--surface); }
+.result-item:focus                     { outline: none; }
+.result-item:focus-visible             { outline: 2px solid var(--rust); outline-offset: -2px; }
+
+.result-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.result-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result-lga {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 300;
+}
+
+.result-postcode {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 3px 8px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.search-msg {
+  font-size: 0.88rem;
+  margin: 8px 0 0;
+  padding: 12px 16px;
+  border-radius: 4px;
+  line-height: 1.5;
+  border-left: 3px solid currentColor;
+}
+
+.search-msg.error { background: #FBEAEA; color: #9B2323; }
+.search-msg.empty { background: var(--surface); color: var(--muted); }
+
+/* ── Quick-start chips ────────────────────────────────────────────────────── */
+.quick-start {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quick-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.towns-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.town-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 14px 6px;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--black);
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 1.2;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+
+.town-chip:hover {
+  border-color: var(--rust);
+  background: #FDF3F0;
+  color: var(--rust);
+}
+
+.town-chip:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+
+.town-region {
+  font-size: 0.7rem;
+  font-weight: 300;
+  color: var(--muted);
+  display: block;
+  margin-top: 1px;
+}
+
+.town-chip:hover .town-region { color: var(--rust-dk); opacity: 0.7; }
+
+/* ── What card (hero right) ───────────────────────────────────────────────── */
+.hero-right {
+  position: sticky;
+  top: 88px;
+}
+
+.what-card {
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 5px 5px 0 var(--black);
+}
+
+/* Topographic lines - CSS-only terrain pattern, no image files needed.
+   Suggests landscape and place without a real map asset. */
+.what-topo {
+  height: 72px;
+  background-color: var(--rust);
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 10px,
+      rgba(255,255,255,0.12) 10px,
+      rgba(255,255,255,0.12) 11px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 18px,
+      rgba(255,255,255,0.06) 18px,
+      rgba(255,255,255,0.06) 19px
+    );
+}
+
+.what-body {
+  padding: 24px 24px 20px;
+  background: var(--white);
+}
+
+.what-heading {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--black);
+  margin: 0 0 18px;
+  letter-spacing: -0.01em;
+}
+
+.what-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.what-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--black);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  line-height: 1.4;
+}
+
+.what-item:last-child { border-bottom: none; }
+
+/* Square tick - CSS-only checkmark inside a rust-colored box */
+.what-tick {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  background: var(--rust);
+  border-radius: 3px;
+  flex-shrink: 0;
+  position: relative;
+  align-self: center;
+}
+
+/* Classic L-rotated checkmark - right border + bottom border at 45deg */
+.what-tick::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  width: 6px;
+  height: 10px;
+  border-right: 2.5px solid white;
+  border-bottom: 2.5px solid white;
+  transform: rotate(45deg);
+}
+
+.what-source {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0;
+  font-weight: 300;
+  line-height: 1.5;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+/* ── Scope band ───────────────────────────────────────────────────────────── */
+.scope-band {
+  background: var(--black);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.scope-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 32px 36px;
+  border-right: 1px solid rgba(255,255,255,0.08);
+  gap: 8px;
+}
+
+.scope-item:last-child { border-right: none; }
+
+.scope-num {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: var(--white);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.scope-desc {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.45);
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+/* ── Shared section styles ────────────────────────────────────────────────── */
+.section-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 48px;
+}
+
+.section-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.5vw, 2.6rem);
+  font-weight: 900;
+  color: var(--black);
+  margin: 0 0 8px;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.section-lead {
+  font-size: 0.95rem;
+  color: var(--muted);
+  margin: 0 0 48px;
+  font-weight: 300;
+}
+
+/* ── How it works ─────────────────────────────────────────────────────────── */
+/* scroll-margin-top accounts for the sticky navbar (72px) plus breathing room */
+.steps-section {
+  background: var(--white);
+  border-top: 2px solid var(--black);
+  border-bottom: 2px solid var(--black);
+  padding: 88px 0;
+  scroll-margin-top: 80px;
+}
+
+.steps-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.step-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 0;
+  padding: 36px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  transition: background 0.18s;
+  border-radius: 4px;
+  margin: 0 -16px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.step-row:last-child { border-bottom: none; }
+.step-row:hover      { background: var(--surface); }
+
+/* Step left column - icon circle stacked above the numbered tag */
+.step-tag-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.step-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--rust);
+  border: 2px solid var(--rust);
+  padding: 4px 10px;
+  border-radius: 4px;
+  letter-spacing: 0.08em;
+  min-width: 44px;
+  min-height: 32px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.step-row:hover .step-tag {
+  background: var(--rust);
+  color: var(--white);
+}
+
+.step-content {
+  padding-left: 32px;
+  border-left: 2px solid var(--border);
+  transition: border-color 0.2s;
+}
+
+.step-row:hover .step-content { border-left-color: var(--rust); }
+
+.step-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--black);
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+}
+
+.step-body {
+  font-size: 0.95rem;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0;
+  font-weight: 300;
+  max-width: 560px;
+}
+
+/* ── Categories ───────────────────────────────────────────────────────────── */
+.categories-section {
+  padding: 88px 0;
+  background: var(--bg);
+}
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0;
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* Per-category accent colours */
+[data-cat="healthcare"]    { --cat-color: #256840; }
+[data-cat="affordability"] { --cat-color: #A05010; }
+[data-cat="community"]     { --cat-color: #2D4B8E; }
+[data-cat="safety"]        { --cat-color: #7A2C1E; }
+
+.cat-cell {
+  background: var(--white);
+  padding: 36px 32px;
+  border-right: 1px solid var(--black);
+  border-bottom: 1px solid var(--black);
+  position: relative;
+  transition: background 0.18s;
+}
+
+/* Right column cells have no right border */
+.cat-cell:nth-child(2n) { border-right: none; }
+/* Bottom row cells have no bottom border */
+.cat-cell:nth-child(3),
+.cat-cell:nth-child(4)  { border-bottom: none; }
+
+.cat-cell:hover { background: var(--surface); }
+
+/* Large muted category number - smaller and positioned, not a full-bleed
+   decorative element. Acts as an index, not decoration. */
+.cat-num {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--cat-color, var(--rust));
+  margin: 0 0 14px;
+  letter-spacing: 0.06em;
+}
+
+.cat-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--black);
+  margin: 0 0 10px;
+  letter-spacing: -0.01em;
+}
+
+.cat-body {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 0 0 18px;
+  font-weight: 300;
+}
+
+.cat-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.cat-list li {
+  font-size: 0.82rem;
+  color: var(--muted);
+  padding-left: 16px;
+  position: relative;
+  line-height: 1.5;
+  font-weight: 300;
+}
+
+/* Dash prefix - editorial, not a bullet dot */
+.cat-list li::before {
+  content: '-';
+  position: absolute;
+  left: 0;
+  color: var(--cat-color, var(--rust));
+  font-weight: 600;
+}
+
+/* ── About the data ───────────────────────────────────────────────────────── */
+.sources-section {
+  background: var(--white);
+  border-top: 2px solid var(--black);
+  padding: 88px 0;
+  scroll-margin-top: 80px;
+}
+
+.sources-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.source-row {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 32px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: baseline;
+  transition: background 0.15s;
+  border-radius: 4px;
+  margin: 0 -16px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.source-row:last-child { border-bottom: none; }
+.source-row:hover      { background: var(--surface); }
+
+.src-name {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--black);
+  margin: 0;
+}
+
+.src-desc {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 0;
+  font-weight: 300;
+}
+
+/* ── Footer ───────────────────────────────────────────────────────────────── */
+.footer {
+  background: var(--black);
+  padding: 52px 48px 44px;
+  margin-top: auto;
+  border-top: 3px solid var(--rust);
+}
+
+.footer-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.footer-logo-link {
+  display: inline-flex;
+  text-decoration: none;
+  min-height: 44px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.footer-logo-link:focus-visible {
+  outline: 2px solid rgba(255,255,255,0.7);
+  outline-offset: 4px;
+}
+
+/* White container so the JPEG shows cleanly on the dark footer.
+   Clean, intentional - many brand guides do this for dark backgrounds. */
+.footer-logo-wrap {
+  background: var(--white);
+  border-radius: 6px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.footer-logo-img {
+  height: 44px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.footer-copy {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.4);
+  line-height: 1.75;
+  max-width: 560px;
+  font-weight: 300;
+  margin: 0 0 8px;
+}
+
+.footer-legal {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.22);
+  font-weight: 300;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* ── Hero right - photo header ────────────────────────────────────────────── */
+/* Victorian landscape photo (Unsplash, free to use). Overlaid with a
+   gradient so the label below is always readable regardless of image. */
+.what-photo-header {
+  height: 160px;
+  background-image: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=800&q=80');
+  background-size: cover;
+  background-position: center 60%;
+  position: relative;
+  overflow: hidden;
+}
+
+.what-photo-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(24,20,16,0.15) 0%,
+    rgba(24,20,16,0.65) 100%
+  );
+  display: flex;
+  align-items: flex-end;
+  padding: 12px 18px;
+}
+
+.what-photo-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: rgba(255,255,255,0.82);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ── Preview scores (inside the hero card) ────────────────────────────────── */
+.preview-scores {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.preview-score {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 14px 0 12px;
+  gap: 3px;
+}
+
+.preview-score-divider {
+  width: 1px;
+  background: var(--border);
+  align-self: stretch;
+  margin: 8px 18px;
+  flex-shrink: 0;
+}
+
+.preview-score-val {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.preview-score-val.green { color: var(--green); }
+.preview-score-val.amber { color: var(--amber); }
+
+.preview-denom {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 1px;
+}
+
+.preview-score-label {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+/* ── Reassurance strip ────────────────────────────────────────────────────── */
+.reassure-strip {
+  background: #EEF5EA;
+  border-top: 1px solid #C8DCC0;
+  border-bottom: 1px solid #C8DCC0;
+  padding: 22px 48px;
+}
+
+.reassure-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 40px;
+  align-items: center;
+  justify-content: center;
+}
+
+.reassure-badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #2B5420;
+}
+
+/* Circle checkmark - CSS only, no image */
+.reassure-icon {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  background: #2B5420;
+  color: white;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ── Step icon circles ────────────────────────────────────────────────────── */
+.step-icon-wrap {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  background: var(--rust);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.step-row:hover .step-icon-wrap {
+  background: var(--rust-dk);
+  transform: scale(1.08);
+}
+
+.step-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+  display: block;
+}
+
+/* ── Trust strip (deep green, before footer) ──────────────────────────────── */
+.trust-strip {
+  background: #163324;
+  padding: 60px 48px;
+}
+
+.trust-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 64px;
+  align-items: center;
+}
+
+.trust-head {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin: 0 0 14px;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.trust-body {
+  font-size: 0.92rem;
+  color: rgba(255,255,255,0.58);
+  line-height: 1.75;
+  margin: 0;
+  font-weight: 300;
+  max-width: 480px;
+}
+
+.trust-stats {
+  display: flex;
+  gap: 44px;
+  flex-shrink: 0;
+}
+
+.trust-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.trust-num {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: #6FCF8D;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.trust-desc {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.45);
+  font-weight: 300;
+  text-align: center;
+  line-height: 1.35;
+  max-width: 80px;
+}
+
+/* ── Screen reader utility ────────────────────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .hero           { padding: 56px 32px 64px; gap: 48px; }
+  .section-inner  { padding: 0 32px; }
+  .footer         { padding: 44px 32px 36px; }
+  .scope-item     { padding: 28px 24px; }
+  .reassure-strip { padding: 20px 32px; }
+  .trust-strip    { padding: 48px 32px; }
+  .trust-inner    { gap: 40px; }
+}
+
+@media (max-width: 860px) {
+  .hero          { grid-template-columns: 1fr; gap: 40px; }
+  .hero-right    { position: static; }
+  .scope-band    { grid-template-columns: repeat(2, 1fr); }
+  .scope-item:nth-child(2) { border-right: none; }
+  .cat-grid      { grid-template-columns: 1fr; }
+  .cat-cell      { border-right: none; border-bottom: 1px solid var(--black); }
+  .cat-cell:last-child { border-bottom: none; }
+  .source-row    { grid-template-columns: 1fr; gap: 6px; }
+  .trust-inner   { grid-template-columns: 1fr; gap: 32px; }
+  .trust-stats   { justify-content: flex-start; gap: 32px; }
+}
+
+@media (max-width: 640px) {
+  .navbar       { padding: 0 20px; height: 64px; }
+  .nav-logo-img { height: 48px; }
+
+  .hero         { padding: 40px 20px 52px; }
+  .hero-h1      { font-size: 2.6rem; }
+  .hero-sub     { font-size: 1rem; }
+
+  .scope-band   { grid-template-columns: 1fr 1fr; }
+  .scope-item   { padding: 24px 18px; }
+
+  .section-inner { padding: 0 20px; }
+  .steps-section,
+  .categories-section,
+  .sources-section { padding: 64px 0; }
+
+  .step-row  { grid-template-columns: 80px 1fr; padding: 28px 12px; margin: 0 -12px; }
+  .step-content { padding-left: 20px; }
+  .step-icon-wrap { width: 40px; height: 40px; }
+  .step-icon      { font-size: 1.1rem; }
+
+  .reassure-strip { padding: 18px 20px; }
+  .reassure-inner { gap: 8px 24px; }
+  .reassure-badge { font-size: 0.82rem; }
+
+  .trust-strip  { padding: 40px 20px; }
+  .trust-head   { font-size: 1.2rem; }
+  .trust-stats  { gap: 24px; }
+  .trust-num    { font-size: 1.9rem; }
+
+  .footer    { padding: 40px 20px 32px; }
+
+  .search-btn { padding: 12px 18px; min-width: 86px; font-size: 0.9rem; }
+}
+</style>

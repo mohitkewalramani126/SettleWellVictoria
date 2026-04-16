@@ -1,0 +1,49 @@
+/*
+  Fonts are loaded via index.html using <link rel="preload"> for better
+  performance. This file handles layout reset and base styles only.
+*/
+
+/* Box model reset - every element includes border and padding in its size */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Base body: cream background and DM Sans to match the design system.
+   Individual views override font-size and color as needed. */
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 18px;
+  line-height: 1.6;
+  color: #1A1A1A;
+  background: #F5F0E8;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Links inherit color by default - individual components style them as needed */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* All buttons and inputs meet the 44px minimum tap target from the outset */
+button {
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1rem;
+  font-family: inherit;
+}
+
+input, textarea, select {
+  font-size: 1rem;
+  font-family: inherit;
+  min-height: 44px;
+}
+
+/* Remove default list styles - components opt in to bullets if they need them */
+ul, ol {
+  list-style: none;
+}
