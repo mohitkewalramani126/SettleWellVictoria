@@ -12,7 +12,7 @@
             :aria-label="'How ' + label + ' is calculated'"
             @click.stop="toggleInfo"
             @keydown.escape="closeInfo"
-          >ℹ</button>
+          >i</button>
           <div
             v-if="infoOpen"
             :id="tooltipId"
@@ -146,16 +146,18 @@ watch(() => props.value, (val) => {
   border: 1.5px solid #C0B9B3;
   background: transparent;
   color: #706B67;
-  font-size: 0.72rem;
+  font-size: 1.25rem;
   font-weight: 700;
+  font-style: italic;
   line-height: 1;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  padding-bottom: 1px;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
-  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-family: Georgia, serif;
 }
 
 .info-btn:hover,

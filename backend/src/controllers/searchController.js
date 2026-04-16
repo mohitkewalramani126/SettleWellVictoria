@@ -15,7 +15,7 @@ async function searchAreas(req, res, next) {
     if (isPostcode) {
       // Join through sa2_postcode_map, then resolve dominant LGA for each hit.
       result = await db.query(
-        `SELECT p.sa2_code, p.sa2_name, pm.postcode,
+        `SELECT p.sa2_code, p.sa2_name, p.postcode,
                 lga.lga_code, lga.lga_name
          FROM sa2_postcode_map pm
          JOIN sa2_profile p ON p.sa2_code = pm.sa2_code
