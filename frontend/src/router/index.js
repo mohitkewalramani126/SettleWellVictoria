@@ -14,6 +14,33 @@ const router = createRouter({
       name: 'area',
       component: () => import('../views/AreaDashboardView.vue'),
     },
+    // Iteration 2 scaffolds. Each view is a placeholder until the
+    // owning epic is built out.
+    {
+      path: '/isolation/:sa2_code?',
+      name: 'isolation',
+      component: () => import('../views/IsolationDashboardView.vue'),
+    },
+    {
+      path: '/affordability',
+      name: 'affordability',
+      component: () => import('../views/AffordabilityCalculatorView.vue'),
+    },
+    {
+      path: '/health-gap/:sa2_code?',
+      name: 'health-gap',
+      component: () => import('../views/HealthGapView.vue'),
+    },
+    {
+      path: '/map',
+      name: 'map',
+      component: () => import('../views/MapView.vue'),
+    },
+    {
+      path: '/care-navigator',
+      name: 'care-navigator',
+      component: () => import('../views/CareNavigatorView.vue'),
+    },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
