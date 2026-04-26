@@ -1,56 +1,464 @@
 <!--
   Epic 2.3 - Health Service Gap Finder
-  Owner: Leticia (UI), Yash (data + Melbourne baseline), Anmol (API).
-  Acceptance: GP / hospital / pharmacy / aged-care counts vs metro
-  Melbourne baseline, combined filter, high-gap areas highlighted.
-  This file is a scaffold. Replace with the real gap finder layout.
+  Top: pick an SA2 and see its services vs the metro Melbourne baseline.
+  Bottom: filter form to find SA2s meeting per-1,000-over-65 thresholds.
 -->
 <template>
   <div class="page">
-    <AppNavbar aria-label="Site navigation" />
+    <AppNavbar aria-label="Page navigation">
+      <template #left>
+        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+      </template>
+    </AppNavbar>
 
     <main id="main-content" class="content" role="main">
+
       <header class="hero">
         <h1>Health Service Gap Finder</h1>
         <p class="lede">
-          Compare an SA2's GP, hospital, pharmacy and aged-care
-          coverage against the Greater Melbourne baseline.
+          Compare an area's GP, hospital, pharmacy and aged-care
+          coverage against the Greater Melbourne baseline. Then filter
+          across services to find areas that hit a minimum on each.
         </p>
       </header>
 
-      <section class="placeholder" aria-label="Coming soon">
-        <p>Per-service comparison table and combined filter UI will land
-          here.</p>
+      <!-- Section 1: single-area comparison -->
+      <section class="picker-wrap" aria-label="Pick an area to compare">
+        <h2 class="sec-h2">Compare one area to metro Melbourne</h2>
+        <div class="picker">
+          <label for="hg-input" class="sr-only">Search by suburb or postcode</label>
+          <input
+            id="hg-input"
+            v-model="pickerQuery"
+            type="search"
+            class="picker-input"
+            placeholder="Search by suburb or postcode"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <ul
+            v-if="pickerResults.length > 0"
+            class="picker-results"
+            role="listbox"
+          >
+            <li
+              v-for="r in pickerResults"
+              :key="r.sa2_code"
+              class="picker-item"
+              role="option"
+              tabindex="0"
+              @click="selectArea(r.sa2_code)"
+              @keyup.enter="selectArea(r.sa2_code)"
+            >
+              <div class="pi-left">
+                <span class="pi-name">{{ r.sa2_name }}</span>
+                <span class="pi-lga" v-if="r.lga_name">{{ r.lga_name }}</span>
+              </div>
+              <span class="pi-pc" v-if="postcodeChip(r)">{{ postcodeChip(r) }}</span>
+            </li>
+          </ul>
+        </div>
       </section>
+
+      <section v-if="loading" class="state" aria-live="polite">
+        <p>Loading service counts</p>
+      </section>
+
+      <section v-else-if="error" class="state error" role="alert">
+        <p class="state-head">Could not load</p>
+        <p class="state-body">{{ error }}</p>
+      </section>
+
+      <HealthGapPanel v-else-if="gapData" :data="gapData" />
+
+      <!-- Section 2: filter -->
+      <section class="filter-wrap" aria-label="Filter areas by service thresholds">
+        <h2 class="sec-h2">Find areas meeting your minimums</h2>
+        <p class="muted small">
+          All thresholds are per 1,000 residents aged 65 and over. Set
+          one or more, then run the filter.
+        </p>
+
+        <form class="filter-grid" @submit.prevent="runFilter">
+          <div class="filter-row">
+            <label for="t-gp">GP clinics</label>
+            <input id="t-gp" v-model.number="filters.gp" type="number" min="0" step="0.1" placeholder="0">
+          </div>
+          <div class="filter-row">
+            <label for="t-pharmacy">Pharmacies</label>
+            <input id="t-pharmacy" v-model.number="filters.pharmacy" type="number" min="0" step="0.1" placeholder="0">
+          </div>
+          <div class="filter-row">
+            <label for="t-hospital">Hospitals</label>
+            <input id="t-hospital" v-model.number="filters.hospital" type="number" min="0" step="0.1" placeholder="0">
+          </div>
+          <div class="filter-row">
+            <label for="t-aged">Aged-care places</label>
+            <input id="t-aged" v-model.number="filters.aged_care" type="number" min="0" step="0.1" placeholder="0">
+          </div>
+          <button type="submit" class="primary" :disabled="filterLoading">
+            {{ filterLoading ? 'Filtering' : 'Run filter' }}
+          </button>
+        </form>
+
+        <div v-if="filterError" class="state error" role="alert">
+          <p class="state-body">{{ filterError }}</p>
+        </div>
+
+        <div v-else-if="filterResult" class="filter-result">
+          <p class="muted small">
+            {{ filterResult.total_returned }} area{{ filterResult.total_returned === 1 ? '' : 's' }} match.
+          </p>
+          <div v-if="filterResult.areas.length" class="result-table" role="table">
+            <div class="row row-head" role="row">
+              <span role="columnheader">Area</span>
+              <span role="columnheader">GP</span>
+              <span role="columnheader">Pharmacy</span>
+              <span role="columnheader">Hospital</span>
+              <span role="columnheader">Aged care</span>
+            </div>
+            <RouterLink
+              v-for="a in filterResult.areas"
+              :key="a.sa2_code"
+              :to="{ name: 'area', params: { sa2_code: a.sa2_code } }"
+              class="row row-data"
+              role="row"
+            >
+              <span class="cell-name" role="cell">
+                <span class="row-area">{{ a.sa2_name }}</span>
+                <span class="row-pop">{{ a.population_65_plus.toLocaleString() }} over-65s</span>
+              </span>
+              <span class="cell-num" role="cell">{{ a.gp.per_1000?.toFixed(2) }}</span>
+              <span class="cell-num" role="cell">{{ a.pharmacy.per_1000?.toFixed(2) }}</span>
+              <span class="cell-num" role="cell">{{ a.hospital.per_1000?.toFixed(2) }}</span>
+              <span class="cell-num" role="cell">{{ a.aged_care.per_1000?.toFixed(2) }}</span>
+            </RouterLink>
+          </div>
+        </div>
+      </section>
+
     </main>
   </div>
 </template>
 
 <script setup>
+import { computed, ref, watch, onMounted } from 'vue';
+import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import HealthGapPanel from '../components/HealthGapPanel.vue';
+import api from '../services/api';
+
+const route   = useRoute();
+const router  = useRouter();
+
+const sa2Code = computed(() => route.params.sa2_code || '');
+
+const gapData = ref(null);
+const loading = ref(false);
+const error   = ref(null);
+
+async function loadGap() {
+  if (!sa2Code.value) {
+    gapData.value = null;
+    return;
+  }
+  loading.value = true;
+  error.value = null;
+  try {
+    gapData.value = await api.getHealthGap(sa2Code.value);
+  } catch (err) {
+    error.value = err.message;
+    gapData.value = null;
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(loadGap);
+watch(sa2Code, loadGap);
+
+// Inline picker
+const pickerQuery   = ref('');
+const pickerResults = ref([]);
+let pickerTimer = null;
+
+watch(pickerQuery, (val) => {
+  clearTimeout(pickerTimer);
+  const trimmed = val.trim();
+  if (trimmed.length < 2) {
+    pickerResults.value = [];
+    return;
+  }
+  pickerTimer = setTimeout(async () => {
+    try {
+      const rows = await api.searchAreas(trimmed);
+      pickerResults.value = rows.slice(0, 5);
+    } catch {
+      pickerResults.value = [];
+    }
+  }, 300);
+});
+
+function selectArea(code) {
+  pickerQuery.value = '';
+  pickerResults.value = [];
+  router.replace({ name: 'health-gap', params: { sa2_code: code } });
+}
+
+function postcodeChip(r) {
+  const list = Array.isArray(r.postcodes) ? r.postcodes : [];
+  if (list.length === 0) return r.postcode || '';
+  if (list.length <= 3) return list.join(', ');
+  return `${list.slice(0, 3).join(', ')} +${list.length - 3}`;
+}
+
+// Filter
+const filters = ref({ gp: null, pharmacy: null, hospital: null, aged_care: null });
+const filterResult  = ref(null);
+const filterLoading = ref(false);
+const filterError   = ref(null);
+
+async function runFilter() {
+  filterError.value = null;
+  const params = {};
+  if (filters.value.gp        > 0) params.min_gp_per_1000        = filters.value.gp;
+  if (filters.value.pharmacy  > 0) params.min_pharmacy_per_1000  = filters.value.pharmacy;
+  if (filters.value.hospital  > 0) params.min_hospital_per_1000  = filters.value.hospital;
+  if (filters.value.aged_care > 0) params.min_aged_care_per_1000 = filters.value.aged_care;
+
+  if (Object.keys(params).length === 0) {
+    filterError.value = 'Set at least one threshold above zero.';
+    filterResult.value = null;
+    return;
+  }
+  filterLoading.value = true;
+  try {
+    filterResult.value = await api.filterHealthGap(params);
+  } catch (err) {
+    filterError.value = err.message;
+    filterResult.value = null;
+  } finally {
+    filterLoading.value = false;
+  }
+}
 </script>
 
 <style scoped>
 .page {
   --bg: #FAFAF8; --black: #181410; --rust: #BE3B1C; --muted: #706B67;
+  --border: #E0DAD4; --surface: #F2EDE7;
   --font-display: 'Bitter', Georgia, serif;
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
 }
-.content { max-width: 960px; margin: 0 auto; padding: 64px 24px; }
-.eyebrow {
-  font-family: var(--font-display); font-size: 0.78rem; font-weight: 700;
-  color: var(--rust); text-transform: uppercase; letter-spacing: 0.15em;
-  margin: 0 0 16px;
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--black);
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  min-height: 36px;
+  background: var(--bg);
 }
+.back-btn:hover { border-color: var(--rust); color: var(--rust); }
+
+.content { max-width: 1080px; margin: 0 auto; padding: 56px 24px 80px; display: flex; flex-direction: column; gap: 28px; }
+
+.hero { margin-bottom: 4px; }
 h1 {
-  font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.8rem);
-  font-weight: 900; margin: 0 0 16px; letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-weight: 900; margin: 0 0 12px; letter-spacing: -0.02em;
 }
-.lede { font-size: 1.05rem; color: var(--muted); max-width: 56ch; line-height: 1.6; }
-.placeholder {
-  margin-top: 48px; padding: 32px; border: 2px dashed #D8D2CC;
-  border-radius: 6px; color: var(--muted);
+.lede {
+  font-size: 1.05rem; color: var(--muted);
+  max-width: 60ch; line-height: 1.6;
+  margin: 0;
+}
+
+.sec-h2 {
+  font-family: var(--font-display);
+  font-size: 1.2rem; font-weight: 700;
+  margin: 0 0 12px;
+  letter-spacing: -0.01em;
+}
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+
+.picker-wrap, .filter-wrap {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 24px 28px;
+}
+
+.picker { position: relative; }
+.picker-input {
+  width: 100%; padding: 12px 16px;
+  font-size: 1rem; font-family: var(--font-body);
+  border: 2px solid var(--border); border-radius: 6px;
+  background: #FFFFFF;
+  min-height: 46px;
+  outline: none;
+}
+.picker-input:focus { border-color: var(--rust); }
+
+.picker-results {
+  list-style: none; padding: 4px;
+  margin: 8px 0 0;
+  background: #FFFFFF;
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--black);
+  position: relative; z-index: 5;
+}
+.picker-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  min-height: 48px;
+}
+.picker-item:hover, .picker-item:focus { background: var(--surface); outline: none; }
+.pi-left { display: flex; flex-direction: column; min-width: 0; }
+.pi-name { font-weight: 600; }
+.pi-lga  { font-size: 0.82rem; color: var(--muted); }
+.pi-pc {
+  font-size: 0.78rem; font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 3px 8px; border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0; max-width: 180px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.state {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 28px; text-align: center;
+}
+.state.error { border-color: #E2A6A0; background: #FBEAEA; }
+.state-head {
+  font-family: var(--font-display);
+  font-size: 1.1rem; font-weight: 700;
+  margin: 0 0 6px;
+}
+.state-body { color: var(--muted); margin: 0; }
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 16px;
+}
+.filter-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.filter-row label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.filter-row input {
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  background: #FFFFFF;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.filter-row input:focus { border-color: var(--rust); }
+
+.primary {
+  background: var(--black);
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 4px;
+  padding: 12px 22px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 46px;
+  letter-spacing: 0.02em;
+  transition: background 0.16s;
+}
+.primary:hover:not(:disabled) { background: var(--rust); }
+.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.filter-result { margin-top: 18px; }
+.result-table {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 2fr repeat(4, 1fr);
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--surface);
+  text-decoration: none;
+  color: inherit;
+  align-items: center;
+}
+.row:last-child { border-bottom: none; }
+.row-head {
+  background: var(--surface);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.row-data:hover { background: #FAFAF8; }
+.cell-name { display: flex; flex-direction: column; min-width: 0; }
+.row-area  { font-weight: 600; }
+.row-pop {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cell-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); border: 0;
+}
+
+@media (max-width: 720px) {
+  .filter-grid { grid-template-columns: repeat(2, 1fr); }
+  .filter-grid .primary { grid-column: 1 / -1; }
+  .row { grid-template-columns: 1.5fr repeat(4, 1fr); font-size: 0.85rem; }
+}
+
+@media (max-width: 480px) {
+  .content { padding: 32px 16px 48px; }
+  .picker-wrap, .filter-wrap { padding: 18px 18px; }
+  .row { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .row > :nth-child(n+5) { display: none; }
 }
 </style>
