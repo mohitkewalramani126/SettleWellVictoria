@@ -34,6 +34,11 @@ const api = {
   getLgaBoundaries: () => client.get('/map/lga-boundaries'),
   getMapLayer: (layer) => client.get(`/map/layer/${layer}`),
   getMapFacilities: (params) => client.get('/map/facilities', { params }),
+
+  // Epic 2.5 - Care Navigator
+  getCareQuestions: () => client.get('/care-navigator/questions'),
+  matchCareServices: (payload) => client.post('/care-navigator/match', payload),
+  getCarerSupport: () => client.get('/care-navigator/carer-support'),
 };
 
 export default api;

@@ -1,0 +1,124 @@
+{
+  "version": "iter2-1",
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "Are you looking for help for yourself, or for someone you care for?",
+      "options": [
+        { "id": "self",  "label": "For me",           "next_question_id": "q2" },
+        { "id": "carer", "label": "For someone else", "next_question_id": "q3" }
+      ]
+    },
+    {
+      "id": "q2",
+      "prompt": "Which of these would help most right now?",
+      "options": [
+        { "id": "home",   "label": "Help with everyday tasks at home",          "outcome_tag": "in_home_support" },
+        { "id": "round",  "label": "A place that offers care around the clock", "outcome_tag": "residential" },
+        { "id": "social", "label": "Activities or company through the week",    "outcome_tag": "community_programs" },
+        { "id": "unsure", "label": "Not sure yet",                              "outcome_tag": "general_info" }
+      ]
+    },
+    {
+      "id": "q3",
+      "prompt": "What would help you in your caring role?",
+      "options": [
+        { "id": "respite",  "label": "A short break or respite",      "outcome_tag": "respite" },
+        { "id": "peers",    "label": "Connecting with other carers",  "outcome_tag": "peer_support" },
+        { "id": "navigate", "label": "Help understanding the system", "outcome_tag": "carer_navigation" }
+      ]
+    }
+  ],
+  "start_question_id": "q1",
+  "outcomes": {
+    "in_home_support": {
+      "headline": "In-home support",
+      "description": "Services that come to your home for help with daily tasks such as showering, meals, cleaning and shopping.",
+      "next_steps": [
+        "Call My Aged Care on 1800 200 422 to start an assessment.",
+        "Ask your GP what level of support you may be eligible for."
+      ],
+      "resource_links": [
+        { "label": "My Aged Care - Help at home", "url": "https://www.myagedcare.gov.au/help-at-home" }
+      ]
+    },
+    "residential": {
+      "headline": "Residential aged care",
+      "description": "A place where care and accommodation are provided together. Suitable when daily support needs are high or living independently is no longer safe.",
+      "next_steps": [
+        "Call My Aged Care on 1800 200 422 for an ACAT assessment.",
+        "Browse residential aged care homes in your preferred areas."
+      ],
+      "resource_links": [
+        { "label": "My Aged Care - Aged care homes", "url": "https://www.myagedcare.gov.au/aged-care-homes" }
+      ]
+    },
+    "community_programs": {
+      "headline": "Community programs",
+      "description": "Group activities, classes and social outings nearby. Often run by libraries, community centres and seniors groups.",
+      "next_steps": [
+        "Use the Map view to find community centres and libraries in your area.",
+        "Contact your local council's seniors services team."
+      ],
+      "resource_links": [
+        { "label": "Better Health - Activities for older Victorians", "url": "https://www.betterhealth.vic.gov.au" }
+      ]
+    },
+    "general_info": {
+      "headline": "Where to start with aged care",
+      "description": "A short guide to how aged care works in Victoria, who pays for what, and which services exist.",
+      "next_steps": [
+        "Read the My Aged Care getting-started guide.",
+        "Talk to your GP about what support might suit you."
+      ],
+      "resource_links": [
+        { "label": "My Aged Care - Getting started", "url": "https://www.myagedcare.gov.au/getting-started" }
+      ]
+    },
+    "respite": {
+      "headline": "Respite care",
+      "description": "Short-term care for the person you support so you can take a break - hours, a day, or a few weeks at a time.",
+      "next_steps": [
+        "Call Carer Gateway on 1800 422 737 to discuss options.",
+        "Ask about emergency respite if you need it urgently."
+      ],
+      "resource_links": [
+        { "label": "Carer Gateway - Respite care", "url": "https://www.carergateway.gov.au/respite-care" }
+      ],
+      "carer_pathway": true
+    },
+    "peer_support": {
+      "headline": "Carer peer support",
+      "description": "Groups and helplines for people in caring roles. Connect with others who understand what you are going through.",
+      "next_steps": [
+        "Call Carer Gateway counselling on 1800 422 737.",
+        "Join a local or online carer peer group."
+      ],
+      "resource_links": [
+        { "label": "Carer Gateway - Peer support", "url": "https://www.carergateway.gov.au/peer-support" }
+      ],
+      "carer_pathway": true
+    },
+    "carer_navigation": {
+      "headline": "Help navigating the system",
+      "description": "Free advisors who can guide you through next steps, paperwork and which services you might be eligible for.",
+      "next_steps": [
+        "Call Carer Gateway on 1800 422 737 to talk to an advisor.",
+        "Ask your GP for a referral to a care coordinator."
+      ],
+      "resource_links": [
+        { "label": "Carer Gateway", "url": "https://www.carergateway.gov.au" }
+      ],
+      "carer_pathway": true
+    }
+  },
+  "carer_support": {
+    "headline": "If you're caring for someone",
+    "description": "These services are available regardless of which path you take above.",
+    "links": [
+      { "label": "Carer Gateway - 1800 422 737", "url": "https://www.carergateway.gov.au" },
+      { "label": "Lifeline (24/7) - 13 11 14",   "url": "https://www.lifeline.org.au" },
+      { "label": "Beyond Blue - 1300 22 4636",   "url": "https://www.beyondblue.org.au" }
+    ]
+  }
+}

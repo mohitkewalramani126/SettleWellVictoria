@@ -64,6 +64,7 @@
             :to="{ name: 'health-gap', params: { sa2_code: area.sa2_code } }"
             class="ghost-btn"
           >Health gap</RouterLink>
+          <RouterLink :to="{ name: 'care-navigator' }" class="ghost-btn">Care</RouterLink>
           <RouterLink
             :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
             class="compare-btn"
@@ -389,8 +390,9 @@ function pharmacyStatusLabel(count) {
 
 .nav-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
+  flex-wrap: nowrap;
 }
 
 .compare-btn {
@@ -398,9 +400,9 @@ function pharmacyStatusLabel(count) {
   color: #fff;
   border: none;
   border-radius: 4px;
-  padding: 10px 20px;
+  padding: 9px 16px;
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -422,9 +424,9 @@ function pharmacyStatusLabel(count) {
   color: var(--black);
   border: 1px solid var(--black);
   border-radius: 4px;
-  padding: 10px 18px;
+  padding: 9px 14px;
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -790,10 +792,14 @@ function pharmacyStatusLabel(count) {
 }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
-@media (max-width: 720px) {
-  /* Navbar: hide area title and action buttons on mobile - back link only */
+@media (max-width: 960px) {
+  /* Five action buttons get crowded under ~960px - hide nav title */
   .nav-title         { display: none; }
   .nav-divider-title { display: none; }
+}
+
+@media (max-width: 720px) {
+  /* On mobile-ish widths, drop the action row entirely - back link only */
   .nav-actions       { display: none; }
 
   .area-hero-inner  { padding: 28px 16px 24px; }
