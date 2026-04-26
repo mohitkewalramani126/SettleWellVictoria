@@ -11,7 +11,6 @@
 
     <main id="main-content" class="content" role="main">
       <header class="hero">
-        <p class="eyebrow">Iteration 2 - Epic 2.2</p>
         <h1>Rental Affordability Calculator</h1>
         <p class="lede">
           Enter a weekly income or accept the Age Pension default to see

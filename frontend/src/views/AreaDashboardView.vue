@@ -57,14 +57,12 @@
         </div>
       </template>
       <template #right>
-        <button
+        <RouterLink
+          :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
           class="compare-btn"
-          disabled
-          aria-disabled="true"
-          title="Comparing areas is coming in the next update"
         >
           Compare areas
-        </button>
+        </RouterLink>
       </template>
     </AppNavbar>
 
@@ -392,11 +390,19 @@ function pharmacyStatusLabel(count) {
   font-family: var(--font-body);
   font-size: 0.95rem;
   font-weight: 600;
-  cursor: not-allowed;
-  opacity: 0.35;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   white-space: nowrap;
   letter-spacing: 0.02em;
+  transition: background 0.16s;
+}
+.compare-btn:hover { background: var(--rust); }
+.compare-btn:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 3px;
 }
 
 /* ── Area hero header ─────────────────────────────────────────────────────── */
