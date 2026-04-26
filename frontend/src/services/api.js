@@ -29,6 +29,11 @@ const api = {
   // Epic 2.3 - Health Service Gap Finder
   getHealthGap: (sa2Code) => client.get(`/health-gap/${sa2Code}`),
   filterHealthGap: (params) => client.get('/health-gap/filter', { params }),
+
+  // Epic 2.4 - Interactive Map
+  getLgaBoundaries: () => client.get('/map/lga-boundaries'),
+  getMapLayer: (layer) => client.get(`/map/layer/${layer}`),
+  getMapFacilities: (params) => client.get('/map/facilities', { params }),
 };
 
 export default api;
