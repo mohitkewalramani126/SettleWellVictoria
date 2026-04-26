@@ -1,57 +1,386 @@
 <!--
-  Epic 2.1 - Isolation Risk Dashboard
-  Owner: Leticia (UI), Mohit (CCS formula), Anmol (API).
-  Acceptance: CCS for one SA2, all subscores visible, comparison across
-  2-3 SA2s, methodology link.
-  This file is a scaffold. Replace with the real dashboard layout.
+  Epic 2.1 - Isolation Dashboard
+  /isolation/:sa2_code  shows the score panel for that SA2.
+  ?compare=A,B          adds 1-2 more SA2s for side-by-side comparison.
+
+  An inline picker lets users add areas to the comparison without typing
+  9-digit SA2 codes. Picker hits the existing /api/search endpoint.
 -->
 <template>
   <div class="page">
-    <AppNavbar aria-label="Site navigation" />
+    <AppNavbar aria-label="Page navigation">
+      <template #left>
+        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+      </template>
+    </AppNavbar>
 
     <main id="main-content" class="content" role="main">
+
       <header class="hero">
-        <p class="eyebrow">Iteration 2 - Epic 2.1</p>
         <h1>Isolation Risk Dashboard</h1>
         <p class="lede">
-          Headline Community Connectedness Score plus the subcomponents
-          that drive it. Compare up to three SA2s side by side.
+          The Community Connectedness Score reflects how supported people
+          are in a Victorian SA2: volunteering, household composition,
+          places to gather and access to public transport.
         </p>
       </header>
 
-      <section class="placeholder" aria-label="Coming soon">
-        <p>Dashboard content will be wired up here once the API and
-          frontend components land.</p>
+      <!-- No primary area chosen yet -->
+      <section v-if="!sa2Code" class="empty" aria-label="Pick an area to start">
+        <p class="empty-head">Choose an area to begin</p>
+        <p class="empty-body">
+          Search by suburb name or postcode, then come back here from the
+          area dashboard.
+        </p>
+        <RouterLink to="/" class="primary-link">Open search</RouterLink>
       </section>
+
+      <!-- Loading -->
+      <section v-else-if="loading" class="loading" aria-live="polite">
+        <p>Loading scores</p>
+      </section>
+
+      <!-- Error -->
+      <section v-else-if="error" class="error" role="alert">
+        <p class="empty-head">Could not load scores</p>
+        <p class="empty-body">{{ error }}</p>
+        <button class="primary-link" type="button" @click="loadAll">Try again</button>
+      </section>
+
+      <!-- Main content -->
+      <template v-else-if="primary">
+        <IsolationScorePanel :data="primary" />
+
+        <section class="picker-wrap" aria-label="Add an area to compare">
+          <h2 class="picker-h2">Compare with another area</h2>
+          <p class="picker-help" v-if="compareAreas.length === 0">
+            Add up to two more areas to see them side by side.
+          </p>
+          <p class="picker-help" v-else-if="compareAreas.length === 1">
+            Add one more area or run with two.
+          </p>
+          <p class="picker-help" v-else>
+            Comparison panel uses the maximum of two extra areas.
+          </p>
+
+          <div class="picker" v-if="compareAreas.length < 2">
+            <label for="compare-input" class="sr-only">Add area to comparison</label>
+            <input
+              id="compare-input"
+              v-model="pickerQuery"
+              type="search"
+              class="picker-input"
+              placeholder="Search by suburb or postcode"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <ul
+              v-if="pickerResults.length > 0"
+              class="picker-results"
+              role="listbox"
+              aria-label="Matching areas"
+            >
+              <li
+                v-for="r in pickerResults"
+                :key="r.sa2_code"
+                class="picker-item"
+                role="option"
+                tabindex="0"
+                @click="addCompare(r.sa2_code)"
+                @keyup.enter="addCompare(r.sa2_code)"
+              >
+                <div class="pi-left">
+                  <span class="pi-name">{{ r.sa2_name }}</span>
+                  <span class="pi-lga" v-if="r.lga_name">{{ r.lga_name }}</span>
+                </div>
+                <span class="pi-pc" v-if="postcodeChip(r)">{{ postcodeChip(r) }}</span>
+              </li>
+            </ul>
+            <p
+              v-if="pickerSearched && !pickerLoading && pickerResults.length === 0"
+              class="picker-empty"
+            >
+              No areas matched. Try a different suburb or postcode.
+            </p>
+          </div>
+        </section>
+
+        <ComparePanel
+          v-if="compareAreas.length > 0"
+          :areas="allAreas"
+          @remove="removeCompare"
+          @remove-all="clearCompare"
+        />
+      </template>
     </main>
   </div>
 </template>
 
 <script setup>
+import { computed, ref, watch, onMounted } from 'vue';
+import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import IsolationScorePanel from '../components/IsolationScorePanel.vue';
+import ComparePanel from '../components/ComparePanel.vue';
+import api from '../services/api';
+
+const route   = useRoute();
+const router  = useRouter();
+
+const sa2Code = computed(() => route.params.sa2_code || '');
+const compareCodes = computed(() => {
+  const raw = route.query.compare;
+  if (!raw) return [];
+  return String(raw).split(',').map(s => s.trim()).filter(Boolean).slice(0, 2);
+});
+
+const primary      = ref(null);
+const compareAreas = ref([]);
+const loading      = ref(false);
+const error        = ref(null);
+
+const allAreas = computed(() => {
+  if (!primary.value) return [];
+  return [primary.value, ...compareAreas.value];
+});
+
+async function loadAll() {
+  if (!sa2Code.value) {
+    primary.value = null;
+    compareAreas.value = [];
+    return;
+  }
+  loading.value = true;
+  error.value = null;
+  try {
+    primary.value = await api.getIsolation(sa2Code.value);
+    if (compareCodes.value.length > 0) {
+      const res = await api.compareIsolation(compareCodes.value);
+      compareAreas.value = res.areas || [];
+    } else {
+      compareAreas.value = [];
+    }
+  } catch (err) {
+    error.value = err.message;
+    primary.value = null;
+    compareAreas.value = [];
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(loadAll);
+watch([sa2Code, compareCodes], loadAll);
+
+// Inline picker hits the existing /api/search endpoint with debounce.
+const pickerQuery    = ref('');
+const pickerResults  = ref([]);
+const pickerLoading  = ref(false);
+const pickerSearched = ref(false);
+let pickerTimer = null;
+
+watch(pickerQuery, (val) => {
+  clearTimeout(pickerTimer);
+  const trimmed = val.trim();
+  if (trimmed.length < 2) {
+    pickerResults.value = [];
+    pickerSearched.value = false;
+    return;
+  }
+  pickerTimer = setTimeout(async () => {
+    pickerLoading.value = true;
+    try {
+      const rows = await api.searchAreas(trimmed);
+      // Don't offer the primary or already-compared codes.
+      const exclude = new Set([sa2Code.value, ...compareCodes.value]);
+      pickerResults.value = rows.filter(r => !exclude.has(r.sa2_code)).slice(0, 5);
+      pickerSearched.value = true;
+    } catch {
+      pickerResults.value = [];
+    } finally {
+      pickerLoading.value = false;
+    }
+  }, 300);
+});
+
+function postcodeChip(r) {
+  const list = Array.isArray(r.postcodes) ? r.postcodes : [];
+  if (list.length === 0) return r.postcode || '';
+  if (list.length <= 3) return list.join(', ');
+  return `${list.slice(0, 3).join(', ')} +${list.length - 3}`;
+}
+
+function addCompare(code) {
+  const next = [...compareCodes.value, code].slice(0, 2);
+  router.replace({
+    name: 'isolation',
+    params: { sa2_code: sa2Code.value },
+    query: next.length ? { compare: next.join(',') } : {},
+  });
+  pickerQuery.value = '';
+  pickerResults.value = [];
+  pickerSearched.value = false;
+}
+
+function removeCompare(code) {
+  const next = compareCodes.value.filter(c => c !== code);
+  router.replace({
+    name: 'isolation',
+    params: { sa2_code: sa2Code.value },
+    query: next.length ? { compare: next.join(',') } : {},
+  });
+}
+
+function clearCompare() {
+  router.replace({
+    name: 'isolation',
+    params: { sa2_code: sa2Code.value },
+    query: {},
+  });
+}
 </script>
 
 <style scoped>
 .page {
   --bg: #FAFAF8; --black: #181410; --rust: #BE3B1C; --muted: #706B67;
+  --border: #E0DAD4; --surface: #F2EDE7;
   --font-display: 'Bitter', Georgia, serif;
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
 }
-.content { max-width: 960px; margin: 0 auto; padding: 64px 24px; }
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--black);
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  min-height: 36px;
+  background: var(--bg);
+}
+.back-btn:hover { border-color: var(--rust); color: var(--rust); }
+
+.content { max-width: 1080px; margin: 0 auto; padding: 56px 24px 80px; }
+
+.hero { margin-bottom: 32px; }
 .eyebrow {
-  font-family: var(--font-display); font-size: 0.78rem; font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 0.78rem; font-weight: 700;
   color: var(--rust); text-transform: uppercase; letter-spacing: 0.15em;
   margin: 0 0 16px;
 }
 h1 {
-  font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.8rem);
-  font-weight: 900; margin: 0 0 16px; letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-weight: 900; margin: 0 0 12px; letter-spacing: -0.02em;
 }
-.lede { font-size: 1.05rem; color: var(--muted); max-width: 56ch; line-height: 1.6; }
-.placeholder {
-  margin-top: 48px; padding: 32px; border: 2px dashed #D8D2CC;
-  border-radius: 6px; color: var(--muted);
+.lede {
+  font-size: 1.05rem; color: var(--muted);
+  max-width: 60ch; line-height: 1.6;
+}
+
+.empty, .loading, .error {
+  background: #FFFFFF; border: 1px solid var(--border);
+  border-radius: 6px; padding: 40px 28px;
+  text-align: center;
+}
+.empty-head {
+  font-family: var(--font-display);
+  font-size: 1.2rem; font-weight: 700;
+  margin: 0 0 8px;
+}
+.empty-body { color: var(--muted); margin: 0 0 16px; }
+.primary-link {
+  display: inline-block;
+  background: var(--black); color: #FFF;
+  border: none; border-radius: 4px;
+  padding: 12px 20px;
+  font-size: 0.95rem; font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  min-height: 44px;
+}
+.primary-link:hover { background: var(--rust); }
+
+.picker-wrap {
+  margin: 24px 0;
+  padding: 24px 28px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.picker-h2 {
+  font-family: var(--font-display);
+  font-size: 1.1rem; font-weight: 700;
+  margin: 0 0 6px;
+}
+.picker-help { color: var(--muted); margin: 0 0 16px; font-size: 0.92rem; }
+.picker { position: relative; }
+.picker-input {
+  width: 100%; padding: 12px 16px;
+  font-size: 1rem; font-family: var(--font-body);
+  border: 2px solid var(--border); border-radius: 6px;
+  background: #FFFFFF;
+  min-height: 46px;
+  outline: none;
+}
+.picker-input:focus { border-color: var(--rust); }
+
+.picker-results {
+  list-style: none; padding: 4px;
+  margin: 8px 0 0;
+  background: #FFFFFF;
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--black);
+  position: relative;
+  z-index: 5;
+}
+.picker-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  min-height: 48px;
+}
+.picker-item:hover, .picker-item:focus { background: var(--surface); outline: none; }
+.pi-left { display: flex; flex-direction: column; min-width: 0; }
+.pi-name { font-weight: 600; }
+.pi-lga { font-size: 0.82rem; color: var(--muted); }
+.pi-pc {
+  font-size: 0.78rem; font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 3px 8px; border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker-empty {
+  margin: 12px 4px 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); border: 0;
+}
+
+@media (max-width: 640px) {
+  .content { padding: 32px 16px 48px; }
+  .picker-wrap { padding: 18px 18px; }
 }
 </style>

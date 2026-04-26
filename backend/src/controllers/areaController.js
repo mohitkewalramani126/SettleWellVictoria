@@ -160,6 +160,7 @@ async function getAreaProfile(req, res, next) {
       affordabilityResult,
       safetyResult,
       facilitiesResult,
+      postcodesResult,
     ] = await Promise.all([
 
       // Core profile - required. 404 if missing.
@@ -247,6 +248,17 @@ async function getAreaProfile(req, res, next) {
          GROUP BY facility_type`,
         [sa2_code]
       ),
+
+      // All postcodes mapped to this SA2 from sa2_postcode_map.
+      // Iter 2 carry-over fix: the single sa2_profile.postcode column
+      // is unreliable (Carlton was stored as 3000), so the API now
+      // returns the full sorted array as the source of truth.
+      safeQuery('sa2_postcode_map',
+        `SELECT array_agg(postcode ORDER BY postcode) AS postcodes
+         FROM sa2_postcode_map
+         WHERE sa2_code = $1`,
+        [sa2_code]
+      ),
     ]);
 
     if (profileResult.rows.length === 0) {
@@ -259,6 +271,7 @@ async function getAreaProfile(req, res, next) {
     const c  = communityResult.rows[0]     || {};
     const a  = affordabilityResult.rows[0] || {};
     const s  = safetyResult.rows[0]        || {};
+    const postcodes = postcodesResult.rows[0]?.postcodes || [];
 
     // Build facility map. Defaults to 0 - Yash's pipeline is complete so
     // null and zero mean the same thing now (no facilities of that type nearby).
@@ -290,6 +303,7 @@ async function getAreaProfile(req, res, next) {
       lga_code:     p.lga_code  || '',
       lga_name:     p.lga_name  || '',
       postcode:     p.postcode,
+      postcodes,
       sa3_code:     p.sa3_code,
       centroid_lat: p.centroid_lat,
       centroid_lng: p.centroid_lng,
