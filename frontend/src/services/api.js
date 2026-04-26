@@ -25,6 +25,10 @@ const api = {
   // Epic 2.2 - Affordability Calculator
   calculateAffordability: (payload) => client.post('/affordability/calculate', payload),
   listAffordableAreas: (params) => client.get('/affordability/areas', { params }),
+
+  // Epic 2.3 - Health Service Gap Finder
+  getHealthGap: (sa2Code) => client.get(`/health-gap/${sa2Code}`),
+  filterHealthGap: (params) => client.get('/health-gap/filter', { params }),
 };
 
 export default api;

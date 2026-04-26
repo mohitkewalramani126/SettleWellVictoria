@@ -65,6 +65,12 @@
             Calculator
           </RouterLink>
           <RouterLink
+            :to="{ name: 'health-gap', params: { sa2_code: area.sa2_code } }"
+            class="ghost-btn"
+          >
+            Health gap
+          </RouterLink>
+          <RouterLink
             :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
             class="compare-btn"
           >
