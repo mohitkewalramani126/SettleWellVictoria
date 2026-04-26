@@ -14,7 +14,6 @@
 
     <main id="main-content" class="content" role="main">
       <header class="hero">
-        <p class="eyebrow">Iteration 2 - Epic 2.4</p>
         <h1>Interactive Victoria Map</h1>
         <p class="lede">
           SA2 choropleth with isolation, affordability and health-gap

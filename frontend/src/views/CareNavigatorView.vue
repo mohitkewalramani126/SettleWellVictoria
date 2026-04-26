@@ -12,7 +12,6 @@
 
     <main id="main-content" class="content" role="main">
       <header class="hero">
-        <p class="eyebrow">Iteration 2 - Epic 2.5</p>
         <h1>Care Navigator</h1>
         <p class="lede">
           A short questionnaire that points users to the care services

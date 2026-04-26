@@ -1,32 +1,153 @@
 <!--
   Epic 2.1 / 2.3 - Compare Panel
-  Shared side-by-side comparison block for up to 3 SA2s. Used by the
-  isolation dashboard and (later) the health gap finder.
-  Owner: Leticia.
-  Scaffold only - replace with the real grid + metric rows.
+  Side-by-side comparison of 2-3 SA2s. Highlights the best value in each
+  metric row. Used by the isolation dashboard; the health gap finder will
+  use it later.
 -->
 <template>
-  <section class="compare" aria-label="Compare areas">
+  <section class="compare" v-if="areas?.length" aria-label="Compare areas">
     <header class="compare-head">
-      <h2>Compare areas</h2>
-      <p class="muted">Up to three SA2s side by side.</p>
+      <div>
+        <h2>Compare areas</h2>
+        <p class="muted">Best value in each row is highlighted.</p>
+      </div>
+      <button
+        v-if="$attrs.onRemoveAll"
+        class="text-btn"
+        type="button"
+        @click="$emit('remove-all')"
+      >Clear comparison</button>
     </header>
 
-    <div class="placeholder">
-      <p>Comparison grid will render here, one column per SA2 supplied
-        in <code>codes</code>.</p>
-      <p class="hint">codes received: {{ (codes || []).join(', ') || '-' }}</p>
+    <div class="grid" :style="{ '--col-count': areas.length }">
+      <!-- Header row with SA2 names + remove buttons -->
+      <div class="row row-head">
+        <div class="cell cell-key">Metric</div>
+        <div
+          v-for="area in areas"
+          :key="area.sa2_code"
+          class="cell cell-area-head"
+        >
+          <span class="area-name">{{ area.sa2_name || 'Unknown area' }}</span>
+          <span class="area-code">SA2 {{ area.sa2_code }}</span>
+          <button
+            v-if="$attrs.onRemove"
+            class="remove-btn"
+            type="button"
+            :aria-label="`Remove ${area.sa2_name || area.sa2_code} from comparison`"
+            @click="$emit('remove', area.sa2_code)"
+          >×</button>
+        </div>
+      </div>
+
+      <!-- Headline score row -->
+      <div class="row">
+        <div class="cell cell-key">Connectedness Score</div>
+        <div
+          v-for="area in areas"
+          :key="area.sa2_code"
+          class="cell"
+          :class="{ best: isBest(area.score, scoreValues, 'high') }"
+        >
+          <span class="score-num" :class="bandClass(area.score)">
+            {{ area.score ?? '--' }}<span class="denom" v-if="area.score != null">/100</span>
+          </span>
+          <span class="score-label" v-if="area.label">{{ area.label }}</span>
+        </div>
+      </div>
+
+      <!-- Subscore rows -->
+      <div class="row" v-for="row in metricRows" :key="row.key">
+        <div class="cell cell-key">
+          {{ row.label }}
+          <span class="key-note" v-if="row.note">{{ row.note }}</span>
+        </div>
+        <div
+          v-for="area in areas"
+          :key="area.sa2_code"
+          class="cell"
+          :class="{ best: isBest(row.read(area), valuesFor(row.key), row.direction) }"
+        >
+          <span class="metric-value">{{ row.format(row.read(area)) }}</span>
+        </div>
+      </div>
     </div>
   </section>
 </template>
 
 <script setup>
-defineProps({
-  // Array of SA2 codes (max 3). Sent to /api/isolation/compare or the
-  // equivalent compare endpoint depending on the parent view.
-  codes:  { type: Array, default: () => [] },
-  metric: { type: String, default: 'isolation' },  // isolation | health-gap
+import { computed } from 'vue';
+
+const props = defineProps({
+  areas: { type: Array, default: () => [] },
 });
+
+defineEmits(['remove', 'remove-all']);
+
+// Each row pulls a value from the area, formats it, and tells us
+// whether higher or lower is "better" for highlighting.
+const metricRows = [
+  {
+    key: 'volunteering',
+    label: 'Volunteering rate',
+    note: 'state percentile',
+    direction: 'high',
+    read: (a) => a.subscores?.volunteering_rate_percentile,
+    format: (v) => v == null ? '--' : `${Math.round(v)}`,
+  },
+  {
+    key: 'lone',
+    label: 'Lone-person households',
+    note: 'state percentile (lower = less isolated)',
+    direction: 'low',
+    read: (a) => a.subscores?.lone_household_percentile,
+    format: (v) => v == null ? '--' : `${Math.round(v)}`,
+  },
+  {
+    key: 'transport',
+    label: 'Public transport',
+    note: 'frequency score',
+    direction: 'high',
+    read: (a) => a.subscores?.transport_frequency_score,
+    format: (v) => v == null ? '--' : `${Math.round(v)}`,
+  },
+  {
+    key: 'libraries',
+    label: 'Libraries',
+    direction: 'high',
+    read: (a) => a.counts?.libraries,
+    format: (v) => v == null ? '--' : `${v}`,
+  },
+  {
+    key: 'community_centres',
+    label: 'Community centres',
+    direction: 'high',
+    read: (a) => a.counts?.community_centres,
+    format: (v) => v == null ? '--' : `${v}`,
+  },
+];
+
+const scoreValues = computed(() => props.areas.map(a => a.score));
+
+function valuesFor(key) {
+  const row = metricRows.find(r => r.key === key);
+  return props.areas.map(row.read);
+}
+
+function isBest(value, values, direction) {
+  if (value == null) return false;
+  const valid = values.filter(v => v != null);
+  if (valid.length < 2) return false;
+  const target = direction === 'low' ? Math.min(...valid) : Math.max(...valid);
+  return value === target;
+}
+
+function bandClass(score) {
+  if (score == null) return '';
+  if (score >= 65) return 'good';
+  if (score >= 40) return 'mid';
+  return 'low';
+}
 </script>
 
 <style scoped>
@@ -34,23 +155,150 @@ defineProps({
   background: #FFFFFF;
   border: 1px solid #E0DAD4;
   border-radius: 6px;
-  padding: 24px;
+  padding: 28px;
   font-family: 'Source Sans 3', system-ui, sans-serif;
+  color: #181410;
+}
+.compare-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
 }
 .compare-head h2 {
   font-family: 'Bitter', Georgia, serif;
-  font-size: 1.4rem; font-weight: 800; margin: 0 0 4px;
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+}
+.muted { color: #706B67; font-size: 0.92rem; margin: 0; }
+
+.text-btn {
+  background: none;
+  border: 1px solid #E0DAD4;
+  border-radius: 4px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #181410;
+  cursor: pointer;
+  min-height: 36px;
+}
+.text-btn:hover { border-color: #BE3B1C; color: #BE3B1C; }
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) repeat(var(--col-count), minmax(140px, 1fr));
+  gap: 0;
+  border: 1px solid #E0DAD4;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.row {
+  display: contents;
+}
+.cell {
+  padding: 14px 16px;
+  border-bottom: 1px solid #F2EDE7;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.row-head .cell { border-bottom: 2px solid #181410; background: #FAFAF8; }
+.row:last-of-type .cell { border-bottom: none; }
+
+.cell-key {
+  background: #F2EDE7;
+  font-weight: 600;
+  color: #181410;
+  font-size: 0.92rem;
+}
+.key-note {
+  font-size: 0.78rem;
+  color: #706B67;
+  font-weight: 400;
+  font-style: italic;
+}
+
+.cell-area-head { position: relative; }
+.area-name {
+  font-family: 'Bitter', Georgia, serif;
+  font-weight: 700;
+  font-size: 1rem;
   color: #181410;
 }
-.muted { color: #706B67; font-size: 0.95rem; margin: 0; }
-.placeholder {
-  margin-top: 20px; padding: 20px;
-  border: 2px dashed #D8D2CC; border-radius: 4px;
+.area-code {
+  font-size: 0.75rem;
   color: #706B67;
+  font-variant-numeric: tabular-nums;
 }
-.hint { font-size: 0.85rem; margin-top: 8px; }
-code {
-  font-family: ui-monospace, monospace;
-  background: #F2EDE7; padding: 1px 6px; border-radius: 3px;
+.remove-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  background: none;
+  border: 1px solid #E0DAD4;
+  border-radius: 4px;
+  font-size: 1rem;
+  line-height: 1;
+  color: #706B67;
+  cursor: pointer;
+}
+.remove-btn:hover { color: #BE3B1C; border-color: #BE3B1C; }
+
+.score-num {
+  font-family: 'Bitter', Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.denom {
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: #706B67;
+  margin-left: 2px;
+}
+.score-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.metric-value {
+  font-family: 'Bitter', Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.good { color: #256840; }
+.mid  { color: #A05010; }
+.low  { color: #BE3B1C; }
+
+.cell.best {
+  background: #EEF5EA;
+  position: relative;
+}
+.cell.best::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 3px;
+  background: #256840;
+}
+
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: minmax(140px, 1fr) repeat(var(--col-count), minmax(110px, 1fr));
+  }
+  .cell { padding: 10px 12px; }
 }
 </style>

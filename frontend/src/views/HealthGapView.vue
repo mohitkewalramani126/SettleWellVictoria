@@ -11,7 +11,6 @@
 
     <main id="main-content" class="content" role="main">
       <header class="hero">
-        <p class="eyebrow">Iteration 2 - Epic 2.3</p>
         <h1>Health Service Gap Finder</h1>
         <p class="lede">
           Compare an SA2's GP, hospital, pharmacy and aged-care

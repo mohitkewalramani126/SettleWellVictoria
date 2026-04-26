@@ -16,6 +16,11 @@ client.interceptors.response.use(
 const api = {
   getArea: (sa2Code) => client.get(`/area/${sa2Code}`),
   searchAreas: (query) => client.get('/search', { params: { q: query } }),
+
+  // Epic 2.1 - Isolation Risk Dashboard
+  getIsolation: (sa2Code) => client.get(`/isolation/${sa2Code}`),
+  compareIsolation: (codes) =>
+    client.get('/isolation/compare', { params: { codes: codes.join(',') } }),
 };
 
 export default api;
