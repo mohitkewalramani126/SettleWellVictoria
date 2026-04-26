@@ -115,7 +115,7 @@
                   <span class="result-name">{{ area.sa2_name }}</span>
                   <span class="result-lga" v-if="area.lga_name">{{ area.lga_name }}</span>
                 </div>
-                <span class="result-postcode" v-if="area.postcode">{{ area.postcode }}</span>
+                <span class="result-postcode" v-if="postcodeLabel(area)">{{ postcodeLabel(area) }}</span>
               </li>
             </ul>
 
@@ -545,6 +545,18 @@ function focusResult(index) {
   const items = document.querySelectorAll('#search-results .result-item');
   if (items[index]) items[index].focus();
 }
+
+// Carry-over fix from Iter 1: SA2s often span multiple postcodes
+// (Carlton covers 3053 plus 3000, 3054, 3065). Show up to three so
+// users see the right one for their suburb instead of just whichever
+// row got loaded into sa2_profile.postcode. Falls back to the legacy
+// single value if the API hasn't been updated yet.
+function postcodeLabel(area) {
+  const list = Array.isArray(area.postcodes) ? area.postcodes : [];
+  if (list.length === 0) return area.postcode || '';
+  if (list.length <= 3) return list.join(', ');
+  return `${list.slice(0, 3).join(', ')} +${list.length - 3}`;
+}
 </script>
 
 <style scoped>
@@ -878,6 +890,10 @@ function focusResult(index) {
   border-radius: 3px;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .search-msg {
