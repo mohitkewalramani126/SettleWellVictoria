@@ -1,56 +1,374 @@
 <!--
   Epic 2.2 - Rental Affordability Calculator
-  Owner: Leticia (UI), Sheng (data), Anmol (API).
-  Acceptance: income input (Age Pension default), list of affordable
-  SA2s, map overlay, 30% rental-stress threshold flag.
-  This file is a scaffold. Replace with the real calculator layout.
+  Form on the left, results on the right (stacks on mobile). Submits to
+  /api/affordability/calculate and lists SA2s within budget, sorted by
+  median weekly rent. Each result links to the area dashboard.
 -->
 <template>
   <div class="page">
-    <AppNavbar aria-label="Site navigation" />
+    <AppNavbar aria-label="Page navigation">
+      <template #left>
+        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+      </template>
+    </AppNavbar>
 
     <main id="main-content" class="content" role="main">
+
       <header class="hero">
-        <p class="eyebrow">Iteration 2 - Epic 2.2</p>
         <h1>Rental Affordability Calculator</h1>
         <p class="lede">
-          Enter a weekly income or accept the Age Pension default to see
-          which SA2s have a median rent that fits the budget.
+          Enter a weekly income or use the Age Pension default. The
+          calculator returns Victorian SA2s where the median rent fits
+          within your chosen share of income.
         </p>
       </header>
 
-      <section class="placeholder" aria-label="Coming soon">
-        <p>Calculator form, results list and map overlay will sit here.</p>
-      </section>
+      <div class="layout">
+        <aside class="form-col">
+          <AffordabilityForm
+            :default-income="defaultIncome"
+            :loading="loading"
+            @submit="onSubmit"
+          />
+
+          <div class="meta-card" v-if="lastResult">
+            <p class="meta-row">
+              <span class="meta-key">Income used</span>
+              <span class="meta-val">{{ formatCurrency(lastResult.weekly_income) }} per week</span>
+            </p>
+            <p class="meta-row">
+              <span class="meta-key">Source</span>
+              <span class="meta-val">{{ formatSource(lastResult.income_source) }}</span>
+            </p>
+            <p class="meta-row">
+              <span class="meta-key">Max weekly rent</span>
+              <span class="meta-val">{{ formatCurrency(lastResult.max_weekly_rent) }}</span>
+            </p>
+            <p class="meta-row">
+              <span class="meta-key">Areas in budget</span>
+              <span class="meta-val">{{ lastResult.total_returned }}</span>
+            </p>
+          </div>
+        </aside>
+
+        <section class="results-col" aria-label="Affordable areas">
+          <div v-if="!lastResult && !loading" class="state">
+            <p class="state-head">Pick a budget to start</p>
+            <p class="state-body">
+              Defaults are loaded - hit "Find areas in budget" to see
+              which Victorian SA2s have a median rent inside your share
+              of the Age Pension.
+            </p>
+          </div>
+
+          <div v-else-if="loading" class="state" aria-live="polite">
+            <p class="state-head">Calculating</p>
+          </div>
+
+          <div v-else-if="error" class="state error" role="alert">
+            <p class="state-head">Could not calculate</p>
+            <p class="state-body">{{ error }}</p>
+          </div>
+
+          <div v-else-if="lastResult.results.length === 0" class="state">
+            <p class="state-head">No SA2s match</p>
+            <p class="state-body">
+              Nothing inside that budget. Try a higher rent share or
+              raise the income above the default.
+            </p>
+          </div>
+
+          <ol v-else class="results">
+            <li
+              v-for="(r, i) in lastResult.results"
+              :key="r.sa2_code"
+              class="result"
+              :class="bandClass(r.score)"
+            >
+              <div class="rank" aria-hidden="true">{{ i + 1 }}</div>
+              <div class="info">
+                <RouterLink
+                  :to="{ name: 'area', params: { sa2_code: r.sa2_code } }"
+                  class="result-name"
+                >{{ r.sa2_name }}</RouterLink>
+                <p class="result-meta">
+                  <span v-if="r.lga_name">{{ r.lga_name }}</span>
+                  <span v-if="r.postcode" class="dot" aria-hidden="true">•</span>
+                  <span v-if="r.postcode">{{ r.postcode }}</span>
+                </p>
+              </div>
+              <div class="rent">
+                <span class="rent-num">{{ formatCurrency(r.median_weekly_rent) }}</span>
+                <span class="rent-sub">{{ r.rent_to_income_pct }}% of income</span>
+              </div>
+              <div class="badge">
+                <span class="badge-label" :class="bandClass(r.score)">{{ r.label }}</span>
+                <span v-if="r.stress_flag" class="stress-flag">over 30% threshold</span>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </div>
     </main>
   </div>
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue';
+import { RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import AffordabilityForm from '../components/AffordabilityForm.vue';
+import api from '../services/api';
+
+const defaultIncome = ref(589.35);   // overwritten by the first call
+const lastResult    = ref(null);
+const loading       = ref(false);
+const error         = ref(null);
+
+onMounted(async () => {
+  // Run a default calculation so the page is useful on first load.
+  // The API echoes the resolved income from pension_rate_config (or
+  // the fallback constant), which we adopt as the form default too.
+  await onSubmit({});
+});
+
+async function onSubmit(payload) {
+  loading.value = true;
+  error.value = null;
+  try {
+    const res = await api.calculateAffordability(payload);
+    lastResult.value = res;
+    if (payload.weekly_income == null && res.weekly_income) {
+      defaultIncome.value = res.weekly_income;
+    }
+  } catch (err) {
+    error.value = err.message;
+  } finally {
+    loading.value = false;
+  }
+}
+
+function formatCurrency(v) {
+  if (v == null) return '--';
+  return `$${(Math.round(v * 100) / 100).toFixed(2)}`;
+}
+
+function formatSource(s) {
+  if (s === 'age_pension_single') return 'Single Age Pension rate';
+  if (s === 'user_provided')      return 'Your input';
+  if (s === 'fallback')           return 'Fallback rate (config not yet loaded)';
+  return s || '--';
+}
+
+function bandClass(score) {
+  if (score == null) return '';
+  if (score >= 70) return 'good';
+  if (score >= 45) return 'mid';
+  return 'low';
+}
 </script>
 
 <style scoped>
 .page {
   --bg: #FAFAF8; --black: #181410; --rust: #BE3B1C; --muted: #706B67;
+  --border: #E0DAD4; --surface: #F2EDE7;
+  --good: #256840; --mid: #A05010; --low: #BE3B1C;
   --font-display: 'Bitter', Georgia, serif;
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
 }
-.content { max-width: 960px; margin: 0 auto; padding: 64px 24px; }
-.eyebrow {
-  font-family: var(--font-display); font-size: 0.78rem; font-weight: 700;
-  color: var(--rust); text-transform: uppercase; letter-spacing: 0.15em;
-  margin: 0 0 16px;
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--black);
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  min-height: 36px;
+  background: var(--bg);
 }
+.back-btn:hover { border-color: var(--rust); color: var(--rust); }
+
+.content { max-width: 1180px; margin: 0 auto; padding: 56px 24px 80px; }
+
+.hero { margin-bottom: 32px; }
 h1 {
-  font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.8rem);
-  font-weight: 900; margin: 0 0 16px; letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-weight: 900; margin: 0 0 12px; letter-spacing: -0.02em;
 }
-.lede { font-size: 1.05rem; color: var(--muted); max-width: 56ch; line-height: 1.6; }
-.placeholder {
-  margin-top: 48px; padding: 32px; border: 2px dashed #D8D2CC;
-  border-radius: 6px; color: var(--muted);
+.lede {
+  font-size: 1.05rem; color: var(--muted);
+  max-width: 60ch; line-height: 1.6;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.form-col { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 16px; }
+
+.meta-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 18px 22px;
+}
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 0;
+  font-size: 0.92rem;
+  border-bottom: 1px solid var(--surface);
+}
+.meta-row:last-child { border-bottom: none; }
+.meta-key { color: var(--muted); }
+.meta-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.results-col { min-width: 0; }
+
+.state {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 32px 28px;
+  text-align: center;
+}
+.state.error { border-color: #E2A6A0; background: #FBEAEA; }
+.state-head {
+  font-family: var(--font-display);
+  font-size: 1.15rem; font-weight: 700;
+  margin: 0 0 8px;
+}
+.state-body { color: var(--muted); margin: 0; }
+
+.results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: 36px 1fr auto auto;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--surface);
+  position: relative;
+}
+.result:last-child { border-bottom: none; }
+.result::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--border);
+}
+.result.good::before { background: var(--good); }
+.result.mid::before  { background: var(--mid); }
+.result.low::before  { background: var(--low); }
+
+.rank {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.info { min-width: 0; }
+.result-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--black);
+  text-decoration: none;
+  display: inline-block;
+}
+.result-name:hover { color: var(--rust); }
+.result-meta {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.dot { color: var(--border); }
+
+.rent { text-align: right; }
+.rent-num {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--black);
+  font-variant-numeric: tabular-nums;
+}
+.rent-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.badge {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 110px;
+}
+.badge-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 3px;
+  background: var(--surface);
+}
+.badge-label.good { background: #E2EFDA; color: var(--good); }
+.badge-label.mid  { background: #F6E1CC; color: var(--mid); }
+.badge-label.low  { background: #F8DAD2; color: var(--low); }
+
+.stress-flag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--low);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .form-col { position: static; }
+}
+
+@media (max-width: 640px) {
+  .content { padding: 32px 16px 48px; }
+  .result {
+    grid-template-columns: 28px 1fr auto;
+    gap: 12px;
+  }
+  .badge {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+  }
 }
 </style>
