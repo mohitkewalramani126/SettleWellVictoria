@@ -21,6 +21,10 @@ const api = {
   getIsolation: (sa2Code) => client.get(`/isolation/${sa2Code}`),
   compareIsolation: (codes) =>
     client.get('/isolation/compare', { params: { codes: codes.join(',') } }),
+
+  // Epic 2.2 - Affordability Calculator
+  calculateAffordability: (payload) => client.post('/affordability/calculate', payload),
+  listAffordableAreas: (params) => client.get('/affordability/areas', { params }),
 };
 
 export default api;

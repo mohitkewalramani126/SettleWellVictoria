@@ -57,12 +57,20 @@
         </div>
       </template>
       <template #right>
-        <RouterLink
-          :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
-          class="compare-btn"
-        >
-          Compare areas
-        </RouterLink>
+        <div class="nav-actions">
+          <RouterLink
+            :to="{ name: 'affordability' }"
+            class="ghost-btn"
+          >
+            Calculator
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
+            class="compare-btn"
+          >
+            Compare areas
+          </RouterLink>
+        </div>
       </template>
     </AppNavbar>
 
@@ -381,6 +389,12 @@ function pharmacyStatusLabel(count) {
   white-space: nowrap;
 }
 
+.nav-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .compare-btn {
   background: var(--black);
   color: #fff;
@@ -401,6 +415,30 @@ function pharmacyStatusLabel(count) {
 }
 .compare-btn:hover { background: var(--rust); }
 .compare-btn:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 3px;
+}
+
+.ghost-btn {
+  background: transparent;
+  color: var(--black);
+  border: 1px solid var(--black);
+  border-radius: 4px;
+  padding: 10px 18px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  transition: background 0.16s, color 0.16s;
+}
+.ghost-btn:hover { background: var(--black); color: #fff; }
+.ghost-btn:focus-visible {
   outline: 2px solid var(--rust);
   outline-offset: 3px;
 }
@@ -755,10 +793,10 @@ function pharmacyStatusLabel(count) {
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 720px) {
-  /* Navbar: hide area title and compare button on mobile - back link only */
+  /* Navbar: hide area title and action buttons on mobile - back link only */
   .nav-title         { display: none; }
   .nav-divider-title { display: none; }
-  .compare-btn       { display: none; }
+  .nav-actions       { display: none; }
 
   .area-hero-inner  { padding: 28px 16px 24px; }
   .area-hero-right  { display: none; }
