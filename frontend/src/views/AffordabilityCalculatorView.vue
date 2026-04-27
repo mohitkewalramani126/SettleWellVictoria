@@ -119,6 +119,9 @@
                 <div class="rent">
                   <span class="rent-num">{{ formatCurrency(r.median_weekly_rent) }}</span>
                   <span class="rent-sub">{{ r.rent_to_income_pct }}% of income</span>
+                  <span class="rent-vac" v-if="r.vacancy_rate != null">
+                    {{ formatVacancy(r.vacancy_rate) }} vacancy
+                  </span>
                 </div>
                 <div class="badge">
                   <span class="badge-label" :class="bandClass(r.score)">{{ r.label }}</span>
@@ -218,6 +221,13 @@ function bandClass(score) {
   if (score >= 70) return 'good';
   if (score >= 45) return 'mid';
   return 'low';
+}
+
+function formatVacancy(v) {
+  if (v == null) return '--';
+  const n = parseFloat(v);
+  if (Number.isNaN(n)) return '--';
+  return `${n.toFixed(1)}%`;
 }
 
 // The stripe scale runs from 0 to 60% of income. Anything beyond that
@@ -529,6 +539,14 @@ h1 {
 .rent-sub {
   font-size: 0.78rem;
   color: var(--muted);
+}
+.rent-vac {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-top: 2px;
 }
 
 .badge {

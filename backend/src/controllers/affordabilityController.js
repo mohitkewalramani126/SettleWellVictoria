@@ -89,10 +89,14 @@ async function calculateAffordability(req, res, next) {
 
     const includeOver = body.include_over_budget === true;
 
-    // Pull SA2s with rent data.
+    // Pull SA2s with rent data. vacancy_rate is included so the
+    // frontend can show how tight or loose the rental market is in
+    // each area (AC2.2.3).
     const sql = `
       SELECT p.sa2_code, p.sa2_name, p.postcode,
              am.median_weekly_rent,
+             am.vacancy_rate,
+             am.rental_stress_pct,
              lga.lga_code, lga.lga_name
       FROM affordability_metrics am
       JOIN sa2_profile p ON p.sa2_code = am.sa2_code
@@ -118,6 +122,8 @@ async function calculateAffordability(req, res, next) {
       const rent = parseFloat(row.median_weekly_rent);
       const share = rent / weeklyIncome;
       const score = affordabilityScore(share);
+      const vacancy = row.vacancy_rate == null ? null : parseFloat(row.vacancy_rate);
+      const stress  = row.rental_stress_pct == null ? null : parseFloat(row.rental_stress_pct);
       return {
         sa2_code: row.sa2_code,
         sa2_name: row.sa2_name,
@@ -130,6 +136,8 @@ async function calculateAffordability(req, res, next) {
         label: affordabilityLabel(score),
         within_budget: rent <= maxRent,
         stress_flag: share > 0.30,
+        vacancy_rate: vacancy,
+        rental_stress_pct: stress,
       };
     });
 
