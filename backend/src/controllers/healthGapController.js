@@ -171,22 +171,33 @@ const FILTER_KEYS = {
 
 async function filterHealthGap(req, res, next) {
   try {
-    // Parse thresholds. Anything that isn't a positive number is dropped.
+    // Parse health thresholds. Anything that isn't a positive number is dropped.
     const thresholds = {};
     for (const [param, key] of Object.entries(FILTER_KEYS)) {
       const v = parseFloat(req.query[param]);
       if (Number.isFinite(v) && v > 0) thresholds[key] = v;
     }
-    if (Object.keys(thresholds).length === 0) {
+
+    // AC2.3.6 - combined filter: also accept Community Connectedness
+    // Score minimum and rent-to-pension ratio cap.
+    const minCcs = parseFloat(req.query.min_ccs);
+    const maxRentRatio = parseFloat(req.query.max_rent_ratio);
+    const wellbeingFilters = {};
+    if (Number.isFinite(minCcs)       && minCcs       > 0) wellbeingFilters.min_ccs = minCcs;
+    if (Number.isFinite(maxRentRatio) && maxRentRatio > 0) wellbeingFilters.max_rent_ratio = maxRentRatio;
+
+    if (Object.keys(thresholds).length === 0 && Object.keys(wellbeingFilters).length === 0) {
       return res.status(400).json({
-        error: 'Provide at least one min_*_per_1000 threshold',
+        error: 'Provide at least one threshold (health, CCS, or rent ratio).',
       });
     }
+
     let limit = parseInt(req.query.limit, 10);
     if (!Number.isFinite(limit) || limit <= 0) limit = 50;
     limit = Math.min(200, limit);
 
-    // Pre-aggregate facility counts and aged care places per SA2.
+    // Pre-aggregate facility counts, aged care places, CCS and rent
+    // ratio per SA2 so a single query can apply every threshold.
     const sql = `
       WITH facility_counts AS (
         SELECT sa2_code,
@@ -213,10 +224,15 @@ async function filterHealthGap(req, res, next) {
                     ELSE 0 END AS hospital_per_1000,
                CASE WHEN p.population_65_plus > 0
                     THEN COALESCE(ac.residential_places, 0)::numeric * 1000 / p.population_65_plus
-                    ELSE 0 END AS aged_care_per_1000
+                    ELSE 0 END AS aged_care_per_1000,
+               cs.community_connectedness_score AS ccs,
+               am.rent_to_pension_ratio         AS rent_to_pension_ratio,
+               am.median_weekly_rent            AS median_weekly_rent
         FROM sa2_profile p
         LEFT JOIN facility_counts fc ON fc.sa2_code = p.sa2_code
         LEFT JOIN aged_care_metrics ac ON ac.sa2_code = p.sa2_code
+        LEFT JOIN community_scores cs  ON cs.sa2_code = p.sa2_code
+        LEFT JOIN affordability_metrics am ON am.sa2_code = p.sa2_code
         WHERE p.population_65_plus > 0
       )
       SELECT * FROM base
@@ -224,8 +240,10 @@ async function filterHealthGap(req, res, next) {
         AND pharmacy_per_1000  >= $2
         AND hospital_per_1000  >= $3
         AND aged_care_per_1000 >= $4
+        AND ($5::numeric IS NULL OR ccs >= $5)
+        AND ($6::numeric IS NULL OR rent_to_pension_ratio <= $6)
       ORDER BY gp_per_1000 DESC
-      LIMIT $5
+      LIMIT $7
     `;
 
     const params = [
@@ -233,6 +251,8 @@ async function filterHealthGap(req, res, next) {
       thresholds.pharmacy  ?? 0,
       thresholds.hospital  ?? 0,
       thresholds.aged_care ?? 0,
+      wellbeingFilters.min_ccs       ?? null,
+      wellbeingFilters.max_rent_ratio ?? null,
       limit,
     ];
     const result = await db.query(sql, params);
@@ -246,9 +266,16 @@ async function filterHealthGap(req, res, next) {
       pharmacy:  { count: r.pharmacy_count,  per_1000: round(r.pharmacy_per_1000) },
       hospital:  { count: r.hospital_count,  per_1000: round(r.hospital_per_1000) },
       aged_care: { count: r.aged_care_count, per_1000: round(r.aged_care_per_1000) },
+      ccs:       r.ccs == null ? null : Math.round(parseFloat(r.ccs)),
+      rent_to_pension_ratio: round(r.rent_to_pension_ratio),
+      median_weekly_rent:    round(r.median_weekly_rent),
     }));
 
-    res.json({ thresholds, total_returned: areas.length, areas });
+    res.json({
+      thresholds: { ...thresholds, ...wellbeingFilters },
+      total_returned: areas.length,
+      areas,
+    });
   } catch (err) {
     next(err);
   }
