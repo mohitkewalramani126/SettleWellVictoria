@@ -16,15 +16,16 @@
     <main id="main-content" class="content" role="main">
 
       <header class="hero">
-        <h1>Care Navigator</h1>
-        <p class="lede">
+        <span class="hero-rule anim-rule" aria-hidden="true"></span>
+        <h1 class="anim-h1">Care Navigator</h1>
+        <p class="lede anim-lede">
           A short set of questions points you to the care services most
           relevant to your situation. There is a separate path if you
           are caring for someone else.
         </p>
       </header>
 
-      <div class="layout">
+      <div class="layout scroll-reveal">
 
         <!-- Wizard / outcome -->
         <section class="primary-col">
@@ -87,6 +88,8 @@
 
       </div>
     </main>
+
+    <AppFooter />
   </div>
 </template>
 
@@ -94,8 +97,12 @@
 import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import AppFooter from '../components/AppFooter.vue';
 import CareNavigatorWizard from '../components/CareNavigatorWizard.vue';
+import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
+
+useScrollReveal();
 
 const wizardRef     = ref(null);
 const outcome       = ref(null);
@@ -141,6 +148,49 @@ function restart() {
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes heroFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes heroRuleIn {
+  from { opacity: 0; transform: scaleX(0); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+.anim-rule { animation: heroRuleIn 0.45s ease forwards; opacity: 0; transform-origin: left; }
+.anim-h1   { animation: heroFadeUp 0.5s ease 0.08s forwards; opacity: 0; }
+.anim-lede { animation: heroFadeUp 0.5s ease 0.18s forwards; opacity: 0; }
+
+.hero-rule {
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--rust);
+  margin-bottom: 18px;
+  border-radius: 2px;
+}
+
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+.scroll-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rule, .anim-h1, .anim-lede,
+  .scroll-reveal {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 .back-btn {
   display: inline-flex; align-items: center;

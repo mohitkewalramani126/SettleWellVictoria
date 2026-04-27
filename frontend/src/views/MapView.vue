@@ -15,8 +15,9 @@
     <main id="main-content" class="content" role="main">
 
       <header class="hero">
-        <h1>Interactive Victoria Map</h1>
-        <p class="lede">
+        <span class="hero-rule anim-rule" aria-hidden="true"></span>
+        <h1 class="anim-h1">Interactive Victoria Map</h1>
+        <p class="lede anim-lede">
           Switch between isolation, affordability and health-access
           layers across Victoria's 79 LGAs. Toggle facility pins to see
           what is actually on the ground.
@@ -70,6 +71,8 @@
         <button type="button" class="text-btn" @click="selectedLga = null">Clear</button>
       </aside>
     </main>
+
+    <AppFooter />
   </div>
 </template>
 
@@ -77,6 +80,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import AppFooter from '../components/AppFooter.vue';
 import LeafletMap from '../components/LeafletMap.vue';
 import MapLayerToggle from '../components/MapLayerToggle.vue';
 import api from '../services/api';
@@ -178,6 +182,37 @@ function formatSelectedValue(v) {
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes heroFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes heroRuleIn {
+  from { opacity: 0; transform: scaleX(0); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+.anim-rule { animation: heroRuleIn 0.45s ease forwards; opacity: 0; transform-origin: left; }
+.anim-h1   { animation: heroFadeUp 0.5s ease 0.08s forwards; opacity: 0; }
+.anim-lede { animation: heroFadeUp 0.5s ease 0.18s forwards; opacity: 0; }
+
+.hero-rule {
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--rust);
+  margin-bottom: 18px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rule, .anim-h1, .anim-lede {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 .back-btn {
   display: inline-flex; align-items: center;

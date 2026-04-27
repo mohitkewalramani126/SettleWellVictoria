@@ -17,8 +17,9 @@
     <main id="main-content" class="content" role="main">
 
       <header class="hero">
-        <h1>Isolation Risk Dashboard</h1>
-        <p class="lede">
+        <span class="hero-rule anim-rule" aria-hidden="true"></span>
+        <h1 class="anim-h1">Isolation Risk Dashboard</h1>
+        <p class="lede anim-lede">
           The Community Connectedness Score reflects how supported people
           are in a Victorian SA2: volunteering, household composition,
           places to gather and access to public transport.
@@ -49,9 +50,11 @@
 
       <!-- Main content -->
       <template v-else-if="primary">
-        <IsolationScorePanel :data="primary" />
+        <div class="scroll-reveal">
+          <IsolationScorePanel :data="primary" />
+        </div>
 
-        <section class="picker-wrap" aria-label="Add an area to compare">
+        <section class="picker-wrap scroll-reveal" aria-label="Add an area to compare">
           <h2 class="picker-h2">Compare with another area</h2>
           <p class="picker-help" v-if="compareAreas.length === 0">
             Add up to two more areas to see them side by side.
@@ -110,9 +113,12 @@
           :areas="allAreas"
           @remove="removeCompare"
           @remove-all="clearCompare"
+          class="scroll-reveal"
         />
       </template>
     </main>
+
+    <AppFooter />
   </div>
 </template>
 
@@ -120,9 +126,13 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import AppFooter from '../components/AppFooter.vue';
 import IsolationScorePanel from '../components/IsolationScorePanel.vue';
 import ComparePanel from '../components/ComparePanel.vue';
+import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
+
+useScrollReveal();
 
 const route   = useRoute();
 const router  = useRouter();
@@ -248,6 +258,52 @@ function clearCompare() {
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Hero entry animations - mirrors the home page's anim-* pattern. */
+@keyframes heroFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes heroRuleIn {
+  from { opacity: 0; transform: scaleX(0); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+.anim-rule { animation: heroRuleIn 0.45s ease forwards; opacity: 0; transform-origin: left; }
+.anim-h1   { animation: heroFadeUp 0.5s ease 0.08s forwards; opacity: 0; }
+.anim-lede { animation: heroFadeUp 0.5s ease 0.18s forwards; opacity: 0; }
+
+.hero-rule {
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--rust);
+  margin-bottom: 18px;
+  border-radius: 2px;
+}
+
+/* Scroll-reveal for sections below the fold. */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.55s ease var(--reveal-delay, 0s),
+              transform 0.55s ease var(--reveal-delay, 0s);
+}
+.scroll-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rule, .anim-h1, .anim-lede,
+  .scroll-reveal {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 .back-btn {
