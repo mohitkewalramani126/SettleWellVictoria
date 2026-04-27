@@ -145,6 +145,14 @@
               </div>
             </li>
           </ol>
+
+          <p class="disclaimer" v-if="lastResult && lastResult.results.length">
+            <strong>A note on the numbers.</strong>
+            Median weekly rent comes from the most recent ABS dwelling
+            data, which lags real-world listings by months. Treat each
+            row as a starting point for areas worth investigating, not
+            a guaranteed quote.
+          </p>
         </section>
       </div>
     </main>
@@ -402,6 +410,23 @@ h1 {
   position: absolute; width: 1px; height: 1px;
   padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0,0,0,0); border: 0;
+}
+
+.disclaimer {
+  margin: 18px 0 0;
+  padding: 14px 18px;
+  background: var(--surface);
+  border-left: 3px solid var(--muted);
+  border-radius: 0 4px 4px 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #5A5450;
+  max-width: 70ch;
+}
+.disclaimer strong {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--black);
 }
 
 .result-main {
