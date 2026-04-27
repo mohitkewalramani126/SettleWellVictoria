@@ -17,7 +17,7 @@
 
 const db = require('../db');
 
-const ALLOWED_LAYERS = ['isolation', 'affordability', 'health-gap'];
+const ALLOWED_LAYERS = ['isolation', 'affordability', 'health-gap', 'aged-care', 'seifa'];
 const ALLOWED_FACILITY_TYPES = [
   'hospital', 'gp', 'pharmacy', 'aged_care',
   'community_health', 'library', 'community_centre',
@@ -122,28 +122,56 @@ function layerSql(layer) {
       ORDER BY c.lga_code
     `;
   }
-  // health-gap: GPs per 1,000 over-65s, aggregated to LGA.
+  if (layer === 'health-gap') {
+    return `
+      WITH gp_counts AS (
+        SELECT sa2_code, COUNT(*) AS cnt
+        FROM facility_locations
+        WHERE facility_type = 'gp'
+        GROUP BY sa2_code
+      )
+      SELECT c.lga_code,
+             SUM(COALESCE(g.cnt, 0)) * 1000.0
+             / NULLIF(SUM(p.population_65_plus), 0) AS value
+      FROM correspondence_sa2_lga c
+      JOIN sa2_profile p ON p.sa2_code = c.sa2_code
+      LEFT JOIN gp_counts g ON g.sa2_code = c.sa2_code
+      WHERE p.population_65_plus > 0
+      GROUP BY c.lga_code
+      ORDER BY c.lga_code
+    `;
+  }
+  if (layer === 'aged-care') {
+    // Residential aged-care places per 1,000 over-65s, aggregated to
+    // LGA via the SA2 correspondence table.
+    return `
+      SELECT c.lga_code,
+             SUM(COALESCE(ac.residential_places, 0)) * 1000.0
+             / NULLIF(SUM(p.population_65_plus), 0) AS value
+      FROM correspondence_sa2_lga c
+      JOIN sa2_profile p ON p.sa2_code = c.sa2_code
+      LEFT JOIN aged_care_metrics ac ON ac.sa2_code = c.sa2_code
+      WHERE p.population_65_plus > 0
+      GROUP BY c.lga_code
+      ORDER BY c.lga_code
+    `;
+  }
+  // seifa: population-weighted average IRSD per LGA. Lower IRSD =
+  // more disadvantage, so direction is 'low' on the colour ramp.
   return `
-    WITH gp_counts AS (
-      SELECT sa2_code, COUNT(*) AS cnt
-      FROM facility_locations
-      WHERE facility_type = 'gp'
-      GROUP BY sa2_code
-    )
     SELECT c.lga_code,
-           SUM(COALESCE(g.cnt, 0)) * 1000.0
-           / NULLIF(SUM(p.population_65_plus), 0) AS value
+           SUM(p.seifa_irsd * c.population_ratio)
+           / NULLIF(SUM(c.population_ratio), 0) AS value
     FROM correspondence_sa2_lga c
     JOIN sa2_profile p ON p.sa2_code = c.sa2_code
-    LEFT JOIN gp_counts g ON g.sa2_code = c.sa2_code
-    WHERE p.population_65_plus > 0
+    WHERE p.seifa_irsd IS NOT NULL
     GROUP BY c.lga_code
     ORDER BY c.lga_code
   `;
 }
 
 // 'high' = higher value is better (rendered teal-green at the top end).
-// 'low'  = lower value is better (rented teal at the low end).
+// 'low'  = lower value is better (rendered teal at the low end).
 function layerDirection(layer) {
   if (layer === 'affordability') return 'low';
   return 'high';
@@ -152,13 +180,17 @@ function layerDirection(layer) {
 function layerUnit(layer) {
   if (layer === 'isolation')     return 'score (0-100)';
   if (layer === 'affordability') return '$/week';
-  return 'GPs per 1,000 over-65s';
+  if (layer === 'health-gap')    return 'GPs per 1,000 over-65s';
+  if (layer === 'aged-care')     return 'aged-care places per 1,000 over-65s';
+  return 'SEIFA IRSD score';
 }
 
 function layerLabel(layer) {
   if (layer === 'isolation')     return 'Community Connectedness Score';
   if (layer === 'affordability') return 'Median weekly rent';
-  return 'GP access (per 1,000 over-65s)';
+  if (layer === 'health-gap')    return 'GP access (per 1,000 over-65s)';
+  if (layer === 'aged-care')     return 'Aged-care capacity';
+  return 'Socio-economic disadvantage (IRSD)';
 }
 
 // Greater Melbourne default bbox - good first paint for users who
