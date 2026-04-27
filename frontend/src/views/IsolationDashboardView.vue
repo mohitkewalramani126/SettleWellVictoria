@@ -36,9 +36,33 @@
         <RouterLink to="/" class="primary-link">Open search</RouterLink>
       </section>
 
-      <!-- Loading -->
-      <section v-else-if="loading" class="loading" aria-live="polite">
-        <p>Loading scores</p>
+      <!-- Loading - skeleton matches the IsolationScorePanel layout
+           so the page does not jump when the score arrives. -->
+      <section
+        v-else-if="loading"
+        class="panel-skeleton"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <span class="sr-only">Loading scores</span>
+        <div class="skel-head">
+          <div class="skel-titles">
+            <AppSkeleton width="220px" height="22px" />
+            <AppSkeleton width="180px" height="14px" rounded="3px" />
+          </div>
+          <AppSkeleton width="132px" height="132px" :circle="true" />
+        </div>
+        <AppSkeleton width="180px" height="18px" />
+        <div class="skel-rows">
+          <div v-for="n in 3" :key="n" class="skel-row">
+            <AppSkeleton width="60%" height="14px" />
+            <AppSkeleton width="60px" height="20px" />
+          </div>
+        </div>
+        <AppSkeleton width="180px" height="18px" />
+        <div class="skel-counts">
+          <AppSkeleton v-for="n in 4" :key="n" height="60px" rounded="4px" />
+        </div>
       </section>
 
       <!-- Error -->
@@ -127,6 +151,7 @@ import { computed, ref, watch, onMounted } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
+import AppSkeleton from '../components/AppSkeleton.vue';
 import IsolationScorePanel from '../components/IsolationScorePanel.vue';
 import ComparePanel from '../components/ComparePanel.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
@@ -345,6 +370,50 @@ h1 {
   border-radius: 6px; padding: 40px 28px;
   text-align: center;
 }
+
+/* Panel skeleton: laid out to mirror the real IsolationScorePanel
+   so swapping in real data does not push the page around. */
+.panel-skeleton {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.skel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+}
+.skel-titles { display: flex; flex-direction: column; gap: 8px; }
+.skel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.skel-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--surface);
+}
+.skel-row:last-child { border-bottom: none; }
+.skel-counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .skel-counts { grid-template-columns: repeat(2, 1fr); }
+  .skel-head { flex-direction: column; }
+}
 .empty-head {
   font-family: var(--font-display);
   font-size: 1.2rem; font-weight: 700;
@@ -406,8 +475,26 @@ h1 {
   border-radius: 3px;
   cursor: pointer;
   min-height: 48px;
+  position: relative;
+  transition: background 0.14s ease, padding-left 0.14s ease;
 }
-.picker-item:hover, .picker-item:focus { background: var(--surface); outline: none; }
+.picker-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 8px; bottom: 8px;
+  width: 0;
+  background: var(--rust);
+  border-radius: 2px;
+  transition: width 0.14s ease;
+}
+.picker-item:hover,
+.picker-item:focus-visible {
+  background: var(--surface);
+  outline: none;
+  padding-left: 18px;
+}
+.picker-item:hover::before,
+.picker-item:focus-visible::before { width: 3px; }
 .pi-left { display: flex; flex-direction: column; min-width: 0; }
 .pi-name { font-weight: 600; }
 .pi-lga { font-size: 0.82rem; color: var(--muted); }

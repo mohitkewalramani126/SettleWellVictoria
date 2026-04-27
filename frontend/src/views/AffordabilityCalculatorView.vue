@@ -62,8 +62,25 @@
             </p>
           </div>
 
-          <div v-else-if="loading" class="state" aria-live="polite">
-            <p class="state-head">Calculating</p>
+          <div v-else-if="loading" class="results skeleton-results" aria-live="polite" aria-busy="true">
+            <span class="sr-only">Calculating</span>
+            <div v-for="n in 5" :key="n" class="result skeleton-row">
+              <div class="result-main">
+                <AppSkeleton width="22px" height="22px" :circle="true" />
+                <div class="info">
+                  <AppSkeleton width="60%" height="16px" />
+                  <AppSkeleton width="40%" height="12px" rounded="3px" />
+                </div>
+                <div class="rent">
+                  <AppSkeleton width="80px" height="18px" />
+                  <AppSkeleton width="60px" height="11px" rounded="3px" />
+                </div>
+                <div class="badge">
+                  <AppSkeleton width="92px" height="22px" rounded="3px" />
+                </div>
+              </div>
+              <AppSkeleton height="8px" rounded="4px" />
+            </div>
           </div>
 
           <div v-else-if="error" class="state error" role="alert">
@@ -141,6 +158,7 @@ import { ref, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
+import AppSkeleton from '../components/AppSkeleton.vue';
 import AffordabilityForm from '../components/AffordabilityForm.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
@@ -344,9 +362,10 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px 20px;
+  padding: 18px 20px 22px;
   border-bottom: 1px solid var(--surface);
   position: relative;
+  transition: background 0.16s ease;
 }
 .result:last-child { border-bottom: none; }
 .result::before {
@@ -355,10 +374,35 @@ h1 {
   left: 0; top: 0; bottom: 0;
   width: 3px;
   background: var(--border);
+  transition: width 0.16s ease;
 }
 .result.good::before { background: var(--good); }
 .result.mid::before  { background: var(--mid); }
 .result.low::before  { background: var(--low); }
+
+/* Subtle hover - the left accent thickens, the row tints. The link
+   inside the row already handles its own focus styling. */
+.result:hover           { background: #FAFAF8; }
+.result:hover::before   { width: 5px; }
+.result:focus-within    { background: #FAFAF8; }
+.result:focus-within::before { width: 5px; }
+
+/* Skeleton row: same shape as a real result, neutral border, no
+   hover effects. */
+.skeleton-row::before { background: var(--border) !important; width: 3px !important; }
+.skeleton-row:hover   { background: transparent; }
+.skeleton-results .result-main .info {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.skeleton-results .result-main .rent {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-end;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); border: 0;
+}
 
 .result-main {
   display: grid;
