@@ -14,8 +14,9 @@
     <main id="main-content" class="content" role="main">
 
       <header class="hero">
-        <h1>Health Service Gap Finder</h1>
-        <p class="lede">
+        <span class="hero-rule anim-rule" aria-hidden="true"></span>
+        <h1 class="anim-h1">Health Service Gap Finder</h1>
+        <p class="lede anim-lede">
           Compare an area's GP, hospital, pharmacy and aged-care
           coverage against the Greater Melbourne baseline. Then filter
           across services to find areas that hit a minimum on each.
@@ -23,7 +24,7 @@
       </header>
 
       <!-- Section 1: single-area comparison -->
-      <section class="picker-wrap" aria-label="Pick an area to compare">
+      <section class="picker-wrap scroll-reveal" aria-label="Pick an area to compare">
         <h2 class="sec-h2">Compare one area to metro Melbourne</h2>
         <div class="picker">
           <label for="hg-input" class="sr-only">Search by suburb or postcode</label>
@@ -60,8 +61,30 @@
         </div>
       </section>
 
-      <section v-if="loading" class="state" aria-live="polite">
-        <p>Loading service counts</p>
+      <section
+        v-if="loading"
+        class="panel-skeleton"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <span class="sr-only">Loading service counts</span>
+        <div class="skel-head">
+          <AppSkeleton width="200px" height="22px" />
+          <AppSkeleton width="120px" height="16px" rounded="3px" />
+        </div>
+        <div v-for="n in 4" :key="n" class="skel-metric">
+          <div class="skel-metric-head">
+            <AppSkeleton width="140px" height="16px" />
+            <AppSkeleton width="80px" height="18px" rounded="3px" />
+          </div>
+          <AppSkeleton height="12px" rounded="6px" />
+          <div class="skel-metric-body">
+            <AppSkeleton width="60px" height="20px" />
+            <AppSkeleton width="60px" height="20px" />
+            <AppSkeleton width="60px" height="20px" />
+            <AppSkeleton width="60px" height="20px" />
+          </div>
+        </div>
       </section>
 
       <section v-else-if="error" class="state error" role="alert">
@@ -69,36 +92,73 @@
         <p class="state-body">{{ error }}</p>
       </section>
 
-      <HealthGapPanel v-else-if="gapData" :data="gapData" />
+      <section
+        v-else-if="!sa2Code"
+        class="state empty"
+        aria-label="Pick an area to see a comparison"
+      >
+        <p class="state-head">Pick an area above</p>
+        <p class="state-body">
+          Search for a suburb or postcode to see GP, hospital, pharmacy
+          and aged-care coverage compared against the Greater Melbourne
+          baseline.
+        </p>
+      </section>
+
+      <HealthGapPanel v-else-if="gapData" :data="gapData" class="scroll-reveal" />
 
       <!-- Section 2: filter -->
-      <section class="filter-wrap" aria-label="Filter areas by service thresholds">
-        <h2 class="sec-h2">Find areas meeting your minimums</h2>
+      <section class="filter-wrap scroll-reveal" aria-label="Filter areas by service thresholds">
+        <h2 class="sec-h2">Find areas that meet your minimums</h2>
         <p class="muted small">
-          All thresholds are per 1,000 residents aged 65 and over. Set
-          one or more, then run the filter.
+          Health thresholds are per 1,000 residents aged 65+. Add a CCS
+          minimum or a rent cap to combine wellbeing dimensions in the
+          same query.
         </p>
 
-        <form class="filter-grid" @submit.prevent="runFilter">
-          <div class="filter-row">
-            <label for="t-gp">GP clinics</label>
-            <input id="t-gp" v-model.number="filters.gp" type="number" min="0" step="0.1" placeholder="0">
+        <form @submit.prevent="runFilter">
+          <fieldset class="filter-fieldset">
+            <legend>Health services</legend>
+            <div class="filter-grid">
+              <div class="filter-row">
+                <label for="t-gp">GP clinics</label>
+                <input id="t-gp" v-model.number="filters.gp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+              </div>
+              <div class="filter-row">
+                <label for="t-pharmacy">Pharmacies</label>
+                <input id="t-pharmacy" v-model.number="filters.pharmacy" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+              </div>
+              <div class="filter-row">
+                <label for="t-hospital">Hospitals</label>
+                <input id="t-hospital" v-model.number="filters.hospital" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+              </div>
+              <div class="filter-row">
+                <label for="t-aged">Aged-care places</label>
+                <input id="t-aged" v-model.number="filters.aged_care" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-fieldset">
+            <legend>Wellbeing and budget</legend>
+            <div class="filter-grid">
+              <div class="filter-row">
+                <label for="t-ccs">Community Connectedness Score (min)</label>
+                <input id="t-ccs" v-model.number="filters.min_ccs" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 50">
+              </div>
+              <div class="filter-row">
+                <label for="t-rent">Rent vs Age Pension % (max)</label>
+                <input id="t-rent" v-model.number="filters.max_rent_ratio" type="number" min="10" max="200" step="1" inputmode="numeric" placeholder="e.g. 60">
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="filter-actions">
+            <button type="submit" class="primary" :disabled="filterLoading">
+              {{ filterLoading ? 'Filtering' : 'Run filter' }}
+            </button>
+            <button type="button" class="text-btn" @click="resetFilters">Clear all</button>
           </div>
-          <div class="filter-row">
-            <label for="t-pharmacy">Pharmacies</label>
-            <input id="t-pharmacy" v-model.number="filters.pharmacy" type="number" min="0" step="0.1" placeholder="0">
-          </div>
-          <div class="filter-row">
-            <label for="t-hospital">Hospitals</label>
-            <input id="t-hospital" v-model.number="filters.hospital" type="number" min="0" step="0.1" placeholder="0">
-          </div>
-          <div class="filter-row">
-            <label for="t-aged">Aged-care places</label>
-            <input id="t-aged" v-model.number="filters.aged_care" type="number" min="0" step="0.1" placeholder="0">
-          </div>
-          <button type="submit" class="primary" :disabled="filterLoading">
-            {{ filterLoading ? 'Filtering' : 'Run filter' }}
-          </button>
         </form>
 
         <div v-if="filterError" class="state error" role="alert">
@@ -112,10 +172,12 @@
           <div v-if="filterResult.areas.length" class="result-table" role="table">
             <div class="row row-head" role="row">
               <span role="columnheader">Area</span>
-              <span role="columnheader">GP</span>
-              <span role="columnheader">Pharmacy</span>
-              <span role="columnheader">Hospital</span>
-              <span role="columnheader">Aged care</span>
+              <span role="columnheader" class="cell-num">GP</span>
+              <span role="columnheader" class="cell-num">Pharm.</span>
+              <span role="columnheader" class="cell-num">Hosp.</span>
+              <span role="columnheader" class="cell-num">Aged</span>
+              <span role="columnheader" class="cell-num">CCS</span>
+              <span role="columnheader" class="cell-num">Rent %</span>
             </div>
             <RouterLink
               v-for="a in filterResult.areas"
@@ -132,12 +194,16 @@
               <span class="cell-num" role="cell">{{ a.pharmacy.per_1000?.toFixed(2) }}</span>
               <span class="cell-num" role="cell">{{ a.hospital.per_1000?.toFixed(2) }}</span>
               <span class="cell-num" role="cell">{{ a.aged_care.per_1000?.toFixed(2) }}</span>
+              <span class="cell-num" role="cell">{{ a.ccs ?? '--' }}</span>
+              <span class="cell-num" role="cell">{{ formatRatio(a.rent_to_pension_ratio) }}</span>
             </RouterLink>
           </div>
         </div>
       </section>
 
     </main>
+
+    <AppFooter />
   </div>
 </template>
 
@@ -145,8 +211,13 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import AppFooter from '../components/AppFooter.vue';
+import AppSkeleton from '../components/AppSkeleton.vue';
 import HealthGapPanel from '../components/HealthGapPanel.vue';
+import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
+
+useScrollReveal();
 
 const route   = useRoute();
 const router  = useRouter();
@@ -212,8 +283,13 @@ function postcodeChip(r) {
   return `${list.slice(0, 3).join(', ')} +${list.length - 3}`;
 }
 
-// Filter
-const filters = ref({ gp: null, pharmacy: null, hospital: null, aged_care: null });
+// Filter - includes the wellbeing dimensions (CCS + rent ratio) so a
+// carer can ask "show me areas with at least N GPs AND a CCS over X
+// AND rent below Y% of pension" in one go.
+const filters = ref({
+  gp: null, pharmacy: null, hospital: null, aged_care: null,
+  min_ccs: null, max_rent_ratio: null,
+});
 const filterResult  = ref(null);
 const filterLoading = ref(false);
 const filterError   = ref(null);
@@ -221,10 +297,12 @@ const filterError   = ref(null);
 async function runFilter() {
   filterError.value = null;
   const params = {};
-  if (filters.value.gp        > 0) params.min_gp_per_1000        = filters.value.gp;
-  if (filters.value.pharmacy  > 0) params.min_pharmacy_per_1000  = filters.value.pharmacy;
-  if (filters.value.hospital  > 0) params.min_hospital_per_1000  = filters.value.hospital;
-  if (filters.value.aged_care > 0) params.min_aged_care_per_1000 = filters.value.aged_care;
+  if (filters.value.gp             > 0) params.min_gp_per_1000        = filters.value.gp;
+  if (filters.value.pharmacy       > 0) params.min_pharmacy_per_1000  = filters.value.pharmacy;
+  if (filters.value.hospital       > 0) params.min_hospital_per_1000  = filters.value.hospital;
+  if (filters.value.aged_care      > 0) params.min_aged_care_per_1000 = filters.value.aged_care;
+  if (filters.value.min_ccs        > 0) params.min_ccs                = filters.value.min_ccs;
+  if (filters.value.max_rent_ratio > 0) params.max_rent_ratio         = filters.value.max_rent_ratio;
 
   if (Object.keys(params).length === 0) {
     filterError.value = 'Set at least one threshold above zero.';
@@ -241,6 +319,22 @@ async function runFilter() {
     filterLoading.value = false;
   }
 }
+
+function resetFilters() {
+  filters.value = {
+    gp: null, pharmacy: null, hospital: null, aged_care: null,
+    min_ccs: null, max_rent_ratio: null,
+  };
+  filterResult.value = null;
+  filterError.value = null;
+}
+
+function formatRatio(v) {
+  if (v == null) return '--';
+  const n = parseFloat(v);
+  if (Number.isNaN(n)) return '--';
+  return `${Math.round(n)}%`;
+}
 </script>
 
 <style scoped>
@@ -251,6 +345,49 @@ async function runFilter() {
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes heroFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes heroRuleIn {
+  from { opacity: 0; transform: scaleX(0); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+.anim-rule { animation: heroRuleIn 0.45s ease forwards; opacity: 0; transform-origin: left; }
+.anim-h1   { animation: heroFadeUp 0.5s ease 0.08s forwards; opacity: 0; }
+.anim-lede { animation: heroFadeUp 0.5s ease 0.18s forwards; opacity: 0; }
+
+.hero-rule {
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--rust);
+  margin-bottom: 18px;
+  border-radius: 2px;
+}
+
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+.scroll-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rule, .anim-h1, .anim-lede,
+  .scroll-reveal {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 .back-btn {
@@ -267,6 +404,10 @@ async function runFilter() {
   background: var(--bg);
 }
 .back-btn:hover { border-color: var(--rust); color: var(--rust); }
+.back-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
 
 .content { max-width: 1080px; margin: 0 auto; padding: 56px 24px 80px; display: flex; flex-direction: column; gap: 28px; }
 
@@ -327,8 +468,26 @@ h1 {
   border-radius: 3px;
   cursor: pointer;
   min-height: 48px;
+  position: relative;
+  transition: background 0.14s ease, padding-left 0.14s ease;
 }
-.picker-item:hover, .picker-item:focus { background: var(--surface); outline: none; }
+.picker-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 8px; bottom: 8px;
+  width: 0;
+  background: var(--rust);
+  border-radius: 2px;
+  transition: width 0.14s ease;
+}
+.picker-item:hover,
+.picker-item:focus-visible {
+  background: var(--surface);
+  outline: none;
+  padding-left: 18px;
+}
+.picker-item:hover::before,
+.picker-item:focus-visible::before { width: 3px; }
 .pi-left { display: flex; flex-direction: column; min-width: 0; }
 .pi-name { font-weight: 600; }
 .pi-lga  { font-size: 0.82rem; color: var(--muted); }
@@ -356,12 +515,48 @@ h1 {
 }
 .state-body { color: var(--muted); margin: 0; }
 
+.filter-fieldset {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 18px 16px;
+  margin: 16px 0 0;
+  background: #FAFAF8;
+}
+.filter-fieldset legend {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 0 6px;
+  color: var(--black);
+}
 .filter-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr) auto;
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   align-items: end;
+  margin-top: 8px;
+}
+.filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-top: 16px;
+}
+.text-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--black);
+  cursor: pointer;
+  min-height: 42px;
+}
+.text-btn:hover { border-color: var(--rust); color: var(--rust); }
+.text-btn:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
 }
 .filter-row {
   display: flex;
@@ -411,13 +606,15 @@ h1 {
 }
 .row {
   display: grid;
-  grid-template-columns: 2fr repeat(4, 1fr);
+  grid-template-columns: 2.2fr repeat(6, 1fr);
   gap: 8px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--surface);
   text-decoration: none;
   color: inherit;
   align-items: center;
+  transition: background 0.14s ease, padding-left 0.14s ease;
+  font-size: 0.92rem;
 }
 .row:last-child { border-bottom: none; }
 .row-head {
@@ -428,7 +625,51 @@ h1 {
   letter-spacing: 0.04em;
   color: var(--muted);
 }
-.row-data:hover { background: #FAFAF8; }
+.row-data:hover         { background: #FAFAF8; padding-left: 18px; }
+.row-data:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: -2px;
+  background: #FAFAF8;
+}
+
+/* Panel skeleton mirrors the real HealthGapPanel layout so the page
+   doesn't shift when results land. */
+.panel-skeleton {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.skel-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+}
+.skel-metric {
+  background: #FAFAF8;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+  border-radius: 4px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.skel-metric-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.skel-metric-body {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
 .cell-name { display: flex; flex-direction: column; min-width: 0; }
 .row-area  { font-weight: 600; }
 .row-pop {
@@ -451,14 +692,26 @@ h1 {
 
 @media (max-width: 720px) {
   .filter-grid { grid-template-columns: repeat(2, 1fr); }
-  .filter-grid .primary { grid-column: 1 / -1; }
-  .row { grid-template-columns: 1.5fr repeat(4, 1fr); font-size: 0.85rem; }
+  .row {
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+    font-size: 0.84rem;
+    gap: 6px;
+  }
+  /* Hide CCS + Rent% columns under 720px so the row stays legible. */
+  .row > :nth-child(7),
+  .row > :nth-child(8) { display: none; }
 }
 
 @media (max-width: 480px) {
   .content { padding: 32px 16px 48px; }
   .picker-wrap, .filter-wrap { padding: 18px 18px; }
-  .row { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-  .row > :nth-child(n+5) { display: none; }
+  .row {
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 6px;
+  }
+  /* Mobile: Area + GP + Pharmacy only. */
+  .row > :nth-child(n+4) { display: none; }
+  .filter-actions { flex-direction: column; align-items: stretch; }
+  .text-btn { width: 100%; }
 }
 </style>
