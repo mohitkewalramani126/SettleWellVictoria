@@ -396,6 +396,10 @@ function clearCompare() {
   background: var(--bg);
 }
 .back-btn:hover { border-color: var(--rust); color: var(--rust); }
+.back-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
 
 .content { max-width: 1080px; margin: 0 auto; padding: 56px 24px 80px; }
 

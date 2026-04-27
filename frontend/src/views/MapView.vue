@@ -1,8 +1,10 @@
 <!--
   Epic 2.4 - Interactive Victoria Map
-  Wires LeafletMap to the three layer endpoints, the facility points
-  endpoint, and a layer toggle. Facility types can be toggled on/off
-  via checkboxes on the right.
+  Wires LeafletMap to the five layer endpoints, the facility points
+  endpoint, a layer toggle, and a wellbeing filter (min CCS + max
+  rent ratio). Filter values persist within the session, qualifying
+  count is shown live, and clicking a polygon surfaces the SA2s
+  inside that LGA so the user can drop into a familiar area dashboard.
 -->
 <template>
   <div class="page">
@@ -18,9 +20,11 @@
         <span class="hero-rule anim-rule" aria-hidden="true"></span>
         <h1 class="anim-h1">Interactive Victoria Map</h1>
         <p class="lede anim-lede">
-          Switch between isolation, affordability and health-access
-          layers across Victoria's 79 LGAs. Toggle facility pins to see
-          what is actually on the ground.
+          Switch between isolation, affordability, health access,
+          aged-care capacity and SEIFA disadvantage across Victoria's
+          79 LGAs. Toggle facility pins to see what is on the ground,
+          and use the filter to grey out areas that do not meet your
+          minimums.
         </p>
       </header>
 
@@ -40,6 +44,50 @@
         </fieldset>
       </div>
 
+      <!-- AC2.4.6/7/8 - filter controls + live qualifying count, with
+           values persisted in sessionStorage. -->
+      <fieldset class="filter-bar" aria-label="Wellbeing filter">
+        <legend>Filter areas</legend>
+        <div class="filter-inner">
+          <div class="filter-cell">
+            <label for="map-min-ccs">Min Community Connectedness Score</label>
+            <input
+              id="map-min-ccs"
+              v-model.number="minCcs"
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              inputmode="numeric"
+              placeholder="any"
+            />
+          </div>
+          <div class="filter-cell">
+            <label for="map-max-rent">Max rent vs Age Pension %</label>
+            <input
+              id="map-max-rent"
+              v-model.number="maxRentRatio"
+              type="number"
+              min="10"
+              max="200"
+              step="1"
+              inputmode="numeric"
+              placeholder="any"
+            />
+          </div>
+          <div class="filter-summary" aria-live="polite">
+            <strong>{{ qualifyingCount }}</strong>
+            of {{ totalLgaCount }} LGAs match
+          </div>
+          <button
+            v-if="hasFilter"
+            type="button"
+            class="text-btn"
+            @click="clearFilter"
+          >Clear filter</button>
+        </div>
+      </fieldset>
+
       <div class="map-wrap" :class="{ loading: loading }">
         <p v-if="loadError" class="banner error" role="alert">
           {{ loadError }}
@@ -54,21 +102,50 @@
           :layer-data="layerData"
           :facilities="facilities"
           :active-layer="activeLayer"
+          :dimmed-codes="dimmedCodes"
           @select-lga="onSelectLga"
           @viewport-change="onViewportChange"
         />
       </div>
 
       <aside v-if="selectedLga" class="selected-card" aria-live="polite">
-        <div>
-          <p class="sel-key">Selected LGA</p>
-          <p class="sel-name">{{ selectedLga.lga_name }}</p>
+        <header class="sel-head">
+          <div>
+            <p class="sel-key">Selected LGA</p>
+            <p class="sel-name">{{ selectedLga.lga_name }}</p>
+          </div>
+          <div>
+            <p class="sel-key">{{ activeLayerLabel }}</p>
+            <p class="sel-value">{{ formatSelectedValue(selectedLga.value) }}</p>
+          </div>
+          <button
+            type="button"
+            class="text-btn close-btn"
+            @click="clearSelection"
+            aria-label="Close selected area"
+          >Close</button>
+        </header>
+
+        <div class="sel-body">
+          <p class="sel-key">Open an area dashboard inside this LGA</p>
+          <p v-if="sa2Loading" class="muted small">Loading areas&hellip;</p>
+          <p v-else-if="sa2Error" class="muted small">{{ sa2Error }}</p>
+          <p v-else-if="sa2List.length === 0" class="muted small">
+            No matching SA2 areas. Try the search from the home page.
+          </p>
+          <ul v-else class="sa2-list" role="list">
+            <li v-for="s in sa2List" :key="s.sa2_code">
+              <RouterLink
+                :to="{ name: 'area', params: { sa2_code: s.sa2_code } }"
+                class="sa2-link"
+              >
+                <span class="sa2-name">{{ s.sa2_name }}</span>
+                <span v-if="postcodeChip(s)" class="sa2-pc">{{ postcodeChip(s) }}</span>
+                <span class="sa2-arrow" aria-hidden="true">→</span>
+              </RouterLink>
+            </li>
+          </ul>
         </div>
-        <div>
-          <p class="sel-key">{{ activeLayerLabel }}</p>
-          <p class="sel-value">{{ formatSelectedValue(selectedLga.value) }}</p>
-        </div>
-        <button type="button" class="text-btn" @click="selectedLga = null">Clear</button>
       </aside>
     </main>
 
@@ -85,13 +162,16 @@ import LeafletMap from '../components/LeafletMap.vue';
 import MapLayerToggle from '../components/MapLayerToggle.vue';
 import api from '../services/api';
 
-// Toggle key on the v-model maps to backend's layer keys with the
-// same name except 'health-gap' (kebab-case in URL too).
+const STORAGE_KEY = 'sw-map-filter';
+
 const activeLayer = ref('isolation');
 const boundaries  = ref(null);
 const layerData   = ref(null);
 const facilities  = ref([]);
 const selectedLga = ref(null);
+const sa2List     = ref([]);
+const sa2Loading  = ref(false);
+const sa2Error    = ref(null);
 const loading     = ref(false);
 const loadError   = ref(null);
 
@@ -109,10 +189,62 @@ const facilityOptions = [
 const selectedFacilityTypes = ref(['gp', 'pharmacy']);
 let viewportBbox = null;
 
+// Filter state - rehydrate from sessionStorage so the filter survives
+// layer toggles and panning. AC2.4.8.
+const minCcs       = ref(null);
+const maxRentRatio = ref(null);
+try {
+  const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+  if (saved) {
+    if (Number.isFinite(saved.minCcs))       minCcs.value       = saved.minCcs;
+    if (Number.isFinite(saved.maxRentRatio)) maxRentRatio.value = saved.maxRentRatio;
+  }
+} catch { /* ignore corrupt storage */ }
+
+watch([minCcs, maxRentRatio], ([c, r]) => {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ minCcs: c, maxRentRatio: r }));
+  } catch { /* private mode etc. - filter still works in-memory */ }
+});
+
+// Cache of supporting layer values so the filter doesn't depend on
+// which layer is currently rendered. Loaded once on mount.
+const ccsByLga       = ref(new Map());   // lga_code → CCS
+const rentRatioByLga = ref(new Map());   // lga_code → rent-to-pension ratio
+
+const hasFilter = computed(() =>
+  (minCcs.value > 0) || (maxRentRatio.value > 0)
+);
+
+// Set of LGA codes that DO NOT meet the filter. Empty when no filter
+// is active. AC2.4.6 - non-qualifying polygons get dimmed.
+const dimmedCodes = computed(() => {
+  if (!hasFilter.value || !boundaries.value) return new Set();
+  const out = new Set();
+  for (const f of boundaries.value.features) {
+    const code  = f.properties.lga_code;
+    const ccs   = ccsByLga.value.get(code);
+    const rent  = rentRatioByLga.value.get(code);
+    let dimmed = false;
+    if (minCcs.value > 0       && (ccs == null  || ccs  < minCcs.value))       dimmed = true;
+    if (maxRentRatio.value > 0 && (rent == null || rent > maxRentRatio.value)) dimmed = true;
+    if (dimmed) out.add(code);
+  }
+  return out;
+});
+
+const totalLgaCount = computed(() =>
+  boundaries.value?.features?.length ?? 0
+);
+
+const qualifyingCount = computed(() =>
+  totalLgaCount.value - dimmedCodes.value.size
+);
+
 const activeLayerLabel = computed(() => layerData.value?.label || activeLayer.value);
 
 onMounted(async () => {
-  await Promise.all([loadBoundaries(), loadLayer()]);
+  await Promise.all([loadBoundaries(), loadLayer(), loadFilterData()]);
 });
 
 watch(activeLayer, loadLayer);
@@ -141,6 +273,31 @@ async function loadLayer() {
   }
 }
 
+// Pull the isolation + affordability layers once so the filter has
+// data regardless of which layer the user is currently viewing.
+async function loadFilterData() {
+  try {
+    const [iso, aff] = await Promise.all([
+      api.getMapLayer('isolation'),
+      api.getMapLayer('affordability'),
+    ]);
+    ccsByLga.value = new Map((iso?.values || []).map(v => [v.lga_code, v.value]));
+    // Affordability layer returns median weekly rent. Convert to
+    // rent-to-pension ratio (the field the filter expects).
+    // We approximate using the current single Age Pension rate; the
+    // calculator API echoes back the actual rate so this stays close.
+    const PENSION_WEEKLY = 589.35;
+    rentRatioByLga.value = new Map(
+      (aff?.values || []).map(v => [
+        v.lga_code,
+        v.value == null ? null : (v.value / PENSION_WEEKLY) * 100,
+      ])
+    );
+  } catch {
+    /* filter just doesn't activate; map still works */
+  }
+}
+
 async function loadFacilities() {
   if (!selectedFacilityTypes.value.length) {
     facilities.value = [];
@@ -151,25 +308,57 @@ async function loadFacilities() {
     if (viewportBbox) params.bbox = viewportBbox.join(',');
     const res = await api.getMapFacilities(params);
     facilities.value = res.facilities || [];
-  } catch (err) {
+  } catch {
     facilities.value = [];
   }
 }
 
-function onSelectLga(payload) {
+async function onSelectLga(payload) {
   selectedLga.value = payload;
+  // Fetch the SA2 list inside this LGA so the user can drop into a
+  // familiar area dashboard. AC2.4.4 (LGA-grain pivot).
+  sa2List.value = [];
+  sa2Error.value = null;
+  if (!payload?.lga_name) return;
+  sa2Loading.value = true;
+  try {
+    const rows = await api.searchAreas(payload.lga_name);
+    sa2List.value = rows.slice(0, 12);
+  } catch (err) {
+    sa2Error.value = `Could not load areas in this LGA: ${err.message}`;
+  } finally {
+    sa2Loading.value = false;
+  }
+}
+
+function clearSelection() {
+  selectedLga.value = null;
+  sa2List.value = [];
+}
+
+function clearFilter() {
+  minCcs.value = null;
+  maxRentRatio.value = null;
 }
 
 function onViewportChange({ bbox }) {
   viewportBbox = bbox;
-  // Refresh facilities when the user pans/zooms (cheap, 200-point cap).
   loadFacilities();
+}
+
+function postcodeChip(r) {
+  const list = Array.isArray(r.postcodes) ? r.postcodes : [];
+  if (list.length === 0) return r.postcode || '';
+  if (list.length <= 3) return list.join(', ');
+  return `${list.slice(0, 3).join(', ')} +${list.length - 3}`;
 }
 
 function formatSelectedValue(v) {
   if (v == null) return 'no data';
   if (activeLayer.value === 'affordability') return `$${Math.round(v)} / week`;
   if (activeLayer.value === 'isolation')     return `${v.toFixed(1)} / 100`;
+  if (activeLayer.value === 'seifa')         return `${Math.round(v)} (IRSD)`;
+  if (activeLayer.value === 'aged-care')     return `${v.toFixed(2)} per 1,000 over-65s`;
   return `${v.toFixed(2)} per 1,000 over-65s`;
 }
 </script>
@@ -214,6 +403,7 @@ function formatSelectedValue(v) {
     transform: none !important;
   }
 }
+
 .back-btn {
   display: inline-flex; align-items: center;
   text-decoration: none; color: var(--black);
@@ -223,8 +413,12 @@ function formatSelectedValue(v) {
   min-height: 36px; background: var(--bg);
 }
 .back-btn:hover { border-color: var(--rust); color: var(--rust); }
+.back-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
 
-.content { max-width: 1280px; margin: 0 auto; padding: 40px 24px 64px; }
+.content { max-width: 1280px; margin: 0 auto; padding: 40px 24px 64px; width: 100%; box-sizing: border-box; }
 
 .hero { margin-bottom: 24px; }
 h1 {
@@ -243,7 +437,7 @@ h1 {
   gap: 18px;
   flex-wrap: wrap;
   align-items: flex-start;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .facility-toggle {
@@ -267,12 +461,78 @@ h1 {
 .facility-toggle label {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.92rem;
+  gap: 8px;
+  font-size: 0.95rem;
   cursor: pointer;
   user-select: none;
+  min-height: 44px;
+  padding: 0 4px;
 }
-.facility-toggle input { accent-color: var(--rust); cursor: pointer; }
+.facility-toggle input {
+  accent-color: var(--rust);
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+}
+.facility-toggle input:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+
+/* Filter bar: sits between the layer/facility toggles and the map. */
+.filter-bar {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 16px 14px;
+  background: #FFFFFF;
+  margin-bottom: 16px;
+}
+.filter-bar legend {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0 6px;
+}
+.filter-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 14px;
+  align-items: end;
+}
+.filter-cell { display: flex; flex-direction: column; gap: 6px; }
+.filter-cell label {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.filter-cell input {
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  background: #FFFFFF;
+  min-height: 42px;
+}
+.filter-cell input:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+  border-color: var(--rust);
+}
+.filter-summary {
+  font-size: 0.92rem;
+  align-self: center;
+  padding: 4px 0;
+}
+.filter-summary strong {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--rust);
+  font-variant-numeric: tabular-nums;
+}
 
 .map-wrap {
   position: relative;
@@ -303,11 +563,20 @@ h1 {
   background: #FFFFFF;
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 16px 22px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sel-head {
   display: flex;
   gap: 32px;
-  align-items: center;
+  align-items: flex-start;
   flex-wrap: wrap;
+}
+.sel-body {
+  border-top: 1px solid var(--surface);
+  padding-top: 14px;
 }
 .sel-key {
   margin: 0 0 2px;
@@ -324,8 +593,60 @@ h1 {
   font-size: 1.15rem;
   font-variant-numeric: tabular-nums;
 }
-.text-btn {
+.muted { color: var(--muted); }
+.small { font-size: 0.88rem; }
+
+.sa2-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.sa2-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #FAFAF8;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  text-decoration: none;
+  color: var(--black);
+  min-height: 48px;
+  transition: border-color 0.14s, background 0.14s, padding-left 0.14s;
+}
+.sa2-link:hover {
+  background: var(--surface);
+  border-color: var(--rust);
+  padding-left: 18px;
+}
+.sa2-link:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.sa2-name { font-weight: 600; font-size: 0.95rem; min-width: 0; }
+.sa2-pc {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   margin-left: auto;
+}
+.sa2-arrow {
+  color: var(--muted);
+  font-size: 0.95rem;
+  transition: transform 0.14s, color 0.14s;
+}
+.sa2-link:hover .sa2-arrow { color: var(--rust); transform: translateX(3px); }
+
+.text-btn {
   background: none;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -334,12 +655,29 @@ h1 {
   font-weight: 600;
   cursor: pointer;
   min-height: 36px;
+  color: var(--black);
 }
 .text-btn:hover { border-color: var(--rust); color: var(--rust); }
+.text-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.close-btn { margin-left: auto; }
 
 @media (max-width: 720px) {
   .content { padding: 24px 12px 48px; }
   .controls { flex-direction: column; align-items: stretch; }
   .facility-toggle { gap: 4px 14px; }
+  .filter-inner {
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+  .filter-summary { grid-column: 1 / -1; }
+  .filter-bar .text-btn { grid-column: 1 / -1; width: 100%; }
+}
+
+@media (max-width: 480px) {
+  .map-wrap { height: clamp(380px, 70vh, 520px); }
+  .sa2-list { grid-template-columns: 1fr; }
 }
 </style>
