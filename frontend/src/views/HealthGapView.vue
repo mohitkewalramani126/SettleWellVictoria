@@ -14,8 +14,9 @@
     <main id="main-content" class="content" role="main">
 
       <header class="hero">
-        <h1>Health Service Gap Finder</h1>
-        <p class="lede">
+        <span class="hero-rule anim-rule" aria-hidden="true"></span>
+        <h1 class="anim-h1">Health Service Gap Finder</h1>
+        <p class="lede anim-lede">
           Compare an area's GP, hospital, pharmacy and aged-care
           coverage against the Greater Melbourne baseline. Then filter
           across services to find areas that hit a minimum on each.
@@ -23,7 +24,7 @@
       </header>
 
       <!-- Section 1: single-area comparison -->
-      <section class="picker-wrap" aria-label="Pick an area to compare">
+      <section class="picker-wrap scroll-reveal" aria-label="Pick an area to compare">
         <h2 class="sec-h2">Compare one area to metro Melbourne</h2>
         <div class="picker">
           <label for="hg-input" class="sr-only">Search by suburb or postcode</label>
@@ -69,10 +70,10 @@
         <p class="state-body">{{ error }}</p>
       </section>
 
-      <HealthGapPanel v-else-if="gapData" :data="gapData" />
+      <HealthGapPanel v-else-if="gapData" :data="gapData" class="scroll-reveal" />
 
       <!-- Section 2: filter -->
-      <section class="filter-wrap" aria-label="Filter areas by service thresholds">
+      <section class="filter-wrap scroll-reveal" aria-label="Filter areas by service thresholds">
         <h2 class="sec-h2">Find areas meeting your minimums</h2>
         <p class="muted small">
           All thresholds are per 1,000 residents aged 65 and over. Set
@@ -138,6 +139,8 @@
       </section>
 
     </main>
+
+    <AppFooter />
   </div>
 </template>
 
@@ -145,8 +148,12 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import AppFooter from '../components/AppFooter.vue';
 import HealthGapPanel from '../components/HealthGapPanel.vue';
+import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
+
+useScrollReveal();
 
 const route   = useRoute();
 const router  = useRouter();
@@ -251,6 +258,49 @@ async function runFilter() {
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes heroFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes heroRuleIn {
+  from { opacity: 0; transform: scaleX(0); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+.anim-rule { animation: heroRuleIn 0.45s ease forwards; opacity: 0; transform-origin: left; }
+.anim-h1   { animation: heroFadeUp 0.5s ease 0.08s forwards; opacity: 0; }
+.anim-lede { animation: heroFadeUp 0.5s ease 0.18s forwards; opacity: 0; }
+
+.hero-rule {
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--rust);
+  margin-bottom: 18px;
+  border-radius: 2px;
+}
+
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+.scroll-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rule, .anim-h1, .anim-lede,
+  .scroll-reveal {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 .back-btn {

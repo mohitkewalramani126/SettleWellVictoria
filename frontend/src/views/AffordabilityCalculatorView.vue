@@ -15,15 +15,16 @@
     <main id="main-content" class="content" role="main">
 
       <header class="hero">
-        <h1>Rental Affordability Calculator</h1>
-        <p class="lede">
+        <span class="hero-rule anim-rule" aria-hidden="true"></span>
+        <h1 class="anim-h1">Rental Affordability Calculator</h1>
+        <p class="lede anim-lede">
           Enter a weekly income or use the Age Pension default. The
           calculator returns Victorian SA2s where the median rent fits
           within your chosen share of income.
         </p>
       </header>
 
-      <div class="layout">
+      <div class="layout scroll-reveal">
         <aside class="form-col">
           <AffordabilityForm
             :default-income="defaultIncome"
@@ -110,6 +111,8 @@
         </section>
       </div>
     </main>
+
+    <AppFooter />
   </div>
 </template>
 
@@ -117,8 +120,12 @@
 import { ref, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import AppFooter from '../components/AppFooter.vue';
 import AffordabilityForm from '../components/AffordabilityForm.vue';
+import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
+
+useScrollReveal();
 
 const defaultIncome = ref(589.35);   // overwritten by the first call
 const lastResult    = ref(null);
@@ -177,6 +184,49 @@ function bandClass(score) {
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes heroFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes heroRuleIn {
+  from { opacity: 0; transform: scaleX(0); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+.anim-rule { animation: heroRuleIn 0.45s ease forwards; opacity: 0; transform-origin: left; }
+.anim-h1   { animation: heroFadeUp 0.5s ease 0.08s forwards; opacity: 0; }
+.anim-lede { animation: heroFadeUp 0.5s ease 0.18s forwards; opacity: 0; }
+
+.hero-rule {
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--rust);
+  margin-bottom: 18px;
+  border-radius: 2px;
+}
+
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+.scroll-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rule, .anim-h1, .anim-lede,
+  .scroll-reveal {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 .back-btn {
