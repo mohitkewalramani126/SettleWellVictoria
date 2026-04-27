@@ -44,7 +44,7 @@
       <div class="row">
         <div class="cell cell-key">Connectedness Score</div>
         <div
-          v-for="area in areas"
+          v-for="(area, i) in areas"
           :key="area.sa2_code"
           class="cell"
           :class="{ best: isBest(area.score, scoreValues, 'high') }"
@@ -53,6 +53,15 @@
             {{ area.score ?? '--' }}<span class="denom" v-if="area.score != null">/100</span>
           </span>
           <span class="score-label" v-if="area.label">{{ area.label }}</span>
+          <span
+            v-if="i > 0 && deltaTone(area.score, areas[0].score, 'high')"
+            class="delta"
+            :class="deltaTone(area.score, areas[0].score, 'high')"
+            :aria-label="deltaAria(area.score, areas[0].score, 'high', 'connectedness')"
+          >
+            <span class="arrow" aria-hidden="true">{{ deltaArrow(area.score, areas[0].score, 'high') }}</span>
+            {{ deltaWord(area.score, areas[0].score, 'high') }}
+          </span>
         </div>
       </div>
 
@@ -63,14 +72,32 @@
           <span class="key-note" v-if="row.note">{{ row.note }}</span>
         </div>
         <div
-          v-for="area in areas"
+          v-for="(area, i) in areas"
           :key="area.sa2_code"
           class="cell"
           :class="{ best: isBest(row.read(area), valuesFor(row.key), row.direction) }"
         >
           <span class="metric-value">{{ row.format(row.read(area)) }}</span>
+          <span
+            v-if="i > 0 && deltaTone(row.read(area), row.read(areas[0]), row.direction)"
+            class="delta"
+            :class="deltaTone(row.read(area), row.read(areas[0]), row.direction)"
+            :aria-label="deltaAria(row.read(area), row.read(areas[0]), row.direction, row.label)"
+          >
+            <span class="arrow" aria-hidden="true">{{ deltaArrow(row.read(area), row.read(areas[0]), row.direction) }}</span>
+            {{ deltaWord(row.read(area), row.read(areas[0]), row.direction) }}
+          </span>
         </div>
       </div>
+
+      <p
+        v-if="areas.length > 1"
+        class="legend-note"
+      >
+        <strong>{{ areas[0].sa2_name || 'First area' }}</strong>
+        is the reference area. Arrows on the other columns show whether
+        each metric improves or weakens compared to it.
+      </p>
     </div>
   </section>
 </template>
@@ -147,6 +174,46 @@ function bandClass(score) {
   if (score >= 65) return 'good';
   if (score >= 40) return 'mid';
   return 'low';
+}
+
+// Delta helpers - compare a value against the first (reference) area
+// in the comparison and return tone, arrow, and a one-word label so
+// the user reads the direction at a glance. AC2.1.7.
+function deltaSign(value, ref, direction) {
+  if (value == null || ref == null) return 0;
+  const v = parseFloat(value), r = parseFloat(ref);
+  if (!Number.isFinite(v) || !Number.isFinite(r)) return 0;
+  if (Math.abs(v - r) < 0.5) return 0;          // treat near-equal as flat
+  const better = direction === 'low' ? v < r : v > r;
+  return better ? 1 : -1;
+}
+
+function deltaTone(value, ref, direction) {
+  const s = deltaSign(value, ref, direction);
+  if (s > 0) return 'better';
+  if (s < 0) return 'worse';
+  return null;
+}
+
+function deltaArrow(value, ref, direction) {
+  const s = deltaSign(value, ref, direction);
+  if (s > 0) return '▲';
+  if (s < 0) return '▼';
+  return '';
+}
+
+function deltaWord(value, ref, direction) {
+  const s = deltaSign(value, ref, direction);
+  if (s > 0) return 'better';
+  if (s < 0) return 'weaker';
+  return '';
+}
+
+function deltaAria(value, ref, direction, label) {
+  const s = deltaSign(value, ref, direction);
+  if (s > 0) return `${label}: better than the reference area.`;
+  if (s < 0) return `${label}: weaker than the reference area.`;
+  return `${label}: about the same as the reference area.`;
 }
 </script>
 
@@ -293,6 +360,40 @@ function bandClass(score) {
   bottom: 0;
   width: 3px;
   background: #256840;
+}
+
+/* Delta vs reference area - small tag with arrow + word. AC2.1.7. */
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  align-self: flex-start;
+  font-variant-numeric: tabular-nums;
+}
+.delta.better { background: #E2EFDA; color: #256840; }
+.delta.worse  { background: #F8DAD2; color: #BE3B1C; }
+.delta .arrow { font-size: 0.78rem; line-height: 1; }
+
+.legend-note {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  background: #F2EDE7;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: #5A5450;
+  line-height: 1.5;
+}
+.legend-note strong {
+  font-family: 'Bitter', Georgia, serif;
+  font-weight: 700;
+  color: #181410;
 }
 
 @media (max-width: 720px) {

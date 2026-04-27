@@ -5,68 +5,142 @@
 -->
 <template>
   <form class="form" @submit.prevent="onSubmit" aria-label="Affordability inputs">
-    <fieldset>
-      <legend>Your weekly budget</legend>
+    <fieldset class="source-set">
+      <legend>Where does your income come from?</legend>
+      <div class="radio-group" role="radiogroup">
+        <label
+          v-for="opt in sourceOptions"
+          :key="opt.key"
+          class="radio-option"
+          :class="{ active: source === opt.key }"
+        >
+          <input
+            type="radio"
+            name="income-source"
+            :value="opt.key"
+            v-model="source"
+          />
+          <span class="radio-title">{{ opt.title }}</span>
+          <span class="radio-help">{{ opt.help }}</span>
+        </label>
+      </div>
+    </fieldset>
 
-      <div class="row">
+    <fieldset class="amount-set">
+      <legend>Weekly amount</legend>
+
+      <!-- Single Age Pension - read-only, sourced from /api -->
+      <div v-if="source === 'pension'" class="row">
+        <p class="muted small">
+          Using the current single Age Pension rate from Services
+          Australia. To use a different number, pick "Custom amount"
+          above.
+        </p>
+        <div class="input-row read-only">
+          <span class="prefix" aria-hidden="true">$</span>
+          <span class="ro-value">{{ formatNumber(defaultIncome) }}</span>
+          <span class="suffix">per week</span>
+        </div>
+      </div>
+
+      <!-- Part pension + super drawdown - two inputs that sum -->
+      <div v-else-if="source === 'part'" class="row">
+        <p class="muted small">
+          Add the part-pension you receive each fortnight to a typical
+          super drawdown. We total them for the calculation.
+        </p>
+        <div class="dual-input">
+          <div class="dual-cell">
+            <label for="part-pension">Part pension (weekly)</label>
+            <div class="input-row">
+              <span class="prefix" aria-hidden="true">$</span>
+              <input
+                id="part-pension"
+                v-model.number="partPensionWeekly"
+                type="number"
+                min="0"
+                max="5000"
+                step="0.01"
+                inputmode="decimal"
+              />
+            </div>
+          </div>
+          <div class="dual-cell">
+            <label for="super-drawdown">Super drawdown (weekly)</label>
+            <div class="input-row">
+              <span class="prefix" aria-hidden="true">$</span>
+              <input
+                id="super-drawdown"
+                v-model.number="superWeekly"
+                type="number"
+                min="0"
+                max="5000"
+                step="0.01"
+                inputmode="decimal"
+              />
+            </div>
+          </div>
+        </div>
+        <p class="part-total">
+          Combined weekly income:
+          <strong>{{ formatCurrency(combinedIncome) }}</strong>
+        </p>
+      </div>
+
+      <!-- Custom amount - one input -->
+      <div v-else class="row">
         <label for="income">Weekly income (after tax)</label>
         <div class="input-row">
           <span class="prefix" aria-hidden="true">$</span>
           <input
             id="income"
-            v-model.number="income"
+            v-model.number="customIncome"
             type="number"
             min="100"
             max="5000"
-            step="1"
+            step="0.01"
             inputmode="decimal"
             required
           />
           <span class="suffix">per week</span>
         </div>
-        <button
-          v-if="!usingDefault"
-          type="button"
-          class="reset-link"
-          @click="resetToDefault"
-        >Use Age Pension default ({{ formatCurrency(defaultIncome) }})</button>
-        <p v-else class="muted small">
-          Using the current single Age Pension rate.
-          <button type="button" class="inline-link" @click="customise">Enter a different amount</button>
-        </p>
-      </div>
-
-      <div class="row">
-        <label for="share">Maximum rent as a share of income</label>
-        <div class="slider-row">
-          <input
-            id="share"
-            v-model.number="shareInt"
-            type="range"
-            min="20"
-            max="60"
-            step="5"
-          />
-          <span class="share-value">{{ shareInt }}%</span>
-        </div>
         <p class="muted small">
-          The widely used 30% rule means rent above this is "rental
-          stress". Anything you set here becomes the upper limit for
-          areas in your results.
+          Decimals are fine. Enter the amount that lands in your bank
+          each week after tax.
         </p>
-      </div>
-
-      <div class="actions">
-        <button type="submit" class="primary" :disabled="loading">
-          {{ loading ? 'Calculating' : 'Find areas in budget' }}
-        </button>
       </div>
     </fieldset>
+
+    <fieldset class="share-set">
+      <legend>Maximum rent as a share of income</legend>
+      <div class="slider-row">
+        <input
+          id="share"
+          v-model.number="shareInt"
+          type="range"
+          min="20"
+          max="60"
+          step="5"
+          aria-labelledby="share-label share-value"
+        />
+        <span id="share-value" class="share-value">{{ shareInt }}%</span>
+      </div>
+      <p id="share-label" class="muted small">
+        The 30% rule treats anything above as "rental stress".
+        Whatever you set becomes the budget cap for results.
+      </p>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" class="primary" :disabled="loading || !resolvedIncome">
+        {{ loading ? 'Calculating' : 'Find areas in budget' }}
+      </button>
+    </div>
   </form>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
   defaultIncome: { type: Number, default: 589.35 },
@@ -75,36 +149,69 @@ const props = defineProps({
 
 const emit = defineEmits(['submit']);
 
-const income = ref(props.defaultIncome);
-const shareInt = ref(30);
-const usingDefault = ref(true);
+const sourceOptions = [
+  {
+    key:   'pension',
+    title: 'Age Pension only',
+    help:  'Single, max basic rate.',
+  },
+  {
+    key:   'part',
+    title: 'Part pension + super',
+    help:  'Add a part pension to a super drawdown.',
+  },
+  {
+    key:   'custom',
+    title: 'Custom amount',
+    help:  'Enter your own weekly figure.',
+  },
+];
 
+const source            = ref('pension');
+const customIncome      = ref(props.defaultIncome);
+const partPensionWeekly = ref(300);
+const superWeekly       = ref(200);
+const shareInt          = ref(30);
+
+// Keep the custom field aligned with the latest pension default until
+// the user actually changes it themselves.
+const customTouched = ref(false);
 watch(() => props.defaultIncome, (val) => {
-  // If the user hasn't customised, refresh to the new default.
-  if (usingDefault.value) income.value = val;
+  if (!customTouched.value) customIncome.value = val;
+});
+watch(customIncome, (val) => {
+  if (val !== props.defaultIncome) customTouched.value = true;
 });
 
-watch(income, (val) => {
-  if (val !== props.defaultIncome) usingDefault.value = false;
+const combinedIncome = computed(() => {
+  const a = Number.isFinite(partPensionWeekly.value) ? partPensionWeekly.value : 0;
+  const b = Number.isFinite(superWeekly.value)        ? superWeekly.value        : 0;
+  return Math.round((a + b) * 100) / 100;
 });
 
-function resetToDefault() {
-  income.value = props.defaultIncome;
-  usingDefault.value = true;
-}
-
-function customise() {
-  // No-op trigger so the input is focusable; the watcher on income
-  // will flip usingDefault when the value actually changes.
-  const el = document.getElementById('income');
-  if (el) el.focus();
-}
+const resolvedIncome = computed(() => {
+  if (source.value === 'pension') return props.defaultIncome;
+  if (source.value === 'part')    return combinedIncome.value;
+  return Number.isFinite(customIncome.value) ? customIncome.value : 0;
+});
 
 function onSubmit() {
-  emit('submit', {
-    weekly_income: income.value,
-    max_rent_share: shareInt.value / 100,
-  });
+  if (!resolvedIncome.value) return;
+  // For the pension preset, omit weekly_income so the backend resolves
+  // it from pension_rate_config and labels the source correctly. For
+  // 'part' and 'custom' we send the value the user supplied.
+  const payload = { max_rent_share: shareInt.value / 100 };
+  if (source.value !== 'pension') {
+    payload.weekly_income = resolvedIncome.value;
+  }
+  emit('submit', payload);
+}
+
+function formatNumber(v) {
+  if (v == null) return '--';
+  const n = parseFloat(v);
+  if (Number.isNaN(n)) return '--';
+  return n.toFixed(2);
 }
 
 function formatCurrency(v) {
@@ -113,19 +220,114 @@ function formatCurrency(v) {
 </script>
 
 <style scoped>
-.form { font-family: 'Source Sans 3', system-ui, sans-serif; color: #181410; }
+.form {
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  color: #181410;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 fieldset {
   border: 1px solid #E0DAD4;
   border-radius: 6px;
-  padding: 24px 28px;
+  padding: 18px 22px 20px;
   background: #FFFFFF;
 }
 legend {
   font-family: 'Bitter', Georgia, serif;
-  font-size: 1.1rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0 8px;
   color: #181410;
+}
+
+/* Income source radio group - stacked options with title + helper. */
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.radio-option {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid #E0DAD4;
+  border-radius: 6px;
+  background: #FAFAF8;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+  min-height: 56px;
+}
+.radio-option:hover { border-color: #BE3B1C; background: #FFFFFF; }
+.radio-option.active {
+  border-color: #181410;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 2px #181410 inset;
+}
+.radio-option input[type="radio"] {
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  accent-color: #BE3B1C;
+  cursor: pointer;
+  margin: 0;
+}
+.radio-option input[type="radio"]:focus-visible {
+  outline: 3px solid #BE3B1C;
+  outline-offset: 3px;
+}
+.radio-title {
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: #181410;
+}
+.radio-help {
+  font-size: 0.85rem;
+  color: #706B67;
+  line-height: 1.4;
+}
+
+.dual-input {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 6px;
+}
+.dual-cell label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.read-only {
+  background: #F2EDE7;
+  border-color: #E0DAD4;
+}
+.ro-value {
+  flex: 1;
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #181410;
+  font-variant-numeric: tabular-nums;
+  padding: 12px 0;
+}
+
+.part-total {
+  margin: 12px 0 0;
+  font-size: 0.92rem;
+  color: #181410;
+}
+.part-total strong {
+  font-family: 'Bitter', Georgia, serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #181410;
+  font-variant-numeric: tabular-nums;
 }
 
 .row { margin-bottom: 22px; }

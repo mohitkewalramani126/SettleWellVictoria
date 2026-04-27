@@ -46,6 +46,28 @@
           <span v-else-if="data.baseline_available" class="metric-pill missing">no baseline</span>
         </div>
 
+        <!-- Visual bar: this area's rate fills the track; the baseline
+             marker shows where Greater Melbourne sits on the same scale.
+             Decorative; the cells below carry the precise values. -->
+        <div
+          v-if="barScale(m).max > 0"
+          class="bar-track"
+          :class="bandClass(m.bucket)"
+          :aria-label="ariaForBar(m)"
+          role="img"
+        >
+          <div
+            class="bar-fill"
+            :style="{ width: barScale(m).fillPct + '%' }"
+          ></div>
+          <div
+            v-if="m.baseline_per_1000 != null && barScale(m).baselinePct != null"
+            class="bar-baseline"
+            :style="{ left: barScale(m).baselinePct + '%' }"
+            :title="`Metro baseline: ${formatRate(m.baseline_per_1000)}`"
+          ><span class="baseline-tag">metro</span></div>
+        </div>
+
         <div class="metric-body">
           <div class="cell">
             <span class="cell-num">{{ m.count }}</span>
@@ -67,8 +89,28 @@
             <span class="cell-label">vs baseline</span>
           </div>
         </div>
+
+        <!-- Plain-language summary - turns the numbers into a sentence
+             a 70-year-old can read once. AC2.3.2 + AC2.3.3. -->
+        <p
+          v-if="metricSentence(m)"
+          class="metric-sentence"
+        >{{ metricSentence(m) }}</p>
       </li>
     </ul>
+
+    <!-- Source + recency footer. AC2.3.5. -->
+    <footer class="data-footer">
+      <p class="data-source">
+        <strong>Sources.</strong> Facility counts: OpenStreetMap, current snapshot.
+        Aged-care places: AIHW GEN data, 2024 release.
+        Population aged 65+: ABS Census 2021.
+      </p>
+      <p class="data-source muted">
+        Counts may lag real-world openings or closures. Always confirm
+        a service is open and taking patients before you rely on it.
+      </p>
+    </footer>
   </section>
 </template>
 
@@ -96,6 +138,55 @@ function formatRate(v) {
   const n = parseFloat(v);
   if (Number.isNaN(n)) return '--';
   return n.toFixed(2);
+}
+
+// Plain-language gap sentence. Examples:
+//   "40% fewer GPs per capita than the Greater Melbourne average."
+//   "Around the Greater Melbourne average for hospitals."
+//   "No GPs recorded in this area."
+// AC2.3.2 + AC2.3.3.
+function metricSentence(m) {
+  const noun = (m.label || 'this service').toLowerCase();
+  if (m.count === 0) {
+    return `No ${noun} recorded in this area.`;
+  }
+  if (m.baseline_per_1000 == null || m.rate_per_1000 == null) return null;
+  const base = parseFloat(m.baseline_per_1000);
+  const rate = parseFloat(m.rate_per_1000);
+  if (!Number.isFinite(base) || base <= 0) return null;
+  const pctDiff = ((rate - base) / base) * 100;
+  const abs = Math.abs(Math.round(pctDiff));
+  if (abs < 10) {
+    return `Around the Greater Melbourne average for ${noun}.`;
+  }
+  if (pctDiff > 0) {
+    return `${abs}% more ${noun} per capita than the Greater Melbourne average.`;
+  }
+  return `${abs}% fewer ${noun} per capita than the Greater Melbourne average.`;
+}
+
+// Per-metric scale for the visual bar. We pad max to 1.4 * the larger
+// of the SA2 rate or baseline so neither sits flush against the right
+// edge. Returns the % to fill (SA2 rate) and where the baseline marker
+// should sit on the same track.
+function barScale(m) {
+  const rate = m.rate_per_1000 ?? 0;
+  const base = m.baseline_per_1000 ?? 0;
+  const max  = Math.max(rate, base) * 1.4;
+  if (!Number.isFinite(max) || max <= 0) {
+    return { max: 0, fillPct: 0, baselinePct: null };
+  }
+  return {
+    max,
+    fillPct:     Math.min(100, (rate / max) * 100),
+    baselinePct: m.baseline_per_1000 == null ? null : (base / max) * 100,
+  };
+}
+
+function ariaForBar(m) {
+  const rate = formatRate(m.rate_per_1000);
+  const base = m.baseline_per_1000 == null ? 'no baseline' : formatRate(m.baseline_per_1000);
+  return `${m.label}: this area ${rate}, metro baseline ${base}, per 1,000 over-65s`;
 }
 </script>
 
@@ -187,6 +278,62 @@ function formatRate(v) {
 .metric-pill.low     { background: #F8DAD2; color: #BE3B1C; }
 .metric-pill.missing { background: #E0DAD4; color: #706B67; }
 
+/* Comparison bar - filled track for the SA2 rate, with a vertical
+   tick where the metro baseline sits on the same scale. */
+.bar-track {
+  --bar-color: #C8C2BC;
+  position: relative;
+  height: 12px;
+  background: #F2EDE7;
+  border-radius: 6px;
+  overflow: visible;
+  margin: 4px 0 22px;
+}
+.bar-track.good { --bar-color: #4E9D6F; }
+.bar-track.mid  { --bar-color: #C97A2C; }
+.bar-track.low  { --bar-color: #D85A3C; }
+
+.bar-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: var(--bar-color);
+  border-radius: 6px 0 0 6px;
+  transition: width 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.bar-fill[style*="100%"] { border-radius: 6px; }
+
+.bar-baseline {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 2px;
+  background: #181410;
+  transform: translateX(-1px);
+  border-radius: 1px;
+}
+.baseline-tag {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #181410;
+  background: #FAFAF8;
+  padding: 1px 6px;
+  border-radius: 2px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill { transition: none; }
+}
+
 .metric-body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -210,5 +357,33 @@ function formatRate(v) {
 .cell-label {
   font-size: 0.78rem;
   color: #706B67;
+}
+
+.metric-sentence {
+  margin: 12px 0 0;
+  font-size: 0.92rem;
+  color: #181410;
+  line-height: 1.5;
+  padding-top: 12px;
+  border-top: 1px solid #E0DAD4;
+  max-width: 64ch;
+}
+
+.data-footer {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #E0DAD4;
+}
+.data-source {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #5A5450;
+}
+.data-source.muted { color: #706B67; }
+.data-source strong {
+  font-family: 'Bitter', Georgia, serif;
+  font-weight: 700;
+  color: #181410;
 }
 </style>

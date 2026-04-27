@@ -61,6 +61,10 @@ const props = defineProps({
   layerData:     { type: Object, default: null },   // { layer, direction, min, max, values: [...] }
   facilities:    { type: Array,  default: () => [] },
   activeLayer:   { type: String, default: 'isolation' },
+  // Set of LGA codes that DO NOT meet the active filter. Those
+  // polygons render with a desaturated style so qualifying areas
+  // stand out. AC2.4.6.
+  dimmedCodes:   { type: Set, default: () => new Set() },
 });
 
 const emit = defineEmits(['select-lga', 'viewport-change']);
@@ -133,6 +137,7 @@ onUnmounted(() => {
 watch(() => props.boundaries, renderGeo);
 watch(() => props.layerData,  () => geoLayer && restyleGeo());
 watch(() => props.facilities, renderFacilities);
+watch(() => props.dimmedCodes, () => geoLayer && restyleGeo(), { deep: true });
 
 // ── Choropleth ────────────────────────────────────────────────────────────
 function quintileBreaks(values) {
@@ -159,13 +164,15 @@ function getValueMap() {
 }
 
 function styleFor(feature, valueMap, breaks) {
-  const value = valueMap.get(feature.properties.lga_code);
+  const code  = feature.properties.lga_code;
+  const value = valueMap.get(code);
+  const dimmed = props.dimmedCodes?.has?.(code);
   return {
-    fillColor:   colorFor(value, breaks, props.layerData?.direction || 'high'),
-    weight:      1,
-    color:       '#FAFAF8',
+    fillColor:   dimmed ? '#D8D2CC' : colorFor(value, breaks, props.layerData?.direction || 'high'),
+    weight:      dimmed ? 1 : 1,
+    color:       dimmed ? '#E8E1DA' : '#FAFAF8',
     opacity:     1,
-    fillOpacity: value == null ? 0.45 : 0.82,
+    fillOpacity: dimmed ? 0.25 : (value == null ? 0.45 : 0.82),
   };
 }
 

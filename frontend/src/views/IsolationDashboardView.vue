@@ -17,8 +17,9 @@
     <main id="main-content" class="content" role="main">
 
       <header class="hero">
-        <h1>Isolation Risk Dashboard</h1>
-        <p class="lede">
+        <span class="hero-rule anim-rule" aria-hidden="true"></span>
+        <h1 class="anim-h1">Isolation Risk Dashboard</h1>
+        <p class="lede anim-lede">
           The Community Connectedness Score reflects how supported people
           are in a Victorian SA2: volunteering, household composition,
           places to gather and access to public transport.
@@ -35,9 +36,33 @@
         <RouterLink to="/" class="primary-link">Open search</RouterLink>
       </section>
 
-      <!-- Loading -->
-      <section v-else-if="loading" class="loading" aria-live="polite">
-        <p>Loading scores</p>
+      <!-- Loading - skeleton matches the IsolationScorePanel layout
+           so the page does not jump when the score arrives. -->
+      <section
+        v-else-if="loading"
+        class="panel-skeleton"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <span class="sr-only">Loading scores</span>
+        <div class="skel-head">
+          <div class="skel-titles">
+            <AppSkeleton width="220px" height="22px" />
+            <AppSkeleton width="180px" height="14px" rounded="3px" />
+          </div>
+          <AppSkeleton width="132px" height="132px" :circle="true" />
+        </div>
+        <AppSkeleton width="180px" height="18px" />
+        <div class="skel-rows">
+          <div v-for="n in 3" :key="n" class="skel-row">
+            <AppSkeleton width="60%" height="14px" />
+            <AppSkeleton width="60px" height="20px" />
+          </div>
+        </div>
+        <AppSkeleton width="180px" height="18px" />
+        <div class="skel-counts">
+          <AppSkeleton v-for="n in 4" :key="n" height="60px" rounded="4px" />
+        </div>
       </section>
 
       <!-- Error -->
@@ -49,9 +74,61 @@
 
       <!-- Main content -->
       <template v-else-if="primary">
-        <IsolationScorePanel :data="primary" />
+        <div class="scroll-reveal">
+          <IsolationScorePanel :data="primary" />
+        </div>
 
-        <section class="picker-wrap" aria-label="Add an area to compare">
+        <!-- Methodology accordion: button toggles a plain-language
+             explanation of how the CCS is built. AC2.1.5. -->
+        <section class="methodology scroll-reveal" aria-labelledby="method-h">
+          <button
+            type="button"
+            class="method-toggle"
+            :aria-expanded="methodOpen ? 'true' : 'false'"
+            aria-controls="method-body"
+            @click="methodOpen = !methodOpen"
+          >
+            <span id="method-h">How is this score calculated?</span>
+            <span class="method-chevron" :class="{ open: methodOpen }" aria-hidden="true">▾</span>
+          </button>
+          <div v-show="methodOpen" id="method-body" class="method-body">
+            <p>
+              The Community Connectedness Score is a 0 to 100 reading
+              of how supported people are likely to feel in an area. It
+              combines five things:
+            </p>
+            <ul class="method-list">
+              <li>
+                <strong>Volunteering rate</strong> from the 2021 ABS
+                Census, ranked against every Victorian SA2 (25% of the
+                score).
+              </li>
+              <li>
+                <strong>Lone-person households</strong> as a share of
+                all households in the area, also ranked statewide. A
+                higher share lowers the score (20%).
+              </li>
+              <li>
+                <strong>Community POIs</strong> within the SA2:
+                libraries, community centres, sports clubs and places
+                of worship, sourced from OpenStreetMap (35% combined).
+              </li>
+              <li>
+                <strong>Public transport frequency</strong> from PTV
+                schedules, lands in iteration 3. Treated as neutral
+                until then (20%).
+              </li>
+            </ul>
+            <p class="method-note">
+              The score is a useful starting point, not a guarantee.
+              Active community life depends on people, not just
+              numbers, so visiting a town and talking to locals before
+              committing remains the best test.
+            </p>
+          </div>
+        </section>
+
+        <section class="picker-wrap scroll-reveal" aria-label="Add an area to compare">
           <h2 class="picker-h2">Compare with another area</h2>
           <p class="picker-help" v-if="compareAreas.length === 0">
             Add up to two more areas to see them side by side.
@@ -110,9 +187,12 @@
           :areas="allAreas"
           @remove="removeCompare"
           @remove-all="clearCompare"
+          class="scroll-reveal"
         />
       </template>
     </main>
+
+    <AppFooter />
   </div>
 </template>
 
@@ -120,9 +200,14 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import AppFooter from '../components/AppFooter.vue';
+import AppSkeleton from '../components/AppSkeleton.vue';
 import IsolationScorePanel from '../components/IsolationScorePanel.vue';
 import ComparePanel from '../components/ComparePanel.vue';
+import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
+
+useScrollReveal();
 
 const route   = useRoute();
 const router  = useRouter();
@@ -135,6 +220,7 @@ const compareCodes = computed(() => {
 });
 
 const primary      = ref(null);
+const methodOpen   = ref(false);
 const compareAreas = ref([]);
 const loading      = ref(false);
 const error        = ref(null);
@@ -248,6 +334,52 @@ function clearCompare() {
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Hero entry animations - mirrors the home page's anim-* pattern. */
+@keyframes heroFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes heroRuleIn {
+  from { opacity: 0; transform: scaleX(0); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+.anim-rule { animation: heroRuleIn 0.45s ease forwards; opacity: 0; transform-origin: left; }
+.anim-h1   { animation: heroFadeUp 0.5s ease 0.08s forwards; opacity: 0; }
+.anim-lede { animation: heroFadeUp 0.5s ease 0.18s forwards; opacity: 0; }
+
+.hero-rule {
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--rust);
+  margin-bottom: 18px;
+  border-radius: 2px;
+}
+
+/* Scroll-reveal for sections below the fold. */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.55s ease var(--reveal-delay, 0s),
+              transform 0.55s ease var(--reveal-delay, 0s);
+}
+.scroll-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rule, .anim-h1, .anim-lede,
+  .scroll-reveal {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 .back-btn {
@@ -264,6 +396,10 @@ function clearCompare() {
   background: var(--bg);
 }
 .back-btn:hover { border-color: var(--rust); color: var(--rust); }
+.back-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
 
 .content { max-width: 1080px; margin: 0 auto; padding: 56px 24px 80px; }
 
@@ -289,6 +425,50 @@ h1 {
   border-radius: 6px; padding: 40px 28px;
   text-align: center;
 }
+
+/* Panel skeleton: laid out to mirror the real IsolationScorePanel
+   so swapping in real data does not push the page around. */
+.panel-skeleton {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.skel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+}
+.skel-titles { display: flex; flex-direction: column; gap: 8px; }
+.skel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.skel-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--surface);
+}
+.skel-row:last-child { border-bottom: none; }
+.skel-counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .skel-counts { grid-template-columns: repeat(2, 1fr); }
+  .skel-head { flex-direction: column; }
+}
 .empty-head {
   font-family: var(--font-display);
   font-size: 1.2rem; font-weight: 700;
@@ -306,6 +486,71 @@ h1 {
   min-height: 44px;
 }
 .primary-link:hover { background: var(--rust); }
+
+/* Methodology accordion - collapsed by default, opens on click.
+   Patterned button + region for screen readers. */
+.methodology {
+  margin-top: 18px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.method-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: 0;
+  padding: 16px 24px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--black);
+  cursor: pointer;
+  text-align: left;
+  min-height: 56px;
+}
+.method-toggle:hover { background: var(--surface); color: var(--rust); }
+.method-toggle:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: -2px;
+}
+.method-chevron {
+  font-size: 1.1rem;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+.method-chevron.open { transform: rotate(180deg); color: var(--rust); }
+
+.method-body {
+  padding: 4px 24px 22px;
+  border-top: 1px solid var(--border);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--black);
+}
+.method-body p { margin: 14px 0; }
+.method-list {
+  margin: 12px 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.method-list li::marker { color: var(--rust); font-weight: 700; }
+.method-note {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--surface);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .method-chevron { transition: none; }
+}
 
 .picker-wrap {
   margin: 24px 0;
@@ -350,8 +595,26 @@ h1 {
   border-radius: 3px;
   cursor: pointer;
   min-height: 48px;
+  position: relative;
+  transition: background 0.14s ease, padding-left 0.14s ease;
 }
-.picker-item:hover, .picker-item:focus { background: var(--surface); outline: none; }
+.picker-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 8px; bottom: 8px;
+  width: 0;
+  background: var(--rust);
+  border-radius: 2px;
+  transition: width 0.14s ease;
+}
+.picker-item:hover,
+.picker-item:focus-visible {
+  background: var(--surface);
+  outline: none;
+  padding-left: 18px;
+}
+.picker-item:hover::before,
+.picker-item:focus-visible::before { width: 3px; }
 .pi-left { display: flex; flex-direction: column; min-width: 0; }
 .pi-name { font-weight: 600; }
 .pi-lga { font-size: 0.82rem; color: var(--muted); }

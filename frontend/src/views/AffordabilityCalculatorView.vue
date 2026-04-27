@@ -15,15 +15,16 @@
     <main id="main-content" class="content" role="main">
 
       <header class="hero">
-        <h1>Rental Affordability Calculator</h1>
-        <p class="lede">
+        <span class="hero-rule anim-rule" aria-hidden="true"></span>
+        <h1 class="anim-h1">Rental Affordability Calculator</h1>
+        <p class="lede anim-lede">
           Enter a weekly income or use the Age Pension default. The
           calculator returns Victorian SA2s where the median rent fits
           within your chosen share of income.
         </p>
       </header>
 
-      <div class="layout">
+      <div class="layout scroll-reveal">
         <aside class="form-col">
           <AffordabilityForm
             :default-income="defaultIncome"
@@ -61,8 +62,25 @@
             </p>
           </div>
 
-          <div v-else-if="loading" class="state" aria-live="polite">
-            <p class="state-head">Calculating</p>
+          <div v-else-if="loading" class="results skeleton-results" aria-live="polite" aria-busy="true">
+            <span class="sr-only">Calculating</span>
+            <div v-for="n in 5" :key="n" class="result skeleton-row">
+              <div class="result-main">
+                <AppSkeleton width="22px" height="22px" :circle="true" />
+                <div class="info">
+                  <AppSkeleton width="60%" height="16px" />
+                  <AppSkeleton width="40%" height="12px" rounded="3px" />
+                </div>
+                <div class="rent">
+                  <AppSkeleton width="80px" height="18px" />
+                  <AppSkeleton width="60px" height="11px" rounded="3px" />
+                </div>
+                <div class="badge">
+                  <AppSkeleton width="92px" height="22px" rounded="3px" />
+                </div>
+              </div>
+              <AppSkeleton height="8px" rounded="4px" />
+            </div>
           </div>
 
           <div v-else-if="error" class="state error" role="alert">
@@ -85,31 +103,64 @@
               class="result"
               :class="bandClass(r.score)"
             >
-              <div class="rank" aria-hidden="true">{{ i + 1 }}</div>
-              <div class="info">
-                <RouterLink
-                  :to="{ name: 'area', params: { sa2_code: r.sa2_code } }"
-                  class="result-name"
-                >{{ r.sa2_name }}</RouterLink>
-                <p class="result-meta">
-                  <span v-if="r.lga_name">{{ r.lga_name }}</span>
-                  <span v-if="r.postcode" class="dot" aria-hidden="true">•</span>
-                  <span v-if="r.postcode">{{ r.postcode }}</span>
-                </p>
+              <div class="result-main">
+                <div class="rank" aria-hidden="true">{{ i + 1 }}</div>
+                <div class="info">
+                  <RouterLink
+                    :to="{ name: 'area', params: { sa2_code: r.sa2_code } }"
+                    class="result-name"
+                  >{{ r.sa2_name }}</RouterLink>
+                  <p class="result-meta">
+                    <span v-if="r.lga_name">{{ r.lga_name }}</span>
+                    <span v-if="r.postcode" class="dot" aria-hidden="true">•</span>
+                    <span v-if="r.postcode">{{ r.postcode }}</span>
+                  </p>
+                </div>
+                <div class="rent">
+                  <span class="rent-num">{{ formatCurrency(r.median_weekly_rent) }}</span>
+                  <span class="rent-sub">{{ r.rent_to_income_pct }}% of income</span>
+                  <span class="rent-vac" v-if="r.vacancy_rate != null">
+                    {{ formatVacancy(r.vacancy_rate) }} vacancy
+                  </span>
+                </div>
+                <div class="badge">
+                  <span class="badge-label" :class="bandClass(r.score)">{{ r.label }}</span>
+                  <span v-if="r.stress_flag" class="stress-flag">over 30% threshold</span>
+                </div>
               </div>
-              <div class="rent">
-                <span class="rent-num">{{ formatCurrency(r.median_weekly_rent) }}</span>
-                <span class="rent-sub">{{ r.rent_to_income_pct }}% of income</span>
-              </div>
-              <div class="badge">
-                <span class="badge-label" :class="bandClass(r.score)">{{ r.label }}</span>
-                <span v-if="r.stress_flag" class="stress-flag">over 30% threshold</span>
+
+              <!-- Budget stripe: visualises rent as a share of income
+                   from 0 to 60%. The dashed mark at 30% is the rental
+                   stress threshold; bar colour comes from the row band. -->
+              <div
+                class="stripe-track"
+                :class="bandClass(r.score)"
+                :aria-label="`Rent is ${r.rent_to_income_pct}% of income; rental stress threshold sits at 30%.`"
+                role="img"
+              >
+                <div
+                  class="stripe-fill"
+                  :style="{ width: stripePct(r.rent_to_income_pct) + '%' }"
+                ></div>
+                <div class="stripe-threshold" aria-hidden="true">
+                  <span class="threshold-tag">30%</span>
+                </div>
               </div>
             </li>
           </ol>
+
+          <p class="disclaimer" v-if="lastResult && lastResult.results.length">
+            <strong>A note on the numbers.</strong>
+            Median weekly rent comes from the most recent ABS dwelling
+            data, which lags real-world listings by months. Treat each
+            row as a starting point for areas worth investigating, not
+            a guaranteed quote.
+          </p>
         </section>
       </div>
     </main>
+
+    <AppFooter />
   </div>
 </template>
 
@@ -117,8 +168,13 @@
 import { ref, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
+import AppFooter from '../components/AppFooter.vue';
+import AppSkeleton from '../components/AppSkeleton.vue';
 import AffordabilityForm from '../components/AffordabilityForm.vue';
+import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
+
+useScrollReveal();
 
 const defaultIncome = ref(589.35);   // overwritten by the first call
 const lastResult    = ref(null);
@@ -166,6 +222,21 @@ function bandClass(score) {
   if (score >= 45) return 'mid';
   return 'low';
 }
+
+function formatVacancy(v) {
+  if (v == null) return '--';
+  const n = parseFloat(v);
+  if (Number.isNaN(n)) return '--';
+  return `${n.toFixed(1)}%`;
+}
+
+// The stripe scale runs from 0 to 60% of income. Anything beyond that
+// pegs the bar at full width so users see the over-budget extreme.
+function stripePct(pct) {
+  if (pct == null) return 0;
+  const clamped = Math.max(0, Math.min(60, pct));
+  return (clamped / 60) * 100;
+}
 </script>
 
 <style scoped>
@@ -177,6 +248,49 @@ function bandClass(score) {
   --font-body: 'Source Sans 3', system-ui, sans-serif;
   min-height: 100vh; background: var(--bg);
   font-family: var(--font-body); color: var(--black);
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes heroFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes heroRuleIn {
+  from { opacity: 0; transform: scaleX(0); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+.anim-rule { animation: heroRuleIn 0.45s ease forwards; opacity: 0; transform-origin: left; }
+.anim-h1   { animation: heroFadeUp 0.5s ease 0.08s forwards; opacity: 0; }
+.anim-lede { animation: heroFadeUp 0.5s ease 0.18s forwards; opacity: 0; }
+
+.hero-rule {
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--rust);
+  margin-bottom: 18px;
+  border-radius: 2px;
+}
+
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+.scroll-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rule, .anim-h1, .anim-lede,
+  .scroll-reveal {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 .back-btn {
@@ -193,6 +307,10 @@ function bandClass(score) {
   background: var(--bg);
 }
 .back-btn:hover { border-color: var(--rust); color: var(--rust); }
+.back-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
 
 .content { max-width: 1180px; margin: 0 auto; padding: 56px 24px 80px; }
 
@@ -263,13 +381,13 @@ h1 {
 }
 
 .result {
-  display: grid;
-  grid-template-columns: 36px 1fr auto auto;
-  gap: 18px;
-  align-items: center;
-  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 22px;
   border-bottom: 1px solid var(--surface);
   position: relative;
+  transition: background 0.16s ease;
 }
 .result:last-child { border-bottom: none; }
 .result::before {
@@ -278,10 +396,111 @@ h1 {
   left: 0; top: 0; bottom: 0;
   width: 3px;
   background: var(--border);
+  transition: width 0.16s ease;
 }
 .result.good::before { background: var(--good); }
 .result.mid::before  { background: var(--mid); }
 .result.low::before  { background: var(--low); }
+
+/* Subtle hover - the left accent thickens, the row tints. The link
+   inside the row already handles its own focus styling. */
+.result:hover           { background: #FAFAF8; }
+.result:hover::before   { width: 5px; }
+.result:focus-within    { background: #FAFAF8; }
+.result:focus-within::before { width: 5px; }
+
+/* Skeleton row: same shape as a real result, neutral border, no
+   hover effects. */
+.skeleton-row::before { background: var(--border) !important; width: 3px !important; }
+.skeleton-row:hover   { background: transparent; }
+.skeleton-results .result-main .info {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.skeleton-results .result-main .rent {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-end;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); border: 0;
+}
+
+.disclaimer {
+  margin: 18px 0 0;
+  padding: 14px 18px;
+  background: var(--surface);
+  border-left: 3px solid var(--muted);
+  border-radius: 0 4px 4px 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #5A5450;
+  max-width: 70ch;
+}
+.disclaimer strong {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--black);
+}
+
+.result-main {
+  display: grid;
+  grid-template-columns: 36px 1fr auto auto;
+  gap: 18px;
+  align-items: center;
+}
+
+/* Budget stripe: 0 → 60% of income. Filled portion is the rent-to-
+   income share; dashed marker at 30% is the rental-stress threshold.
+   Sits below the row content so the table reads cleanly first, then
+   the visualisation reinforces it. */
+.stripe-track {
+  --stripe-color: #C8C2BC;
+  position: relative;
+  height: 8px;
+  background: #F2EDE7;
+  border-radius: 4px;
+  margin-left: 54px;   /* line up with content past the rank column */
+  margin-right: 4px;
+}
+.stripe-track.good { --stripe-color: #4E9D6F; }
+.stripe-track.mid  { --stripe-color: #C97A2C; }
+.stripe-track.low  { --stripe-color: #D85A3C; }
+
+.stripe-fill {
+  position: absolute;
+  top: 0; left: 0;
+  height: 100%;
+  background: var(--stripe-color);
+  border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.stripe-threshold {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  /* 30% on the income scale = 50% across the 0-60 stripe. */
+  left: 50%;
+  width: 0;
+  border-left: 2px dashed #181410;
+  pointer-events: none;
+}
+.threshold-tag {
+  position: absolute;
+  bottom: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #181410;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stripe-fill { transition: none; }
+}
 
 .rank {
   font-family: var(--font-display);
@@ -325,6 +544,14 @@ h1 {
   font-size: 0.78rem;
   color: var(--muted);
 }
+.rent-vac {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
 
 .badge {
   text-align: right;
@@ -360,7 +587,7 @@ h1 {
 
 @media (max-width: 640px) {
   .content { padding: 32px 16px 48px; }
-  .result {
+  .result-main {
     grid-template-columns: 28px 1fr auto;
     gap: 12px;
   }
@@ -370,5 +597,6 @@ h1 {
     align-items: center;
     justify-content: flex-end;
   }
+  .stripe-track { margin-left: 40px; }
 }
 </style>
