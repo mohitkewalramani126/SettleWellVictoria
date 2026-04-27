@@ -61,13 +61,48 @@
         </div>
       </section>
 
-      <section v-if="loading" class="state" aria-live="polite">
-        <p>Loading service counts</p>
+      <section
+        v-if="loading"
+        class="panel-skeleton"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <span class="sr-only">Loading service counts</span>
+        <div class="skel-head">
+          <AppSkeleton width="200px" height="22px" />
+          <AppSkeleton width="120px" height="16px" rounded="3px" />
+        </div>
+        <div v-for="n in 4" :key="n" class="skel-metric">
+          <div class="skel-metric-head">
+            <AppSkeleton width="140px" height="16px" />
+            <AppSkeleton width="80px" height="18px" rounded="3px" />
+          </div>
+          <AppSkeleton height="12px" rounded="6px" />
+          <div class="skel-metric-body">
+            <AppSkeleton width="60px" height="20px" />
+            <AppSkeleton width="60px" height="20px" />
+            <AppSkeleton width="60px" height="20px" />
+            <AppSkeleton width="60px" height="20px" />
+          </div>
+        </div>
       </section>
 
       <section v-else-if="error" class="state error" role="alert">
         <p class="state-head">Could not load</p>
         <p class="state-body">{{ error }}</p>
+      </section>
+
+      <section
+        v-else-if="!sa2Code"
+        class="state empty"
+        aria-label="Pick an area to see a comparison"
+      >
+        <p class="state-head">Pick an area above</p>
+        <p class="state-body">
+          Search for a suburb or postcode to see GP, hospital, pharmacy
+          and aged-care coverage compared against the Greater Melbourne
+          baseline.
+        </p>
       </section>
 
       <HealthGapPanel v-else-if="gapData" :data="gapData" class="scroll-reveal" />
@@ -149,6 +184,7 @@ import { computed, ref, watch, onMounted } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
+import AppSkeleton from '../components/AppSkeleton.vue';
 import HealthGapPanel from '../components/HealthGapPanel.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
@@ -377,8 +413,26 @@ h1 {
   border-radius: 3px;
   cursor: pointer;
   min-height: 48px;
+  position: relative;
+  transition: background 0.14s ease, padding-left 0.14s ease;
 }
-.picker-item:hover, .picker-item:focus { background: var(--surface); outline: none; }
+.picker-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 8px; bottom: 8px;
+  width: 0;
+  background: var(--rust);
+  border-radius: 2px;
+  transition: width 0.14s ease;
+}
+.picker-item:hover,
+.picker-item:focus-visible {
+  background: var(--surface);
+  outline: none;
+  padding-left: 18px;
+}
+.picker-item:hover::before,
+.picker-item:focus-visible::before { width: 3px; }
 .pi-left { display: flex; flex-direction: column; min-width: 0; }
 .pi-name { font-weight: 600; }
 .pi-lga  { font-size: 0.82rem; color: var(--muted); }
@@ -468,6 +522,7 @@ h1 {
   text-decoration: none;
   color: inherit;
   align-items: center;
+  transition: background 0.14s ease, padding-left 0.14s ease;
 }
 .row:last-child { border-bottom: none; }
 .row-head {
@@ -478,7 +533,51 @@ h1 {
   letter-spacing: 0.04em;
   color: var(--muted);
 }
-.row-data:hover { background: #FAFAF8; }
+.row-data:hover         { background: #FAFAF8; padding-left: 18px; }
+.row-data:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: -2px;
+  background: #FAFAF8;
+}
+
+/* Panel skeleton mirrors the real HealthGapPanel layout so the page
+   doesn't shift when results land. */
+.panel-skeleton {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.skel-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+}
+.skel-metric {
+  background: #FAFAF8;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+  border-radius: 4px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.skel-metric-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.skel-metric-body {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
 .cell-name { display: flex; flex-direction: column; min-width: 0; }
 .row-area  { font-weight: 600; }
 .row-pop {
