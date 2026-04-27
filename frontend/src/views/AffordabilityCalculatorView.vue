@@ -86,25 +86,45 @@
               class="result"
               :class="bandClass(r.score)"
             >
-              <div class="rank" aria-hidden="true">{{ i + 1 }}</div>
-              <div class="info">
-                <RouterLink
-                  :to="{ name: 'area', params: { sa2_code: r.sa2_code } }"
-                  class="result-name"
-                >{{ r.sa2_name }}</RouterLink>
-                <p class="result-meta">
-                  <span v-if="r.lga_name">{{ r.lga_name }}</span>
-                  <span v-if="r.postcode" class="dot" aria-hidden="true">•</span>
-                  <span v-if="r.postcode">{{ r.postcode }}</span>
-                </p>
+              <div class="result-main">
+                <div class="rank" aria-hidden="true">{{ i + 1 }}</div>
+                <div class="info">
+                  <RouterLink
+                    :to="{ name: 'area', params: { sa2_code: r.sa2_code } }"
+                    class="result-name"
+                  >{{ r.sa2_name }}</RouterLink>
+                  <p class="result-meta">
+                    <span v-if="r.lga_name">{{ r.lga_name }}</span>
+                    <span v-if="r.postcode" class="dot" aria-hidden="true">•</span>
+                    <span v-if="r.postcode">{{ r.postcode }}</span>
+                  </p>
+                </div>
+                <div class="rent">
+                  <span class="rent-num">{{ formatCurrency(r.median_weekly_rent) }}</span>
+                  <span class="rent-sub">{{ r.rent_to_income_pct }}% of income</span>
+                </div>
+                <div class="badge">
+                  <span class="badge-label" :class="bandClass(r.score)">{{ r.label }}</span>
+                  <span v-if="r.stress_flag" class="stress-flag">over 30% threshold</span>
+                </div>
               </div>
-              <div class="rent">
-                <span class="rent-num">{{ formatCurrency(r.median_weekly_rent) }}</span>
-                <span class="rent-sub">{{ r.rent_to_income_pct }}% of income</span>
-              </div>
-              <div class="badge">
-                <span class="badge-label" :class="bandClass(r.score)">{{ r.label }}</span>
-                <span v-if="r.stress_flag" class="stress-flag">over 30% threshold</span>
+
+              <!-- Budget stripe: visualises rent as a share of income
+                   from 0 to 60%. The dashed mark at 30% is the rental
+                   stress threshold; bar colour comes from the row band. -->
+              <div
+                class="stripe-track"
+                :class="bandClass(r.score)"
+                :aria-label="`Rent is ${r.rent_to_income_pct}% of income; rental stress threshold sits at 30%.`"
+                role="img"
+              >
+                <div
+                  class="stripe-fill"
+                  :style="{ width: stripePct(r.rent_to_income_pct) + '%' }"
+                ></div>
+                <div class="stripe-threshold" aria-hidden="true">
+                  <span class="threshold-tag">30%</span>
+                </div>
               </div>
             </li>
           </ol>
@@ -172,6 +192,14 @@ function bandClass(score) {
   if (score >= 70) return 'good';
   if (score >= 45) return 'mid';
   return 'low';
+}
+
+// The stripe scale runs from 0 to 60% of income. Anything beyond that
+// pegs the bar at full width so users see the over-budget extreme.
+function stripePct(pct) {
+  if (pct == null) return 0;
+  const clamped = Math.max(0, Math.min(60, pct));
+  return (clamped / 60) * 100;
 }
 </script>
 
@@ -313,11 +341,10 @@ h1 {
 }
 
 .result {
-  display: grid;
-  grid-template-columns: 36px 1fr auto auto;
-  gap: 18px;
-  align-items: center;
-  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
   border-bottom: 1px solid var(--surface);
   position: relative;
 }
@@ -332,6 +359,65 @@ h1 {
 .result.good::before { background: var(--good); }
 .result.mid::before  { background: var(--mid); }
 .result.low::before  { background: var(--low); }
+
+.result-main {
+  display: grid;
+  grid-template-columns: 36px 1fr auto auto;
+  gap: 18px;
+  align-items: center;
+}
+
+/* Budget stripe: 0 → 60% of income. Filled portion is the rent-to-
+   income share; dashed marker at 30% is the rental-stress threshold.
+   Sits below the row content so the table reads cleanly first, then
+   the visualisation reinforces it. */
+.stripe-track {
+  --stripe-color: #C8C2BC;
+  position: relative;
+  height: 8px;
+  background: #F2EDE7;
+  border-radius: 4px;
+  margin-left: 54px;   /* line up with content past the rank column */
+  margin-right: 4px;
+}
+.stripe-track.good { --stripe-color: #4E9D6F; }
+.stripe-track.mid  { --stripe-color: #C97A2C; }
+.stripe-track.low  { --stripe-color: #D85A3C; }
+
+.stripe-fill {
+  position: absolute;
+  top: 0; left: 0;
+  height: 100%;
+  background: var(--stripe-color);
+  border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.stripe-threshold {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  /* 30% on the income scale = 50% across the 0-60 stripe. */
+  left: 50%;
+  width: 0;
+  border-left: 2px dashed #181410;
+  pointer-events: none;
+}
+.threshold-tag {
+  position: absolute;
+  bottom: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #181410;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stripe-fill { transition: none; }
+}
 
 .rank {
   font-family: var(--font-display);
@@ -410,7 +496,7 @@ h1 {
 
 @media (max-width: 640px) {
   .content { padding: 32px 16px 48px; }
-  .result {
+  .result-main {
     grid-template-columns: 28px 1fr auto;
     gap: 12px;
   }
@@ -420,5 +506,6 @@ h1 {
     align-items: center;
     justify-content: flex-end;
   }
+  .stripe-track { margin-left: 40px; }
 }
 </style>
