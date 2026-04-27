@@ -78,6 +78,56 @@
           <IsolationScorePanel :data="primary" />
         </div>
 
+        <!-- Methodology accordion: button toggles a plain-language
+             explanation of how the CCS is built. AC2.1.5. -->
+        <section class="methodology scroll-reveal" aria-labelledby="method-h">
+          <button
+            type="button"
+            class="method-toggle"
+            :aria-expanded="methodOpen ? 'true' : 'false'"
+            aria-controls="method-body"
+            @click="methodOpen = !methodOpen"
+          >
+            <span id="method-h">How is this score calculated?</span>
+            <span class="method-chevron" :class="{ open: methodOpen }" aria-hidden="true">▾</span>
+          </button>
+          <div v-show="methodOpen" id="method-body" class="method-body">
+            <p>
+              The Community Connectedness Score is a 0 to 100 reading
+              of how supported people are likely to feel in an area. It
+              combines five things:
+            </p>
+            <ul class="method-list">
+              <li>
+                <strong>Volunteering rate</strong> from the 2021 ABS
+                Census, ranked against every Victorian SA2 (25% of the
+                score).
+              </li>
+              <li>
+                <strong>Lone-person households</strong> as a share of
+                all households in the area, also ranked statewide. A
+                higher share lowers the score (20%).
+              </li>
+              <li>
+                <strong>Community POIs</strong> within the SA2:
+                libraries, community centres, sports clubs and places
+                of worship, sourced from OpenStreetMap (35% combined).
+              </li>
+              <li>
+                <strong>Public transport frequency</strong> from PTV
+                schedules, lands in iteration 3. Treated as neutral
+                until then (20%).
+              </li>
+            </ul>
+            <p class="method-note">
+              The score is a useful starting point, not a guarantee.
+              Active community life depends on people, not just
+              numbers, so visiting a town and talking to locals before
+              committing remains the best test.
+            </p>
+          </div>
+        </section>
+
         <section class="picker-wrap scroll-reveal" aria-label="Add an area to compare">
           <h2 class="picker-h2">Compare with another area</h2>
           <p class="picker-help" v-if="compareAreas.length === 0">
@@ -170,6 +220,7 @@ const compareCodes = computed(() => {
 });
 
 const primary      = ref(null);
+const methodOpen   = ref(false);
 const compareAreas = ref([]);
 const loading      = ref(false);
 const error        = ref(null);
@@ -431,6 +482,71 @@ h1 {
   min-height: 44px;
 }
 .primary-link:hover { background: var(--rust); }
+
+/* Methodology accordion - collapsed by default, opens on click.
+   Patterned button + region for screen readers. */
+.methodology {
+  margin-top: 18px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.method-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: 0;
+  padding: 16px 24px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--black);
+  cursor: pointer;
+  text-align: left;
+  min-height: 56px;
+}
+.method-toggle:hover { background: var(--surface); color: var(--rust); }
+.method-toggle:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: -2px;
+}
+.method-chevron {
+  font-size: 1.1rem;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+.method-chevron.open { transform: rotate(180deg); color: var(--rust); }
+
+.method-body {
+  padding: 4px 24px 22px;
+  border-top: 1px solid var(--border);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--black);
+}
+.method-body p { margin: 14px 0; }
+.method-list {
+  margin: 12px 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.method-list li::marker { color: var(--rust); font-weight: 700; }
+.method-note {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--surface);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .method-chevron { transition: none; }
+}
 
 .picker-wrap {
   margin: 24px 0;

@@ -64,24 +64,59 @@
       </div>
     </header>
 
+    <!-- Plain-language warning when CCS sits in the lowest band.
+         Older users skim - this puts the recommendation in front of
+         them rather than expecting them to interpret a number. -->
+    <div
+      v-if="showLowAdvisory"
+      class="advisory"
+      role="note"
+      aria-label="Community connectedness advisory"
+    >
+      <span class="advisory-icon" aria-hidden="true">!</span>
+      <p class="advisory-text">
+        This area scores below average on community connectedness. If
+        you are considering a move, visit first and check that local
+        clubs, community groups and transport will work for you.
+      </p>
+    </div>
+
     <div class="subscores">
       <h3 class="sub-h3">What drives this score</h3>
       <ul class="sub-list" role="list">
         <li class="sub-row">
-          <span class="sub-label">Volunteering rate (state percentile)</span>
-          <span class="sub-value">{{ formatPct(data.subscores?.volunteering_rate_percentile) }}</span>
+          <div class="sub-row-head">
+            <span class="sub-label">Volunteering rate (state percentile)</span>
+            <span class="sub-value">{{ formatPct(data.subscores?.volunteering_rate_percentile) }}</span>
+          </div>
+          <p
+            v-if="volunteeringSentence"
+            class="sub-interpretation"
+          >{{ volunteeringSentence }}</p>
         </li>
         <li class="sub-row">
-          <span class="sub-label">Lone-person households (state percentile)</span>
-          <span class="sub-value">{{ formatPct(data.subscores?.lone_household_percentile) }}</span>
-          <span class="sub-note">higher = more isolated</span>
+          <div class="sub-row-head">
+            <span class="sub-label">Lone-person households (state percentile)</span>
+            <span class="sub-value">{{ formatPct(data.subscores?.lone_household_percentile) }}</span>
+          </div>
+          <p
+            v-if="loneSentence"
+            class="sub-interpretation"
+          >{{ loneSentence }}</p>
         </li>
         <li class="sub-row">
-          <span class="sub-label">Public transport frequency</span>
-          <span class="sub-value">{{ formatPct(data.subscores?.transport_frequency_score) }}</span>
-          <span class="sub-note" v-if="data.subscores?.transport_frequency_score == null">
-            data lands in iteration 3
-          </span>
+          <div class="sub-row-head">
+            <span class="sub-label">Public transport frequency</span>
+            <span class="sub-value">{{ formatPct(data.subscores?.transport_frequency_score) }}</span>
+          </div>
+          <p
+            class="sub-interpretation"
+            v-if="data.subscores?.transport_frequency_score == null"
+          >Transport data is being added in iteration 3.</p>
+          <p
+            v-else-if="transportSentence"
+            class="sub-interpretation"
+          >{{ transportSentence }}</p>
         </li>
       </ul>
 
@@ -135,6 +170,62 @@ function formatPct(v) {
   if (v == null) return '--';
   return `${Math.round(parseFloat(v))}`;
 }
+
+// Plain-language interpretations. Older users skim - a sentence next
+// to a percentile number lands much faster than the number alone.
+// The bands map directly to quintiles of the state distribution.
+function ratingFromPercentile(p) {
+  if (p == null) return null;
+  if (p >= 80) return 'top';
+  if (p >= 60) return 'above';
+  if (p >= 40) return 'around';
+  if (p >= 20) return 'below';
+  return 'bottom';
+}
+
+const volunteeringSentence = computed(() => {
+  const tag = ratingFromPercentile(props.data?.subscores?.volunteering_rate_percentile);
+  if (!tag) return null;
+  return ({
+    top:    'In the top 20% of Victorian regions for community participation.',
+    above:  'Above the Victorian average for community participation.',
+    around: 'Around the Victorian average for community participation.',
+    below:  'Below the Victorian average for community participation.',
+    bottom: 'In the bottom 20% of Victorian regions for community participation.',
+  })[tag];
+});
+
+const loneSentence = computed(() => {
+  // Higher percentile = MORE lone-person households = MORE isolation risk.
+  const tag = ratingFromPercentile(props.data?.subscores?.lone_household_percentile);
+  if (!tag) return null;
+  return ({
+    top:    'A high share of people live alone, which can mean fewer everyday social contacts.',
+    above:  'An above-average share of people live alone.',
+    around: 'About the state average for people living alone.',
+    below:  'A below-average share of people live alone.',
+    bottom: 'A low share of people live alone, often a sign of strong family or shared households.',
+  })[tag];
+});
+
+const transportSentence = computed(() => {
+  const tag = ratingFromPercentile(props.data?.subscores?.transport_frequency_score);
+  if (!tag) return null;
+  return ({
+    top:    'Strong public transport, useful if driving stops being an option later.',
+    above:  'Better-than-average public transport for the area.',
+    around: 'Average public transport coverage.',
+    below:  'Limited public transport, plan for driving or lifts.',
+    bottom: 'Very limited public transport, expect to drive or arrange rides.',
+  })[tag];
+});
+
+// Show the low-CCS advisory only when the headline score sits in
+// the bottom band (matches the AC2.1.4 "bottom 25%" intent).
+const showLowAdvisory = computed(() => {
+  const s = props.data?.score;
+  return s != null && s < 35;
+});
 </script>
 
 <style scoped>
@@ -244,14 +335,16 @@ function formatPct(v) {
   margin: 0 0 24px;
 }
 .sub-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 12px;
-  align-items: baseline;
-  padding: 12px 0;
+  padding: 14px 0;
   border-bottom: 1px solid #F2EDE7;
 }
 .sub-row:last-child { border-bottom: none; }
+.sub-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
 .sub-label {
   font-size: 0.95rem;
   color: #181410;
@@ -263,11 +356,44 @@ function formatPct(v) {
   font-variant-numeric: tabular-nums;
   color: #181410;
 }
-.sub-note {
-  grid-column: 1 / -1;
-  font-size: 0.78rem;
-  color: #706B67;
-  font-style: italic;
+.sub-interpretation {
+  font-size: 0.92rem;
+  color: #5A5450;
+  margin: 6px 0 0;
+  line-height: 1.5;
+  max-width: 64ch;
+}
+
+/* Bottom-band advisory - clear, visible, plain language. */
+.advisory {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  background: #FBEAEA;
+  border-left: 4px solid #BE3B1C;
+  border-radius: 0 4px 4px 0;
+  padding: 14px 18px;
+  margin: 0 0 22px;
+}
+.advisory-icon {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #BE3B1C;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bitter', Georgia, serif;
+  font-weight: 800;
+  font-size: 1rem;
+}
+.advisory-text {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #181410;
+  line-height: 1.5;
 }
 
 .counts-grid {

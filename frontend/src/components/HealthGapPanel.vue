@@ -89,8 +89,28 @@
             <span class="cell-label">vs baseline</span>
           </div>
         </div>
+
+        <!-- Plain-language summary - turns the numbers into a sentence
+             a 70-year-old can read once. AC2.3.2 + AC2.3.3. -->
+        <p
+          v-if="metricSentence(m)"
+          class="metric-sentence"
+        >{{ metricSentence(m) }}</p>
       </li>
     </ul>
+
+    <!-- Source + recency footer. AC2.3.5. -->
+    <footer class="data-footer">
+      <p class="data-source">
+        <strong>Sources.</strong> Facility counts: OpenStreetMap, current snapshot.
+        Aged-care places: AIHW GEN data, 2024 release.
+        Population aged 65+: ABS Census 2021.
+      </p>
+      <p class="data-source muted">
+        Counts may lag real-world openings or closures. Always confirm
+        a service is open and taking patients before you rely on it.
+      </p>
+    </footer>
   </section>
 </template>
 
@@ -118,6 +138,31 @@ function formatRate(v) {
   const n = parseFloat(v);
   if (Number.isNaN(n)) return '--';
   return n.toFixed(2);
+}
+
+// Plain-language gap sentence. Examples:
+//   "40% fewer GPs per capita than the Greater Melbourne average."
+//   "Around the Greater Melbourne average for hospitals."
+//   "No GPs recorded in this area."
+// AC2.3.2 + AC2.3.3.
+function metricSentence(m) {
+  const noun = (m.label || 'this service').toLowerCase();
+  if (m.count === 0) {
+    return `No ${noun} recorded in this area.`;
+  }
+  if (m.baseline_per_1000 == null || m.rate_per_1000 == null) return null;
+  const base = parseFloat(m.baseline_per_1000);
+  const rate = parseFloat(m.rate_per_1000);
+  if (!Number.isFinite(base) || base <= 0) return null;
+  const pctDiff = ((rate - base) / base) * 100;
+  const abs = Math.abs(Math.round(pctDiff));
+  if (abs < 10) {
+    return `Around the Greater Melbourne average for ${noun}.`;
+  }
+  if (pctDiff > 0) {
+    return `${abs}% more ${noun} per capita than the Greater Melbourne average.`;
+  }
+  return `${abs}% fewer ${noun} per capita than the Greater Melbourne average.`;
 }
 
 // Per-metric scale for the visual bar. We pad max to 1.4 * the larger
@@ -312,5 +357,33 @@ function ariaForBar(m) {
 .cell-label {
   font-size: 0.78rem;
   color: #706B67;
+}
+
+.metric-sentence {
+  margin: 12px 0 0;
+  font-size: 0.92rem;
+  color: #181410;
+  line-height: 1.5;
+  padding-top: 12px;
+  border-top: 1px solid #E0DAD4;
+  max-width: 64ch;
+}
+
+.data-footer {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #E0DAD4;
+}
+.data-source {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #5A5450;
+}
+.data-source.muted { color: #706B67; }
+.data-source strong {
+  font-family: 'Bitter', Georgia, serif;
+  font-weight: 700;
+  color: #181410;
 }
 </style>
