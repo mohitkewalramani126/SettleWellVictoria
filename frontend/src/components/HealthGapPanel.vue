@@ -46,6 +46,28 @@
           <span v-else-if="data.baseline_available" class="metric-pill missing">no baseline</span>
         </div>
 
+        <!-- Visual bar: this area's rate fills the track; the baseline
+             marker shows where Greater Melbourne sits on the same scale.
+             Decorative; the cells below carry the precise values. -->
+        <div
+          v-if="barScale(m).max > 0"
+          class="bar-track"
+          :class="bandClass(m.bucket)"
+          :aria-label="ariaForBar(m)"
+          role="img"
+        >
+          <div
+            class="bar-fill"
+            :style="{ width: barScale(m).fillPct + '%' }"
+          ></div>
+          <div
+            v-if="m.baseline_per_1000 != null && barScale(m).baselinePct != null"
+            class="bar-baseline"
+            :style="{ left: barScale(m).baselinePct + '%' }"
+            :title="`Metro baseline: ${formatRate(m.baseline_per_1000)}`"
+          ><span class="baseline-tag">metro</span></div>
+        </div>
+
         <div class="metric-body">
           <div class="cell">
             <span class="cell-num">{{ m.count }}</span>
@@ -96,6 +118,30 @@ function formatRate(v) {
   const n = parseFloat(v);
   if (Number.isNaN(n)) return '--';
   return n.toFixed(2);
+}
+
+// Per-metric scale for the visual bar. We pad max to 1.4 * the larger
+// of the SA2 rate or baseline so neither sits flush against the right
+// edge. Returns the % to fill (SA2 rate) and where the baseline marker
+// should sit on the same track.
+function barScale(m) {
+  const rate = m.rate_per_1000 ?? 0;
+  const base = m.baseline_per_1000 ?? 0;
+  const max  = Math.max(rate, base) * 1.4;
+  if (!Number.isFinite(max) || max <= 0) {
+    return { max: 0, fillPct: 0, baselinePct: null };
+  }
+  return {
+    max,
+    fillPct:     Math.min(100, (rate / max) * 100),
+    baselinePct: m.baseline_per_1000 == null ? null : (base / max) * 100,
+  };
+}
+
+function ariaForBar(m) {
+  const rate = formatRate(m.rate_per_1000);
+  const base = m.baseline_per_1000 == null ? 'no baseline' : formatRate(m.baseline_per_1000);
+  return `${m.label}: this area ${rate}, metro baseline ${base}, per 1,000 over-65s`;
 }
 </script>
 
@@ -186,6 +232,62 @@ function formatRate(v) {
 .metric-pill.mid     { background: #F6E1CC; color: #A05010; }
 .metric-pill.low     { background: #F8DAD2; color: #BE3B1C; }
 .metric-pill.missing { background: #E0DAD4; color: #706B67; }
+
+/* Comparison bar - filled track for the SA2 rate, with a vertical
+   tick where the metro baseline sits on the same scale. */
+.bar-track {
+  --bar-color: #C8C2BC;
+  position: relative;
+  height: 12px;
+  background: #F2EDE7;
+  border-radius: 6px;
+  overflow: visible;
+  margin: 4px 0 22px;
+}
+.bar-track.good { --bar-color: #4E9D6F; }
+.bar-track.mid  { --bar-color: #C97A2C; }
+.bar-track.low  { --bar-color: #D85A3C; }
+
+.bar-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: var(--bar-color);
+  border-radius: 6px 0 0 6px;
+  transition: width 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.bar-fill[style*="100%"] { border-radius: 6px; }
+
+.bar-baseline {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 2px;
+  background: #181410;
+  transform: translateX(-1px);
+  border-radius: 1px;
+}
+.baseline-tag {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #181410;
+  background: #FAFAF8;
+  padding: 1px 6px;
+  border-radius: 2px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill { transition: none; }
+}
 
 .metric-body {
   display: grid;

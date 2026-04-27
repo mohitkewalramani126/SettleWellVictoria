@@ -13,17 +13,54 @@
         <h2>{{ data.sa2_name || 'Isolation Score' }}</h2>
         <p class="muted">Community Connectedness Score</p>
       </div>
-      <div class="headline" v-if="data.score != null">
-        <span class="headline-num" :class="bandClass(data.score)">
-          {{ data.score }}<span class="denom">/100</span>
-        </span>
-        <span class="headline-label" :class="bandClass(data.score)">
-          {{ data.label }}
-        </span>
+
+      <!-- Gauge ring: score 0-100 visualised as a circular sweep.
+           Stroke-dasharray trick draws the arc; stroke colour matches
+           the band class. Decorative aria-hidden; the score and label
+           below carry the meaning for assistive tech. -->
+      <div class="gauge" v-if="data.score != null" :class="bandClass(data.score)">
+        <svg
+          viewBox="0 0 120 120"
+          class="gauge-ring"
+          aria-hidden="true"
+        >
+          <circle
+            cx="60" cy="60" r="50"
+            fill="none"
+            stroke="#E0DAD4"
+            stroke-width="10"
+          />
+          <circle
+            cx="60" cy="60" r="50"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="10"
+            stroke-linecap="round"
+            :stroke-dasharray="circumference"
+            :stroke-dashoffset="dashOffset"
+            transform="rotate(-90 60 60)"
+            class="gauge-arc"
+          />
+        </svg>
+        <div class="gauge-text">
+          <span class="gauge-text-inner">
+            <span class="gauge-num">{{ data.score }}</span>
+            <span class="gauge-denom">/100</span>
+          </span>
+        </div>
+        <span class="gauge-label">{{ data.label }}</span>
       </div>
-      <div class="headline missing" v-else aria-live="polite">
-        <span class="headline-num muted-num">--</span>
-        <span class="headline-label muted">Score not yet available</span>
+
+      <div class="gauge missing" v-else aria-live="polite">
+        <svg viewBox="0 0 120 120" class="gauge-ring" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#E0DAD4" stroke-width="10"/>
+        </svg>
+        <div class="gauge-text">
+          <span class="gauge-text-inner">
+            <span class="gauge-num muted-num">--</span>
+          </span>
+        </div>
+        <span class="gauge-label muted">Score not yet available</span>
       </div>
     </header>
 
@@ -72,8 +109,19 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
   data: { type: Object, required: true },
+});
+
+// Ring geometry. r=50 → circumference ≈ 314.16. Pre-computed so we
+// don't recompute on every render.
+const circumference = 2 * Math.PI * 50;
+
+const dashOffset = computed(() => {
+  const score = Math.max(0, Math.min(100, props.data?.score ?? 0));
+  return circumference * (1 - score / 100);
 });
 
 function bandClass(score) {
@@ -117,36 +165,71 @@ function formatPct(v) {
 }
 .muted { color: #706B67; font-size: 0.95rem; margin: 0; }
 
-.headline {
+/* Circular score gauge - replaces a plain number with a polished
+   editorial visualisation. The arc colour is driven by the band class
+   so it matches the tooltip and other rings used across the site. */
+.gauge {
+  position: relative;
+  width: 132px;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  align-items: center;
+  flex-shrink: 0;
 }
-.headline-num {
+.gauge-ring {
+  width: 132px;
+  height: 132px;
+  display: block;
+}
+.gauge-arc {
+  transition: stroke-dashoffset 0.9s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gauge-arc { transition: none; }
+}
+.gauge-text {
+  position: absolute;
+  inset: 0;
+  width: 132px;
+  height: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.gauge-text-inner {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+.gauge-num {
   font-family: 'Bitter', Georgia, serif;
-  font-size: 2.6rem;
+  font-size: 2.4rem;
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  color: #181410;
 }
 .muted-num { color: #B0AAA4; }
-.denom {
+.gauge-denom {
   font-family: 'Source Sans 3', sans-serif;
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 400;
   color: #706B67;
   margin-left: 2px;
 }
-.headline-label {
-  font-size: 0.88rem;
-  font-weight: 600;
+.gauge-label {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
   letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-align: center;
 }
-.good       { color: #256840; }
-.mid        { color: #A05010; }
-.low        { color: #BE3B1C; }
+.good { color: #256840; }
+.mid  { color: #A05010; }
+.low  { color: #BE3B1C; }
 
 .sub-h3 {
   font-family: 'Bitter', Georgia, serif;
