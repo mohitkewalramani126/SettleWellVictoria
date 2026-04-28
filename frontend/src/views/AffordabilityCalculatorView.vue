@@ -176,7 +176,7 @@ import api from '../services/api';
 
 useScrollReveal();
 
-const defaultIncome = ref(589.35);   // overwritten by the first call
+const defaultIncome = ref(550.15);   // overwritten by the first call
 const lastResult    = ref(null);
 const loading       = ref(false);
 const error         = ref(null);

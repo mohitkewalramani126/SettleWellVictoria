@@ -164,23 +164,18 @@ async function getAreaProfile(req, res, next) {
     ] = await Promise.all([
 
       // Core profile - required. 404 if missing.
-      // LGA is resolved via the correspondence bridge, dominant LGA by population_ratio.
+      // sa2_profile no longer carries postcode or lga_name (Iter 2
+      // schema refactor). Postcode is sourced from sa2_postcode_map
+      // separately; LGA from sa2_lga_map.
       db.query(
-        `SELECT p.sa2_code, p.sa2_name, p.postcode, p.sa3_code,
+        `SELECT p.sa2_code, p.sa2_name, p.sa3_code,
                 p.population_total, p.population_65_plus, p.population_80_plus,
                 p.median_household_income, p.seifa_irsd, p.seifa_irsad,
                 p.lone_person_household_pct, p.volunteering_rate,
                 p.centroid_lat, p.centroid_lng,
-                lga.lga_code, lga.lga_name
+                slm.lga_code, slm.lga_name
          FROM sa2_profile p
-         LEFT JOIN LATERAL (
-           SELECT ld.lga_code, ld.lga_name
-           FROM correspondence_sa2_lga c
-           JOIN lga_dimension ld ON ld.lga_code = c.lga_code
-           WHERE c.sa2_code = p.sa2_code
-           ORDER BY c.population_ratio DESC
-           LIMIT 1
-         ) lga ON true
+         LEFT JOIN sa2_lga_map slm ON slm.sa2_code = p.sa2_code
          WHERE p.sa2_code = $1`,
         [sa2_code]
       ),
@@ -302,7 +297,7 @@ async function getAreaProfile(req, res, next) {
       sa2_name:     p.sa2_name,
       lga_code:     p.lga_code  || '',
       lga_name:     p.lga_name  || '',
-      postcode:     p.postcode,
+      postcode:     postcodes[0] || null,
       postcodes,
       sa3_code:     p.sa3_code,
       centroid_lat: p.centroid_lat,

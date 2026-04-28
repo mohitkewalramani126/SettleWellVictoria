@@ -143,7 +143,7 @@
 import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
-  defaultIncome: { type: Number, default: 589.35 },
+  defaultIncome: { type: Number, default: 550.15 },
   loading:       { type: Boolean, default: false },
 });
 
