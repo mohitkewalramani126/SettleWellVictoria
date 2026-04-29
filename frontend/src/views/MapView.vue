@@ -284,9 +284,8 @@ async function loadFilterData() {
     ccsByLga.value = new Map((iso?.values || []).map(v => [v.lga_code, v.value]));
     // Affordability layer returns median weekly rent. Convert to
     // rent-to-pension ratio (the field the filter expects).
-    // We approximate using the current single Age Pension rate; the
-    // calculator API echoes back the actual rate so this stays close.
-    const PENSION_WEEKLY = 589.35;
+    // Mirrors Sheng's pension_rate_config seed.
+    const PENSION_WEEKLY = 550.15;
     rentRatioByLga.value = new Map(
       (aff?.values || []).map(v => [
         v.lga_code,
