@@ -12,9 +12,10 @@
 
 const db = require('../db');
 
-// Fallback rate (single max basic, 20 March 2026 review). Used only
-// when pension_rate_config is missing or empty.
-const FALLBACK_PENSION_WEEKLY = 589.35;
+// Fallback rate. Mirrors what Sheng loaded into pension_rate_config
+// in iteration 2 ($550.15/week, single max basic). Used only when the
+// config table is missing or empty.
+const FALLBACK_PENSION_WEEKLY = 550.15;
 const DEFAULT_RENT_SHARE = 0.30;
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -89,25 +90,21 @@ async function calculateAffordability(req, res, next) {
 
     const includeOver = body.include_over_budget === true;
 
-    // Pull SA2s with rent data. vacancy_rate is included so the
-    // frontend can show how tight or loose the rental market is in
-    // each area (AC2.2.3).
+    // Pull SA2s with rent data. vacancy_rate included for AC2.2.3.
+    // Iter 2 schema refactor: postcode + lga_name come from
+    // sa2_postcode_map / sa2_lga_map, not sa2_profile.
     const sql = `
-      SELECT p.sa2_code, p.sa2_name, p.postcode,
+      SELECT p.sa2_code, p.sa2_name,
+             (SELECT postcode FROM sa2_postcode_map
+              WHERE sa2_code = p.sa2_code
+              ORDER BY postcode LIMIT 1) AS postcode,
              am.median_weekly_rent,
              am.vacancy_rate,
              am.rental_stress_pct,
-             lga.lga_code, lga.lga_name
+             slm.lga_code, slm.lga_name
       FROM affordability_metrics am
       JOIN sa2_profile p ON p.sa2_code = am.sa2_code
-      LEFT JOIN LATERAL (
-        SELECT ld.lga_code, ld.lga_name
-        FROM correspondence_sa2_lga c
-        JOIN lga_dimension ld ON ld.lga_code = c.lga_code
-        WHERE c.sa2_code = p.sa2_code
-        ORDER BY c.population_ratio DESC
-        LIMIT 1
-      ) lga ON true
+      LEFT JOIN sa2_lga_map slm ON slm.sa2_code = p.sa2_code
       WHERE am.median_weekly_rent IS NOT NULL
         AND am.median_weekly_rent > 0
         ${includeOver ? '' : 'AND am.median_weekly_rent <= $1'}
