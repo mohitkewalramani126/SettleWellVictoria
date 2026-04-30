@@ -9,7 +9,12 @@
   <div class="page">
     <AppNavbar aria-label="Page navigation">
       <template #left>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
       </template>
     </AppNavbar>
 
@@ -95,7 +100,7 @@
 
 <script setup>
 import { onMounted, ref } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import CareNavigatorWizard from '../components/CareNavigatorWizard.vue';
@@ -103,6 +108,12 @@ import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
 
 useScrollReveal();
+
+const router = useRouter();
+function goBack() {
+  if (window.history.length > 1) router.back();
+  else router.push('/');
+}
 
 const wizardRef     = ref(null);
 const outcome       = ref(null);
@@ -194,11 +205,14 @@ function restart() {
 }
 .back-btn {
   display: inline-flex; align-items: center;
+  gap: 6px;
   text-decoration: none; color: var(--black);
-  font-size: 0.92rem; font-weight: 600;
+  font-size: 0.95rem; font-weight: 600;
   padding: 8px 14px;
-  border: 1px solid var(--border); border-radius: 4px;
-  min-height: 36px; background: var(--bg);
+  border: 1px solid var(--muted); border-radius: 4px;
+  min-height: 44px; background: transparent;
+  cursor: pointer;
+  font-family: var(--font-body);
 }
 .back-btn:hover { border-color: var(--rust); color: var(--rust); }
 .back-btn:focus-visible {
