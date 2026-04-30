@@ -74,8 +74,14 @@ let map = null;
 let geoLayer = null;
 let facilityLayer = null;
 
-// Victoria-wide bounds. Used for initial view and the reset button.
+// Victoria-wide bounds. Used for the initial fit, the reset button,
+// AND as a hard pan boundary so users can't drift across the rest of
+// Australia. The southern edge sits below Wilsons Promontory; the
+// northern edge clears the Murray; west covers the SA border; east
+// covers the NSW border just past Mallacoota.
 const VIC_BOUNDS = [[-39.2, 140.9], [-33.9, 150.0]];
+// Slight pad so polygons near the edge don't get clipped on pan.
+const VIC_MAX_BOUNDS = [[-39.6, 140.5], [-33.5, 150.4]];
 
 // SettleWell ramp - 5 stops, terracotta to teal. Direction handled
 // at the bucket-pick stage so this array is always low-to-high.
@@ -101,12 +107,16 @@ const legendColors = PALETTE;
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 onMounted(() => {
   // Voyager rastertile basemap. No API key, free for our scale.
+  // maxBounds keeps the user inside Victoria; maxBoundsViscosity 1.0
+  // makes the boundary a hard wall rather than a rubber band.
   map = L.map(mapEl.value, {
     zoomControl: false,
     attributionControl: true,
     minZoom: 6,
     maxZoom: 14,
     preferCanvas: true,
+    maxBounds: VIC_MAX_BOUNDS,
+    maxBoundsViscosity: 1.0,
   }).fitBounds(VIC_BOUNDS);
 
   L.tileLayer(
@@ -116,10 +126,19 @@ onMounted(() => {
         '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
       subdomains: 'abcd',
       maxZoom: 19,
+      bounds: VIC_MAX_BOUNDS,
     }
   ).addTo(map);
 
   map.on('moveend', emitViewport);
+
+  // First-paint sizing fix: when the map mounts before the parent
+  // container has settled (common on hard refresh), Leaflet computes
+  // the wrong size and tiles render half-blank. invalidateSize after
+  // the next frame and again after a short delay catches both
+  // initial layout and font-load shifts.
+  requestAnimationFrame(() => map?.invalidateSize());
+  setTimeout(() => map?.invalidateSize(), 250);
 
   // If props arrived before the map mounted, render them now.
   if (props.boundaries) renderGeo();
