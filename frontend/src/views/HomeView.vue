@@ -7,14 +7,7 @@
         { label: 'How it works', href: '#how-it-works' },
         { label: 'About the data', href: '#about-data' },
       ]"
-    >
-      <template #right>
-        <div class="nav-links">
-          <a href="#how-it-works" class="nav-link">How it works</a>
-          <a href="#about-data" class="nav-link">About the data</a>
-        </div>
-      </template>
-    </AppNavbar>
+    />
 
     <main id="main-content" role="main">
 
@@ -439,8 +432,12 @@ const query        = ref('');
 const searched     = ref(false);
 const inputFocused = ref(false);
 
-// Real-time search: fires 350ms after the user stops typing.
-// Clears results immediately when the field drops below 2 characters.
+// Real-time search: fires 350ms after the user stops typing and just
+// updates the results list. Auto-navigation only happens when the
+// user explicitly picks a row (click / Enter on the result) or hits
+// the Search button. Typing "3161" used to land on the dashboard the
+// moment one match was found, even though the user might have wanted
+// to keep typing or pick a different suburb.
 let debounceTimer = null;
 watch(query, (val) => {
   clearTimeout(debounceTimer);
@@ -452,11 +449,7 @@ watch(query, (val) => {
   }
   debounceTimer = setTimeout(() => {
     searched.value = true;
-    store.search(trimmed).then(() => {
-      if (store.searchResults.length === 1) {
-        goToArea(store.searchResults[0].sa2_code);
-      }
-    });
+    store.search(trimmed);
   }, 350);
 });
 

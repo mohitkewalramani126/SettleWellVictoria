@@ -17,8 +17,9 @@ const db = require('../db');
 // config table is missing or empty.
 const FALLBACK_PENSION_WEEKLY = 550.15;
 const DEFAULT_RENT_SHARE = 0.30;
-const DEFAULT_LIMIT = 50;
-const MAX_LIMIT = 200;
+const DEFAULT_PAGE_SIZE = 25;
+const MAX_PAGE_SIZE = 100;
+const ALLOWED_SORTS = new Set(['score', 'rent_asc', 'rent_desc', 'name']);
 
 async function getPensionWeekly() {
   try {
@@ -61,6 +62,16 @@ function bucketForRent(rent, maxRent) {
   return 'red';
 }
 
+// SQL ORDER BY for the supported sort keys. The 'score' default is
+// equivalent to "best fit": cheapest rent first, with deterministic
+// alphabetical tiebreak on the SA2 name.
+function sortClause(key) {
+  if (key === 'rent_asc')  return 'am.median_weekly_rent ASC,  p.sa2_name ASC';
+  if (key === 'rent_desc') return 'am.median_weekly_rent DESC, p.sa2_name ASC';
+  if (key === 'name')      return 'p.sa2_name ASC';
+  return 'am.median_weekly_rent ASC, p.sa2_name ASC';   // 'score' default
+}
+
 async function calculateAffordability(req, res, next) {
   try {
     const body = req.body || {};
@@ -83,17 +94,42 @@ async function calculateAffordability(req, res, next) {
 
     const maxRent = weeklyIncome * rentShare;
 
-    // Limit + include-over-budget toggle.
-    let limit = parseInt(body.limit, 10);
-    if (!Number.isFinite(limit) || limit <= 0) limit = DEFAULT_LIMIT;
-    limit = Math.min(MAX_LIMIT, limit);
+    // Pagination + sort. Default behaviour returns ALL SA2s with rent
+    // data (over and under budget both) sorted by best fit, paginated
+    // 25 at a time. The frontend can request a different page size,
+    // sort key or "in-budget only" filter.
+    let page = parseInt(body.page, 10);
+    if (!Number.isFinite(page) || page < 1) page = 1;
+    let pageSize = parseInt(body.page_size, 10);
+    if (!Number.isFinite(pageSize) || pageSize <= 0) pageSize = DEFAULT_PAGE_SIZE;
+    pageSize = Math.min(MAX_PAGE_SIZE, pageSize);
+    const offset = (page - 1) * pageSize;
 
-    const includeOver = body.include_over_budget === true;
+    const sortKey = ALLOWED_SORTS.has(body.sort) ? body.sort : 'score';
+    const orderBy = sortClause(sortKey);
+
+    // Default is to include over-budget rows so users see the full
+    // ladder of options. Pass include_over_budget:false to filter to
+    // only in-budget areas (matches the old Iter 2 behaviour).
+    const includeOver = body.include_over_budget !== false;
 
     // Pull SA2s with rent data. vacancy_rate included for AC2.2.3.
     // Iter 2 schema refactor: postcode + lga_name come from
     // sa2_postcode_map / sa2_lga_map, not sa2_profile.
-    const sql = `
+    const baseFrom = `
+      FROM affordability_metrics am
+      JOIN sa2_profile p ON p.sa2_code = am.sa2_code
+      LEFT JOIN sa2_lga_map slm ON slm.sa2_code = p.sa2_code
+      WHERE am.median_weekly_rent IS NOT NULL
+        AND am.median_weekly_rent > 0
+        ${includeOver ? '' : 'AND am.median_weekly_rent <= $1'}
+    `;
+
+    const dataParams = includeOver
+      ? [pageSize, offset]
+      : [maxRent, pageSize, offset];
+
+    const dataSql = `
       SELECT p.sa2_code, p.sa2_name,
              (SELECT postcode FROM sa2_postcode_map
               WHERE sa2_code = p.sa2_code
@@ -102,18 +138,19 @@ async function calculateAffordability(req, res, next) {
              am.vacancy_rate,
              am.rental_stress_pct,
              slm.lga_code, slm.lga_name
-      FROM affordability_metrics am
-      JOIN sa2_profile p ON p.sa2_code = am.sa2_code
-      LEFT JOIN sa2_lga_map slm ON slm.sa2_code = p.sa2_code
-      WHERE am.median_weekly_rent IS NOT NULL
-        AND am.median_weekly_rent > 0
-        ${includeOver ? '' : 'AND am.median_weekly_rent <= $1'}
-      ORDER BY am.median_weekly_rent ASC
-      LIMIT ${includeOver ? '$1' : '$2'}
+      ${baseFrom}
+      ORDER BY ${orderBy}
+      LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}
     `;
 
-    const params = includeOver ? [limit] : [maxRent, limit];
-    const result = await db.query(sql, params);
+    const countSql = `SELECT COUNT(*)::int AS total ${baseFrom}`;
+    const countParams = includeOver ? [] : [maxRent];
+
+    const [result, countResult] = await Promise.all([
+      db.query(dataSql, dataParams),
+      db.query(countSql, countParams),
+    ]);
+    const totalResults = countResult.rows[0]?.total ?? 0;
 
     const results = result.rows.map(row => {
       const rent = parseFloat(row.median_weekly_rent);
@@ -139,12 +176,18 @@ async function calculateAffordability(req, res, next) {
     });
 
     res.json({
-      weekly_income: Math.round(weeklyIncome * 100) / 100,
-      income_source: incomeSource,
-      max_rent_share: rentShare,
-      max_weekly_rent: Math.round(maxRent * 100) / 100,
+      weekly_income:    Math.round(weeklyIncome * 100) / 100,
+      income_source:    incomeSource,
+      max_rent_share:   rentShare,
+      max_weekly_rent:  Math.round(maxRent * 100) / 100,
+      sort:             sortKey,
+      include_over_budget: includeOver,
+      page,
+      page_size:        pageSize,
+      total_results:    totalResults,
+      total_pages:      Math.max(1, Math.ceil(totalResults / pageSize)),
+      total_returned:   results.length,
       results,
-      total_returned: results.length,
     });
   } catch (err) {
     next(err);
