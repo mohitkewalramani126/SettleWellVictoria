@@ -5,9 +5,17 @@
 -->
 <template>
   <div class="page">
-    <AppNavbar aria-label="Page navigation">
+    <AppNavbar
+      aria-label="Page navigation"
+      :features="features"
+    >
       <template #left>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
       </template>
     </AppNavbar>
 
@@ -215,6 +223,7 @@ import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import HealthGapPanel from '../components/HealthGapPanel.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
+import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';
 
 useScrollReveal();
@@ -223,6 +232,12 @@ const route   = useRoute();
 const router  = useRouter();
 
 const sa2Code = computed(() => route.params.sa2_code || '');
+const features = computed(() => useFeatures(sa2Code.value));
+
+function goBack() {
+  if (window.history.length > 1) router.back();
+  else router.push('/');
+}
 
 const gapData = ref(null);
 const loading = ref(false);
@@ -393,15 +408,18 @@ function formatRatio(v) {
 .back-btn {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   text-decoration: none;
   color: var(--black);
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
   padding: 8px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--muted);
   border-radius: 4px;
-  min-height: 36px;
-  background: var(--bg);
+  min-height: 44px;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-body);
 }
 .back-btn:hover { border-color: var(--rust); color: var(--rust); }
 .back-btn:focus-visible {

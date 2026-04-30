@@ -8,7 +8,12 @@
   <div class="page">
     <AppNavbar aria-label="Page navigation">
       <template #left>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
       </template>
     </AppNavbar>
 
@@ -19,8 +24,14 @@
         <h1 class="anim-h1">Rental Affordability Calculator</h1>
         <p class="lede anim-lede">
           Enter a weekly income or use the Age Pension default. The
-          calculator returns Victorian SA2s where the median rent fits
-          within your chosen share of income.
+          calculator lists every Victorian SA2, sorted to suit how you
+          want to compare them. The Age Pension default is sourced from
+          <a
+            href="https://www.servicesaustralia.gov.au/how-much-age-pension-you-can-get"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ext-link"
+          >Services Australia<span class="ext-icon" aria-hidden="true">↗</span></a>.
         </p>
       </header>
 
@@ -29,7 +40,7 @@
           <AffordabilityForm
             :default-income="defaultIncome"
             :loading="loading"
-            @submit="onSubmit"
+            @submit="onFormSubmit"
           />
 
           <div class="meta-card" v-if="lastResult">
@@ -46,8 +57,8 @@
               <span class="meta-val">{{ formatCurrency(lastResult.max_weekly_rent) }}</span>
             </p>
             <p class="meta-row">
-              <span class="meta-key">Areas in budget</span>
-              <span class="meta-val">{{ lastResult.total_returned }}</span>
+              <span class="meta-key">{{ lastResult.include_over_budget === false ? 'Areas in budget' : 'Total areas with rent data' }}</span>
+              <span class="meta-val">{{ lastResult.total_results ?? lastResult.results.length }}</span>
             </p>
           </div>
         </aside>
@@ -91,12 +102,44 @@
           <div v-else-if="lastResult.results.length === 0" class="state">
             <p class="state-head">No SA2s match</p>
             <p class="state-body">
-              Nothing inside that budget. Try a higher rent share or
-              raise the income above the default.
+              No areas to show under the current filter. Turn off "in
+              budget only" to see every area with rent data.
             </p>
           </div>
 
-          <ol v-else class="results">
+          <template v-else>
+            <!-- Results toolbar: sort dropdown, in-budget toggle, and
+                 a live "showing X to Y of Z" count for context. -->
+            <div class="results-toolbar" role="toolbar" aria-label="Sort and filter results">
+              <div class="toolbar-cell">
+                <label for="sort-select">Sort by</label>
+                <select
+                  id="sort-select"
+                  v-model="sortKey"
+                  @change="onSortChange"
+                >
+                  <option value="score">Best fit (cheapest first)</option>
+                  <option value="rent_asc">Rent: low to high</option>
+                  <option value="rent_desc">Rent: high to low</option>
+                  <option value="name">Area name (A-Z)</option>
+                </select>
+              </div>
+
+              <label class="toolbar-toggle">
+                <input
+                  type="checkbox"
+                  v-model="inBudgetOnly"
+                  @change="onBudgetToggle"
+                />
+                <span>Only show areas in budget</span>
+              </label>
+
+              <p class="toolbar-count" aria-live="polite">
+                Showing <strong>{{ resultRange.start }} to {{ resultRange.end }}</strong>
+                of <strong>{{ lastResult.total_results }}</strong>
+              </p>
+            </div>
+          <ol class="results">
             <li
               v-for="(r, i) in lastResult.results"
               :key="r.sa2_code"
@@ -104,7 +147,7 @@
               :class="bandClass(r.score)"
             >
               <div class="result-main">
-                <div class="rank" aria-hidden="true">{{ i + 1 }}</div>
+                <div class="rank" aria-hidden="true">{{ resultRange.start + i }}</div>
                 <div class="info">
                   <RouterLink
                     :to="{ name: 'area', params: { sa2_code: r.sa2_code } }"
@@ -149,6 +192,46 @@
             </li>
           </ol>
 
+            <!-- Pagination - prev/next plus page numbers, capped at
+                 a visible window so the count stays readable when
+                 there are many pages. -->
+            <nav
+              v-if="lastResult.total_pages > 1"
+              class="pagination"
+              aria-label="Affordability results pagination"
+            >
+              <button
+                type="button"
+                class="page-btn"
+                :disabled="page === 1"
+                @click="goToPage(page - 1)"
+                aria-label="Previous page"
+              >← Previous</button>
+
+              <ul class="page-list" role="list">
+                <li v-for="p in pageNumbers" :key="p.key">
+                  <button
+                    v-if="p.value"
+                    type="button"
+                    class="page-num"
+                    :class="{ active: p.value === page }"
+                    :aria-current="p.value === page ? 'page' : null"
+                    @click="goToPage(p.value)"
+                  >{{ p.value }}</button>
+                  <span v-else class="page-ellipsis" aria-hidden="true">…</span>
+                </li>
+              </ul>
+
+              <button
+                type="button"
+                class="page-btn"
+                :disabled="page >= lastResult.total_pages"
+                @click="goToPage(page + 1)"
+                aria-label="Next page"
+              >Next →</button>
+            </nav>
+          </template>
+
           <p class="disclaimer" v-if="lastResult && lastResult.results.length">
             <strong>A note on the numbers.</strong>
             Median weekly rent comes from the most recent ABS dwelling
@@ -165,8 +248,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import { RouterLink } from 'vue-router';
+import { computed, ref, onMounted } from 'vue';
+import { RouterLink, useRouter } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
@@ -176,25 +259,68 @@ import api from '../services/api';
 
 useScrollReveal();
 
+const router = useRouter();
+function goBack() {
+  if (window.history.length > 1) router.back();
+  else router.push('/');
+}
+
 const defaultIncome = ref(550.15);   // overwritten by the first call
 const lastResult    = ref(null);
 const loading       = ref(false);
 const error         = ref(null);
 
+// State that drives the API request. formInputs holds the income +
+// share from the form; sort, inBudgetOnly and page can change
+// independently via the toolbar / pagination without re-submitting
+// the form.
+const formInputs   = ref({});
+const sortKey      = ref('score');
+const inBudgetOnly = ref(false);
+const page         = ref(1);
+const pageSize     = 25;
+
 onMounted(async () => {
   // Run a default calculation so the page is useful on first load.
-  // The API echoes the resolved income from pension_rate_config (or
-  // the fallback constant), which we adopt as the form default too.
-  await onSubmit({});
+  await runQuery();
 });
 
-async function onSubmit(payload) {
+async function onFormSubmit(payload) {
+  // Form submit resets to page 1 with the new income/share.
+  formInputs.value = payload || {};
+  page.value = 1;
+  await runQuery();
+}
+
+function onSortChange()    { page.value = 1; runQuery(); }
+function onBudgetToggle()  { page.value = 1; runQuery(); }
+function goToPage(n) {
+  if (!lastResult.value) return;
+  const max = lastResult.value.total_pages || 1;
+  page.value = Math.min(Math.max(1, n), max);
+  runQuery().then(() => {
+    // Keep the user oriented after a page change.
+    document.querySelector('.results-toolbar')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  });
+}
+
+async function runQuery() {
   loading.value = true;
   error.value = null;
+  const payload = {
+    ...formInputs.value,
+    sort: sortKey.value,
+    include_over_budget: !inBudgetOnly.value,
+    page: page.value,
+    page_size: pageSize,
+  };
   try {
     const res = await api.calculateAffordability(payload);
     lastResult.value = res;
-    if (payload.weekly_income == null && res.weekly_income) {
+    if (formInputs.value.weekly_income == null && res.weekly_income) {
       defaultIncome.value = res.weekly_income;
     }
   } catch (err) {
@@ -203,6 +329,33 @@ async function onSubmit(payload) {
     loading.value = false;
   }
 }
+
+// "Showing X to Y of Z" helper for the toolbar.
+const resultRange = computed(() => {
+  if (!lastResult.value) return { start: 0, end: 0 };
+  const start = (page.value - 1) * pageSize + 1;
+  const end   = Math.min(start + lastResult.value.results.length - 1, lastResult.value.total_results || 0);
+  return { start, end };
+});
+
+// Pagination number list with a sliding window so the row stays
+// readable when total_pages is large (e.g. 1, 2, 3, …, 12, 13, 14).
+const pageNumbers = computed(() => {
+  if (!lastResult.value) return [];
+  const total = lastResult.value.total_pages || 1;
+  const cur   = page.value;
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => ({ key: `p${i + 1}`, value: i + 1 }));
+  }
+  const out = [{ key: 'p1', value: 1 }];
+  if (cur > 4) out.push({ key: 'gap-l', value: null });
+  const start = Math.max(2, cur - 1);
+  const end   = Math.min(total - 1, cur + 1);
+  for (let p = start; p <= end; p++) out.push({ key: `p${p}`, value: p });
+  if (cur < total - 3) out.push({ key: 'gap-r', value: null });
+  out.push({ key: `p${total}`, value: total });
+  return out;
+});
 
 function formatCurrency(v) {
   if (v == null) return '--';
@@ -296,15 +449,18 @@ function stripePct(pct) {
 .back-btn {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   text-decoration: none;
   color: var(--black);
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
   padding: 8px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--muted);
   border-radius: 4px;
-  min-height: 36px;
-  background: var(--bg);
+  min-height: 44px;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-body);
 }
 .back-btn:hover { border-color: var(--rust); color: var(--rust); }
 .back-btn:focus-visible {
@@ -441,6 +597,156 @@ h1 {
   font-family: var(--font-display);
   font-weight: 700;
   color: var(--black);
+}
+
+/* Inline external link in the lede - underlined with a small icon. */
+.ext-link {
+  color: var(--rust);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+.ext-link:hover { color: var(--black); }
+.ext-link:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.ext-icon { font-size: 0.85em; margin-left: 2px; }
+
+/* Results toolbar - sort + in-budget toggle + count. */
+.results-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 12px 16px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 14px;
+}
+.toolbar-cell { display: flex; align-items: center; gap: 8px; }
+.toolbar-cell label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.toolbar-cell select {
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--black);
+  background: #FAFAF8;
+  cursor: pointer;
+  min-height: 40px;
+}
+.toolbar-cell select:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+  border-color: var(--rust);
+}
+.toolbar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  cursor: pointer;
+  user-select: none;
+  min-height: 40px;
+}
+.toolbar-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--rust);
+  cursor: pointer;
+}
+.toolbar-toggle input:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.toolbar-count {
+  margin: 0 0 0 auto;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.toolbar-count strong {
+  font-weight: 700;
+  color: var(--black);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pagination - prev/next + page numbers. */
+.pagination {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.page-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 9px 14px;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--black);
+  cursor: pointer;
+  min-height: 40px;
+}
+.page-btn:hover:not(:disabled) { border-color: var(--rust); color: var(--rust); }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.page-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+
+.page-list {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+}
+.page-num {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 12px;
+  height: 40px;
+  min-width: 40px;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--black);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.page-num:hover { border-color: var(--rust); color: var(--rust); }
+.page-num.active {
+  background: var(--black);
+  color: #FFFFFF;
+  border-color: var(--black);
+}
+.page-num:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.page-ellipsis {
+  padding: 0 6px;
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .result-main {
@@ -598,5 +904,14 @@ h1 {
     justify-content: flex-end;
   }
   .stripe-track { margin-left: 40px; }
+
+  .results-toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar-cell, .toolbar-toggle { width: 100%; }
+  .toolbar-cell select { flex: 1; }
+  .toolbar-count { margin: 0; text-align: center; }
+
+  .pagination { flex-wrap: wrap; justify-content: center; }
+  .page-btn { flex: 1; min-width: 100px; }
+  .page-list { order: -1; width: 100%; justify-content: center; flex-wrap: wrap; }
 }
 </style>

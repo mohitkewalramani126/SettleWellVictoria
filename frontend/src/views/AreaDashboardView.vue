@@ -33,7 +33,12 @@
   <div v-else-if="store.error" class="page">
     <AppNavbar aria-label="Page navigation">
       <template #left>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
       </template>
     </AppNavbar>
     <main class="dashboard centered-state">
@@ -46,29 +51,22 @@
   <!-- Main dashboard -->
   <div v-else-if="area" class="page">
 
-    <AppNavbar aria-label="Page navigation">
+    <AppNavbar
+      aria-label="Page navigation"
+      :features="features"
+    >
       <template #left>
         <div class="nav-divider" aria-hidden="true"></div>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
         <div class="nav-divider nav-divider-title" aria-hidden="true"></div>
         <div class="nav-title">
           <span class="nav-area">{{ area.sa2_name }}</span>
           <span class="nav-lga">{{ area.lga_name }}</span>
-        </div>
-      </template>
-      <template #right>
-        <div class="nav-actions">
-          <RouterLink :to="{ name: 'map' }" class="ghost-btn">Map</RouterLink>
-          <RouterLink :to="{ name: 'affordability' }" class="ghost-btn">Calculator</RouterLink>
-          <RouterLink
-            :to="{ name: 'health-gap', params: { sa2_code: area.sa2_code } }"
-            class="ghost-btn"
-          >Health gap</RouterLink>
-          <RouterLink :to="{ name: 'care-navigator' }" class="ghost-btn">Care</RouterLink>
-          <RouterLink
-            :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
-            class="compare-btn"
-          >Compare</RouterLink>
         </div>
       </template>
     </AppNavbar>
@@ -231,7 +229,12 @@
   <div v-else class="page">
     <AppNavbar aria-label="Page navigation">
       <template #left>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
       </template>
     </AppNavbar>
     <main class="dashboard centered-state">
@@ -252,12 +255,23 @@ import { useAreaStore } from '../stores/area';
 import AppNavbar    from '../components/AppNavbar.vue';
 import MetricCard   from '../components/MetricCard.vue';
 import ServiceCard  from '../components/ServiceCard.vue';
+import { useFeatures } from '../composables/useFeatures';
 
 const store  = useAreaStore();
 const route  = useRoute();
 const router = useRouter();
 
 const area = computed(() => store.currentArea);
+
+// Feature links keep the SA2 in their URL so a user clicking
+// "Isolation" or "Health gap" lands pre-populated for this area.
+const features = computed(() => useFeatures(route.params.sa2_code));
+
+function goBack() {
+  // Browser-back when there's history to return to; otherwise home.
+  if (window.history.length > 1) router.back();
+  else router.push('/');
+}
 
 onMounted(() => store.fetchArea(route.params.sa2_code));
 
@@ -338,24 +352,25 @@ function pharmacyStatusLabel(count) {
 /* ── Navbar passthrough styles ────────────────────────────────────────────── */
 .back-btn {
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--black);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: transparent;
-  transition: text-decoration-color 0.15s;
+  background: transparent;
+  border: 1px solid var(--text-muted, #706B67);
+  border-radius: 4px;
+  padding: 8px 14px;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
-
-.back-btn:hover { text-decoration-color: var(--black); }
+.back-btn:hover { border-color: var(--rust); color: var(--rust); }
 .back-btn:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: 3px;
-  border-radius: 3px;
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
 }
 
 .nav-divider {

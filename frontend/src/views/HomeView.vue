@@ -7,14 +7,7 @@
         { label: 'How it works', href: '#how-it-works' },
         { label: 'About the data', href: '#about-data' },
       ]"
-    >
-      <template #right>
-        <div class="nav-links">
-          <a href="#how-it-works" class="nav-link">How it works</a>
-          <a href="#about-data" class="nav-link">About the data</a>
-        </div>
-      </template>
-    </AppNavbar>
+    />
 
     <main id="main-content" role="main">
 

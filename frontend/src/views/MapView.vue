@@ -10,7 +10,12 @@
   <div class="page">
     <AppNavbar aria-label="Page navigation">
       <template #left>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
       </template>
     </AppNavbar>
 
@@ -155,7 +160,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import LeafletMap from '../components/LeafletMap.vue';
@@ -163,6 +168,12 @@ import MapLayerToggle from '../components/MapLayerToggle.vue';
 import api from '../services/api';
 
 const STORAGE_KEY = 'sw-map-filter';
+
+const router = useRouter();
+function goBack() {
+  if (window.history.length > 1) router.back();
+  else router.push('/');
+}
 
 const activeLayer = ref('isolation');
 const boundaries  = ref(null);
@@ -209,17 +220,21 @@ watch([minCcs, maxRentRatio], ([c, r]) => {
 
 // Cache of supporting layer values so the filter doesn't depend on
 // which layer is currently rendered. Loaded once on mount.
-const ccsByLga       = ref(new Map());   // lga_code → CCS
-const rentRatioByLga = ref(new Map());   // lga_code → rent-to-pension ratio
+const ccsByLga         = ref(new Map());   // lga_code → CCS
+const rentRatioByLga   = ref(new Map());   // lga_code → rent-to-pension ratio
+const filterDataLoaded = ref(false);
 
 const hasFilter = computed(() =>
   (minCcs.value > 0) || (maxRentRatio.value > 0)
 );
 
 // Set of LGA codes that DO NOT meet the filter. Empty when no filter
-// is active. AC2.4.6 - non-qualifying polygons get dimmed.
+// is active OR when the supporting data hasn't loaded yet (avoids the
+// brief "everything is dimmed" flash on hard refresh while ccsByLga
+// is still loading). AC2.4.6.
 const dimmedCodes = computed(() => {
   if (!hasFilter.value || !boundaries.value) return new Set();
+  if (!filterDataLoaded.value) return new Set();
   const out = new Set();
   for (const f of boundaries.value.features) {
     const code  = f.properties.lga_code;
@@ -292,6 +307,7 @@ async function loadFilterData() {
         v.value == null ? null : (v.value / PENSION_WEEKLY) * 100,
       ])
     );
+    filterDataLoaded.value = true;
   } catch {
     /* filter just doesn't activate; map still works */
   }
@@ -405,11 +421,14 @@ function formatSelectedValue(v) {
 
 .back-btn {
   display: inline-flex; align-items: center;
+  gap: 6px;
   text-decoration: none; color: var(--black);
-  font-size: 0.92rem; font-weight: 600;
+  font-size: 0.95rem; font-weight: 600;
   padding: 8px 14px;
-  border: 1px solid var(--border); border-radius: 4px;
-  min-height: 36px; background: var(--bg);
+  border: 1px solid var(--muted); border-radius: 4px;
+  min-height: 44px; background: transparent;
+  cursor: pointer;
+  font-family: var(--font-body);
 }
 .back-btn:hover { border-color: var(--rust); color: var(--rust); }
 .back-btn:focus-visible {
