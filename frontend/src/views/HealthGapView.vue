@@ -5,9 +5,17 @@
 -->
 <template>
   <div class="page">
-    <AppNavbar aria-label="Page navigation">
+    <AppNavbar
+      aria-label="Page navigation"
+      :features="features"
+    >
       <template #left>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
       </template>
     </AppNavbar>
 
@@ -111,9 +119,11 @@
       <section class="filter-wrap scroll-reveal" aria-label="Filter areas by service thresholds">
         <h2 class="sec-h2">Find areas that meet your minimums</h2>
         <p class="muted small">
-          Health thresholds are per 1,000 residents aged 65+. Add a CCS
-          minimum or a rent cap to combine wellbeing dimensions in the
-          same query.
+          Health thresholds use a per-1,000 over-65s rate, so areas
+          with very different populations can be compared on the same
+          scale. For reference, the Greater Melbourne average is around
+          7 GPs and 4 pharmacies per 1,000 over-65s.
+          Decimals are accepted; the up and down arrows step by 1.
         </p>
 
         <form @submit.prevent="runFilter">
@@ -121,20 +131,20 @@
             <legend>Health services</legend>
             <div class="filter-grid">
               <div class="filter-row">
-                <label for="t-gp">GP clinics</label>
-                <input id="t-gp" v-model.number="filters.gp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+                <label for="t-gp">GP clinics <span class="unit-hint">per 1,000 over-65s</span></label>
+                <input id="t-gp" v-model.number="filters.gp" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 5">
               </div>
               <div class="filter-row">
-                <label for="t-pharmacy">Pharmacies</label>
-                <input id="t-pharmacy" v-model.number="filters.pharmacy" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+                <label for="t-pharmacy">Pharmacies <span class="unit-hint">per 1,000 over-65s</span></label>
+                <input id="t-pharmacy" v-model.number="filters.pharmacy" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 3">
               </div>
               <div class="filter-row">
-                <label for="t-hospital">Hospitals</label>
-                <input id="t-hospital" v-model.number="filters.hospital" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+                <label for="t-hospital">Hospitals <span class="unit-hint">per 1,000 over-65s</span></label>
+                <input id="t-hospital" v-model.number="filters.hospital" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 1">
               </div>
               <div class="filter-row">
-                <label for="t-aged">Aged-care places</label>
-                <input id="t-aged" v-model.number="filters.aged_care" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+                <label for="t-aged">Aged-care places <span class="unit-hint">per 1,000 over-65s</span></label>
+                <input id="t-aged" v-model.number="filters.aged_care" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 50">
               </div>
             </div>
           </fieldset>
@@ -168,16 +178,19 @@
         <div v-else-if="filterResult" class="filter-result">
           <p class="muted small">
             {{ filterResult.total_returned }} area{{ filterResult.total_returned === 1 ? '' : 's' }} match.
+            Health columns show services per 1,000 residents aged 65+;
+            higher means better access. Rent % is rent as a share of
+            the single Age Pension.
           </p>
           <div v-if="filterResult.areas.length" class="result-table" role="table">
             <div class="row row-head" role="row">
               <span role="columnheader">Area</span>
-              <span role="columnheader" class="cell-num">GP</span>
-              <span role="columnheader" class="cell-num">Pharm.</span>
-              <span role="columnheader" class="cell-num">Hosp.</span>
-              <span role="columnheader" class="cell-num">Aged</span>
-              <span role="columnheader" class="cell-num">CCS</span>
-              <span role="columnheader" class="cell-num">Rent %</span>
+              <span role="columnheader" class="cell-num" title="GPs per 1,000 over-65s">GP</span>
+              <span role="columnheader" class="cell-num" title="Pharmacies per 1,000 over-65s">Pharm.</span>
+              <span role="columnheader" class="cell-num" title="Hospitals per 1,000 over-65s">Hosp.</span>
+              <span role="columnheader" class="cell-num" title="Aged-care places per 1,000 over-65s">Aged</span>
+              <span role="columnheader" class="cell-num" title="Community Connectedness Score, 0 to 100">CCS</span>
+              <span role="columnheader" class="cell-num" title="Median weekly rent as a percentage of the single Age Pension">Rent %</span>
             </div>
             <RouterLink
               v-for="a in filterResult.areas"
@@ -190,10 +203,10 @@
                 <span class="row-area">{{ a.sa2_name }}</span>
                 <span class="row-pop">{{ a.population_65_plus.toLocaleString() }} over-65s</span>
               </span>
-              <span class="cell-num" role="cell">{{ a.gp.per_1000?.toFixed(2) }}</span>
-              <span class="cell-num" role="cell">{{ a.pharmacy.per_1000?.toFixed(2) }}</span>
-              <span class="cell-num" role="cell">{{ a.hospital.per_1000?.toFixed(2) }}</span>
-              <span class="cell-num" role="cell">{{ a.aged_care.per_1000?.toFixed(2) }}</span>
+              <span class="cell-num" role="cell">{{ a.gp.per_1000?.toFixed(1) }}</span>
+              <span class="cell-num" role="cell">{{ a.pharmacy.per_1000?.toFixed(1) }}</span>
+              <span class="cell-num" role="cell">{{ a.hospital.per_1000?.toFixed(1) }}</span>
+              <span class="cell-num" role="cell">{{ a.aged_care.per_1000?.toFixed(1) }}</span>
               <span class="cell-num" role="cell">{{ a.ccs ?? '--' }}</span>
               <span class="cell-num" role="cell">{{ formatRatio(a.rent_to_pension_ratio) }}</span>
             </RouterLink>
@@ -215,6 +228,7 @@ import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import HealthGapPanel from '../components/HealthGapPanel.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
+import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';
 
 useScrollReveal();
@@ -223,6 +237,12 @@ const route   = useRoute();
 const router  = useRouter();
 
 const sa2Code = computed(() => route.params.sa2_code || '');
+const features = computed(() => useFeatures(sa2Code.value));
+
+function goBack() {
+  if (window.history.length > 1) router.back();
+  else router.push('/');
+}
 
 const gapData = ref(null);
 const loading = ref(false);
@@ -393,15 +413,18 @@ function formatRatio(v) {
 .back-btn {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   text-decoration: none;
   color: var(--black);
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
   padding: 8px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--muted);
   border-radius: 4px;
-  min-height: 36px;
-  background: var(--bg);
+  min-height: 44px;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-body);
 }
 .back-btn:hover { border-color: var(--rust); color: var(--rust); }
 .back-btn:focus-visible {
@@ -528,6 +551,15 @@ h1 {
   font-weight: 700;
   padding: 0 6px;
   color: var(--black);
+}
+.unit-hint {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 2px;
+  text-transform: none;
+  letter-spacing: normal;
 }
 .filter-grid {
   display: grid;
