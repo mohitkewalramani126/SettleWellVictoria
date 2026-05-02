@@ -24,6 +24,11 @@
       </div>
     </header>
 
+    <p class="legend-key" v-if="data.baseline_available">
+      <strong>Metro baseline</strong> = Greater Melbourne average.
+      <strong>vs baseline</strong> = how far above or below that average this area sits.
+    </p>
+
     <p class="banner" v-if="!data.baseline_available" role="status">
       Greater Melbourne baseline is not loaded yet. Showing this area's
       counts and rates without the comparison bucket.
@@ -232,6 +237,14 @@ function ariaForBar(m) {
 .sum-pill.above { background: #E2EFDA; color: #256840; }
 .sum-pill.par   { background: #F6E1CC; color: #A05010; }
 .sum-pill.below { background: #F8DAD2; color: #BE3B1C; }
+
+.legend-key {
+  font-size: 0.82rem;
+  color: #706B67;
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+.legend-key strong { color: #181410; }
 
 .banner {
   background: #F2EDE7;

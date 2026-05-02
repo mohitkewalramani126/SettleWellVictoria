@@ -448,6 +448,7 @@ h1 {
   font-family: var(--font-display);
   font-size: clamp(1.8rem, 4vw, 2.6rem);
   font-weight: 900; margin: 0 0 10px; letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 .lede {
   font-size: 1.02rem; color: var(--muted);
