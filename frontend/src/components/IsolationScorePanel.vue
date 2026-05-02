@@ -6,7 +6,7 @@
 <template>
   <section
     class="panel"
-    :aria-label="`Isolation score for ${data.sa2_name || 'this area'}`"
+    :aria-label="`Community Connectedness score for ${data.sa2_name || 'this area'}`"
   >
     <header class="panel-head">
       <div>

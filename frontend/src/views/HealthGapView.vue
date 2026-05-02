@@ -439,6 +439,7 @@ h1 {
   font-family: var(--font-display);
   font-size: clamp(2rem, 4vw, 2.8rem);
   font-weight: 900; margin: 0 0 12px; letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 .lede {
   font-size: 1.05rem; color: var(--muted);
@@ -503,10 +504,14 @@ h1 {
   border-radius: 2px;
   transition: width 0.14s ease;
 }
-.picker-item:hover,
+.picker-item:hover {
+  background: var(--surface);
+  padding-left: 18px;
+}
 .picker-item:focus-visible {
   background: var(--surface);
-  outline: none;
+  outline: 2px solid var(--rust);
+  outline-offset: -2px;
   padding-left: 18px;
 }
 .picker-item:hover::before,

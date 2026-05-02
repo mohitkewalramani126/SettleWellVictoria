@@ -83,9 +83,11 @@ const VIC_BOUNDS = [[-39.2, 140.9], [-33.9, 150.0]];
 // Slight pad so polygons near the edge don't get clipped on pan.
 const VIC_MAX_BOUNDS = [[-39.6, 140.5], [-33.5, 150.4]];
 
-// SettleWell ramp - 5 stops, terracotta to teal. Direction handled
-// at the bucket-pick stage so this array is always low-to-high.
-const PALETTE = ['#BE3B1C', '#D9806E', '#E8DDD0', '#7EAA8B', '#2D6F50'];
+// SettleWell ramp - 5 stops, brick to teal. Amber midpoint (#C49010)
+// is clearly distinct from the map background (#E8E4DF) and from both
+// the warm and cool ends. Luminance ladder: dark-medium-medium-medium-dark
+// so the gradient reads in greyscale and under deuteranopia/protanopia.
+const PALETTE = ['#8E1C14', '#CC5025', '#C49010', '#2D9280', '#1A5748'];
 const NO_DATA_FILL = '#E0DAD4';
 
 // Facility marker palette. Soft, on-brand, and visually distinct
