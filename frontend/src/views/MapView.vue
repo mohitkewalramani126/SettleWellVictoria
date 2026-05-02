@@ -260,6 +260,11 @@ const activeLayerLabel = computed(() => layerData.value?.label || activeLayer.va
 
 onMounted(async () => {
   await Promise.all([loadBoundaries(), loadLayer(), loadFilterData()]);
+  // Load facilities for the initial viewport without waiting for a
+  // pan/zoom event. The LeafletMap also emits its initial viewport
+  // after mount, but calling here guarantees facilities load even if
+  // that event fires before MapView's listeners are ready.
+  loadFacilities();
 });
 
 watch(activeLayer, loadLayer);

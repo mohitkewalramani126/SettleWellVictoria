@@ -9,7 +9,7 @@ export function useFeatures(sa2Code = null) {
 
   return [
     { key: 'map',           label: 'Map',          to: { name: 'map' } },
-    { key: 'isolation',     label: 'Isolation',    to: code
+    { key: 'isolation',     label: 'Community',    to: code
         ? { name: 'isolation', params: { sa2_code: code } }
         : { name: 'isolation' } },
     { key: 'affordability', label: 'Calculator',   to: { name: 'affordability' } },

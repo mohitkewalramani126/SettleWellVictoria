@@ -106,9 +106,10 @@ const legendColors = PALETTE;
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 onMounted(() => {
-  // Voyager rastertile basemap. No API key, free for our scale.
-  // maxBounds keeps the user inside Victoria; maxBoundsViscosity 1.0
-  // makes the boundary a hard wall rather than a rubber band.
+  // No external tile layer - the LGA GeoJSON polygons draw Victoria
+  // directly on a plain warm background. This keeps the map inside
+  // Victoria only (no NSW, SA or ocean visible) and avoids external
+  // network dependency at render time.
   map = L.map(mapEl.value, {
     zoomControl: false,
     attributionControl: true,
@@ -117,27 +118,20 @@ onMounted(() => {
     preferCanvas: true,
     maxBounds: VIC_MAX_BOUNDS,
     maxBoundsViscosity: 1.0,
-  }).fitBounds(VIC_BOUNDS);
+  });
 
-  L.tileLayer(
-    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      subdomains: 'abcd',
-      maxZoom: 19,
-      bounds: VIC_MAX_BOUNDS,
-    }
-  ).addTo(map);
-
+  // Register moveend BEFORE fitBounds so the initial positioning
+  // fires the event and triggers the parent's facility load.
   map.on('moveend', emitViewport);
+  map.fitBounds(VIC_BOUNDS);
 
-  // First-paint sizing fix: when the map mounts before the parent
-  // container has settled (common on hard refresh), Leaflet computes
-  // the wrong size and tiles render half-blank. invalidateSize after
-  // the next frame and again after a short delay catches both
-  // initial layout and font-load shifts.
-  requestAnimationFrame(() => map?.invalidateSize());
+  // First-paint sizing fix.
+  requestAnimationFrame(() => {
+    map?.invalidateSize();
+    // Emit the initial viewport so MapView can load facilities
+    // without waiting for the user to pan.
+    emitViewport();
+  });
   setTimeout(() => map?.invalidateSize(), 250);
 
   // If props arrived before the map mounted, render them now.
@@ -154,7 +148,9 @@ onUnmounted(() => {
 });
 
 watch(() => props.boundaries, renderGeo);
-watch(() => props.layerData,  () => geoLayer && restyleGeo());
+// Full re-render on layer change so any hover-highlighted polygons
+// reset cleanly when the user switches between layer tabs.
+watch(() => props.layerData, renderGeo);
 watch(() => props.facilities, renderFacilities);
 watch(() => props.dimmedCodes, () => geoLayer && restyleGeo(), { deep: true });
 
@@ -188,10 +184,11 @@ function styleFor(feature, valueMap, breaks) {
   const dimmed = props.dimmedCodes?.has?.(code);
   return {
     fillColor:   dimmed ? '#D8D2CC' : colorFor(value, breaks, props.layerData?.direction || 'high'),
-    weight:      dimmed ? 1 : 1,
-    color:       dimmed ? '#E8E1DA' : '#FAFAF8',
+    weight:      1,
+    // White borders give clean LGA separation on a tile-less background.
+    color:       dimmed ? '#D0CAC4' : '#FFFFFF',
     opacity:     1,
-    fillOpacity: dimmed ? 0.25 : (value == null ? 0.45 : 0.82),
+    fillOpacity: dimmed ? 0.25 : (value == null ? 0.45 : 0.88),
   };
 }
 
@@ -373,7 +370,7 @@ defineExpose({
   width: 100%;
   height: 100%;
   min-height: 480px;
-  background: #F2EDE7;
+  background: #E8E4DF;
   border: 1px solid #E0DAD4;
   border-radius: 6px;
   overflow: hidden;
@@ -499,8 +496,12 @@ defineExpose({
 }
 .sw-tip .t-unit { color: rgba(255,255,255,0.6); font-size: 0.75rem; }
 
-/* Hide Leaflet's stock attribution-control prefix link to keep the
-   bottom corner tidy; OSM and CARTO credits still render. */
+/* Leaflet container background matches the map-host warm neutral so
+   there is no flicker between the container and the background. */
+.leaflet-container {
+  background: #E8E4DF !important;
+}
+
 .leaflet-container .leaflet-control-attribution {
   background: rgba(255,255,255,0.85);
   font-family: 'Source Sans 3', system-ui, sans-serif;
