@@ -377,6 +377,9 @@ defineExpose({
   border-radius: 6px;
   overflow: hidden;
   font-family: 'Source Sans 3', system-ui, sans-serif;
+  /* Isolate Leaflet's internal z-index stack (zoom: 600, panes: 200-400)
+     so they never escape above the sticky navbar (z-index: 100). */
+  isolation: isolate;
 }
 .map { position: absolute; inset: 0; }
 

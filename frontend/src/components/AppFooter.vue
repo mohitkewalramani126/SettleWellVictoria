@@ -108,7 +108,7 @@ import { RouterLink } from 'vue-router';
   position: relative;
   letter-spacing: 0.02em;
   transition: color 0.15s;
-  min-height: 36px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
 }
