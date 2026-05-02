@@ -26,11 +26,11 @@
 
       <header class="hero">
         <span class="hero-rule anim-rule" aria-hidden="true"></span>
-        <h1 class="anim-h1">Isolation Risk Dashboard</h1>
+        <h1 class="anim-h1">Community Connectedness</h1>
         <p class="lede anim-lede">
           The Community Connectedness Score reflects how supported people
           are in a Victorian SA2: volunteering, household composition,
-          places to gather and access to public transport.
+          places to gather, and access to public transport.
         </p>
       </header>
 
