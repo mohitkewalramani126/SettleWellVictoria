@@ -19,6 +19,12 @@
       >Clear comparison</button>
     </header>
 
+    <div
+      class="grid-scroll"
+      role="region"
+      aria-label="Comparison table, scroll right to see all areas"
+      tabindex="0"
+    >
     <div class="grid" :style="{ '--col-count': areas.length }">
       <!-- Header row with SA2 names + remove buttons -->
       <div class="row row-head">
@@ -90,15 +96,17 @@
         </div>
       </div>
 
-      <p
-        v-if="areas.length > 1"
-        class="legend-note"
-      >
-        <strong>{{ areas[0].sa2_name || 'First area' }}</strong>
-        is the reference area. Arrows on the other columns show whether
-        each metric improves or weakens compared to it.
-      </p>
     </div>
+    </div>
+
+    <p
+      v-if="areas.length > 1"
+      class="legend-note"
+    >
+      <strong>{{ areas[0].sa2_name || 'First area' }}</strong>
+      is the reference area. Arrows on the other columns show whether
+      each metric improves or weakens compared to it.
+    </p>
   </section>
 </template>
 
@@ -243,6 +251,19 @@ function deltaAria(value, ref, direction, label) {
 }
 .muted { color: #706B67; font-size: 0.92rem; margin: 0; }
 
+/* Horizontal scroll wrapper - on narrow phones a 3-area comparison
+   table cannot fit; users can scroll right to see all columns. */
+.grid-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.grid-scroll:focus-visible {
+  outline: 2px solid #BE3B1C;
+  outline-offset: 2px;
+}
+
 .text-btn {
   background: none;
   border: 1px solid #E0DAD4;
@@ -252,7 +273,7 @@ function deltaAria(value, ref, direction, label) {
   font-weight: 600;
   color: #181410;
   cursor: pointer;
-  min-height: 36px;
+  min-height: 44px;
 }
 .text-btn:hover { border-color: #BE3B1C; color: #BE3B1C; }
 

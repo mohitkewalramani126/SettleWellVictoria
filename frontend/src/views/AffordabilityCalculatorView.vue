@@ -637,14 +637,14 @@ h1 {
 .toolbar-cell select {
   border: 1.5px solid var(--border);
   border-radius: 4px;
-  padding: 8px 12px;
+  padding: 9px 12px;
   font-family: var(--font-body);
   font-size: 0.92rem;
   font-weight: 600;
   color: var(--black);
   background: #FAFAF8;
   cursor: pointer;
-  min-height: 40px;
+  min-height: 44px;
 }
 .toolbar-cell select:focus-visible {
   outline: 3px solid var(--rust);
@@ -658,7 +658,7 @@ h1 {
   font-size: 0.92rem;
   cursor: pointer;
   user-select: none;
-  min-height: 40px;
+  min-height: 44px;
 }
 .toolbar-toggle input {
   width: 18px;
@@ -703,7 +703,7 @@ h1 {
   font-weight: 600;
   color: var(--black);
   cursor: pointer;
-  min-height: 40px;
+  min-height: 44px;
 }
 .page-btn:hover:not(:disabled) { border-color: var(--rust); color: var(--rust); }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -725,8 +725,8 @@ h1 {
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0 12px;
-  height: 40px;
-  min-width: 40px;
+  height: 44px;
+  min-width: 44px;
   font-family: var(--font-body);
   font-size: 0.92rem;
   font-weight: 600;

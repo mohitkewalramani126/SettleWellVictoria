@@ -563,6 +563,9 @@ h1 {
   height: clamp(440px, 65vh, 720px);
   border-radius: 6px;
   overflow: hidden;
+  /* Scope the banner overlay's z-index within this container so it
+     also cannot escape above the sticky navbar. */
+  isolation: isolate;
 }
 
 .banner {
@@ -674,11 +677,11 @@ h1 {
   background: none;
   border: 1px solid var(--border);
   border-radius: 4px;
-  padding: 8px 14px;
+  padding: 10px 14px;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  min-height: 36px;
+  min-height: 44px;
   color: var(--black);
 }
 .text-btn:hover { border-color: var(--rust); color: var(--rust); }
@@ -703,5 +706,15 @@ h1 {
 @media (max-width: 480px) {
   .map-wrap { height: clamp(380px, 70vh, 520px); }
   .sa2-list { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 360px) {
+  /* Single-column filter on very narrow phones. */
+  .filter-inner {
+    grid-template-columns: 1fr;
+  }
+  .filter-summary { grid-column: 1; }
+  .filter-bar .text-btn { width: 100%; }
+  .controls { gap: 10px; }
 }
 </style>
