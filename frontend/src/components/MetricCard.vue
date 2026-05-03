@@ -160,12 +160,17 @@ watch(() => props.value, (val) => {
   font-family: Georgia, serif;
 }
 
-.info-btn:hover,
+.info-btn:hover {
+  border-color: #BE3B1C;
+  color: #BE3B1C;
+  background: rgba(190,59,28,0.06);
+}
 .info-btn:focus-visible {
   border-color: #BE3B1C;
   color: #BE3B1C;
   background: rgba(190,59,28,0.06);
-  outline: none;
+  outline: 2px solid #BE3B1C;
+  outline-offset: 2px;
 }
 
 .info-btn[aria-expanded="true"] {

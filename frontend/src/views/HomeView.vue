@@ -515,7 +515,7 @@ const categories = [
     body: 'Are people in this area connected, or is isolation a real risk?',
     items: ['Volunteering rate', 'Lone-person households', 'Libraries and community centres', 'Transport frequency'],
     to: { name: 'isolation' },
-    toolLabel: 'Isolation dashboard',
+    toolLabel: 'Community connectedness',
   },
   {
     key: 'safety',
@@ -981,9 +981,8 @@ function postcodeLabel(area) {
   transition: background 0.1s;
 }
 
-.result-item:hover, .result-item:focus { background: var(--surface); }
-.result-item:focus                     { outline: none; }
-.result-item:focus-visible             { outline: 2px solid var(--rust); outline-offset: -2px; }
+.result-item:hover         { background: var(--surface); }
+.result-item:focus-visible { outline: 2px solid var(--rust); outline-offset: -2px; background: var(--surface); }
 
 .result-left {
   display: flex;

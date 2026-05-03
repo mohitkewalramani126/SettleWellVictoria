@@ -26,11 +26,11 @@
 
       <header class="hero">
         <span class="hero-rule anim-rule" aria-hidden="true"></span>
-        <h1 class="anim-h1">Isolation Risk Dashboard</h1>
+        <h1 class="anim-h1">Community Connectedness</h1>
         <p class="lede anim-lede">
           The Community Connectedness Score reflects how supported people
           are in a Victorian SA2: volunteering, household composition,
-          places to gather and access to public transport.
+          places to gather, and access to public transport.
         </p>
       </header>
 
@@ -432,6 +432,7 @@ h1 {
   font-family: var(--font-display);
   font-size: clamp(2rem, 4vw, 2.8rem);
   font-weight: 900; margin: 0 0 12px; letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 .lede {
   font-size: 1.05rem; color: var(--muted);
@@ -625,10 +626,14 @@ h1 {
   border-radius: 2px;
   transition: width 0.14s ease;
 }
-.picker-item:hover,
+.picker-item:hover {
+  background: var(--surface);
+  padding-left: 18px;
+}
 .picker-item:focus-visible {
   background: var(--surface);
-  outline: none;
+  outline: 2px solid var(--rust);
+  outline-offset: -2px;
   padding-left: 18px;
 }
 .picker-item:hover::before,
