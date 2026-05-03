@@ -11,6 +11,29 @@
 -- (noted inline).
 -- =====================================================================
 
+-- =====================================================================
+-- Teardown script for Iteration 2 Schema
+-- =====================================================================
+
+-- 1. Drop Care Navigator tables (drop child options before parent questions)
+DROP TABLE IF EXISTS care_navigator_options CASCADE;
+DROP TABLE IF EXISTS care_navigator_questions CASCADE;
+DROP TABLE IF EXISTS care_navigator_outcomes CASCADE;
+
+-- 2. Drop Map Layer Cache
+DROP TABLE IF EXISTS map_layer_cache CASCADE;
+
+-- 3. Drop SA2 Geometry
+DROP TABLE IF EXISTS sa2_geometry CASCADE;
+
+-- 4. Drop Metro Baseline Metrics
+DROP TABLE IF EXISTS metro_baseline_metrics CASCADE;
+
+-- 5. Drop Pension Rate Config
+DROP TABLE IF EXISTS pension_rate_config CASCADE;
+
+-- 6. Drop SA2 Representative Postcode
+DROP TABLE IF EXISTS sa2_representative_postcode CASCADE;
 
 -- =====================================================================
 -- BLOCK 1: SA2 representative postcode (carry-over fix from Iteration 1)
@@ -27,7 +50,7 @@
 --     postcode      CHAR(4) NOT NULL,
 --     overlap_count INTEGER
 -- );
---
+
 -- INSERT INTO sa2_representative_postcode (sa2_code, postcode, overlap_count)
 -- SELECT sa2_code, postcode, cnt
 -- FROM (
@@ -41,6 +64,7 @@
 --   GROUP BY sa2_code, postcode
 -- ) ranked
 -- WHERE rk = 1;
+
 
 
 -- =====================================================================
@@ -90,20 +114,20 @@
 --
 -- Owner: Yash (load + simplify), Anmol (serve via /api/map/sa2-boundaries).
 --
--- CREATE EXTENSION IF NOT EXISTS postgis;
---
--- CREATE TABLE sa2_geometry (
---     sa2_code         CHAR(9) PRIMARY KEY REFERENCES sa2_profile(sa2_code),
---     geom             GEOMETRY(MultiPolygon, 4326) NOT NULL,
---     geom_simplified  GEOMETRY(MultiPolygon, 4326),
---     bbox_min_lng     NUMERIC(9,6),
---     bbox_min_lat     NUMERIC(9,6),
---     bbox_max_lng     NUMERIC(9,6),
---     bbox_max_lat     NUMERIC(9,6)
--- );
---
--- CREATE INDEX sa2_geometry_geom_idx
---     ON sa2_geometry USING GIST (geom_simplified);
+ CREATE EXTENSION IF NOT EXISTS postgis;
+
+ CREATE TABLE sa2_geometry (
+     sa2_code         CHAR(9) PRIMARY KEY REFERENCES sa2_profile(sa2_code),
+     geom             GEOMETRY(MultiPolygon, 4326) NOT NULL,
+     geom_simplified  GEOMETRY(MultiPolygon, 4326),
+     bbox_min_lng     NUMERIC(9,6),
+     bbox_min_lat     NUMERIC(9,6),
+     bbox_max_lng     NUMERIC(9,6),
+     bbox_max_lat     NUMERIC(9,6)
+ );
+
+ CREATE INDEX sa2_geometry_geom_idx
+     ON sa2_geometry USING GIST (geom_simplified);
 
 
 -- =====================================================================
@@ -115,14 +139,14 @@
 --
 -- Owner: Anmol.
 --
--- CREATE TABLE map_layer_cache (
---     sa2_code   CHAR(9) REFERENCES sa2_profile(sa2_code),
---     layer      VARCHAR(40),    -- isolation | affordability | health_gap
---     value      NUMERIC(10,4),
---     bucket     VARCHAR(20),    -- green | amber | red
---     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
---     PRIMARY KEY (sa2_code, layer)
--- );
+ CREATE TABLE map_layer_cache (
+     sa2_code   CHAR(9) REFERENCES sa2_profile(sa2_code),
+     layer      VARCHAR(40),    -- isolation | affordability | health_gap
+     value      NUMERIC(10,4),
+     bucket     VARCHAR(20),    -- green | amber | red
+     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+     PRIMARY KEY (sa2_code, layer)
+ );
 
 
 -- =====================================================================
@@ -135,24 +159,24 @@
 --
 -- Owner: Shunda (content), Anmol (tables + API).
 --
--- CREATE TABLE care_navigator_questions (
---     question_id  VARCHAR(40) PRIMARY KEY,
---     prompt       TEXT NOT NULL,
---     order_index  INTEGER,
---     active       BOOLEAN DEFAULT TRUE
--- );
---
--- CREATE TABLE care_navigator_options (
---     option_id        VARCHAR(40) PRIMARY KEY,
---     question_id      VARCHAR(40) REFERENCES care_navigator_questions(question_id),
---     label            TEXT NOT NULL,
---     next_question_id VARCHAR(40),
---     outcome_tag      VARCHAR(40)   -- e.g. in_home_support, residential, carer_support
--- );
---
--- CREATE TABLE care_navigator_outcomes (
---     outcome_tag    VARCHAR(40) PRIMARY KEY,
---     headline       TEXT NOT NULL,
---     description    TEXT,
---     resource_links JSONB
--- );
+ CREATE TABLE care_navigator_questions (
+     question_id  VARCHAR(40) PRIMARY KEY,
+     prompt       TEXT NOT NULL,
+     order_index  INTEGER,
+     active       BOOLEAN DEFAULT TRUE
+ );
+
+ CREATE TABLE care_navigator_options (
+     option_id        VARCHAR(40) PRIMARY KEY,
+     question_id      VARCHAR(40) REFERENCES care_navigator_questions(question_id),
+     label            TEXT NOT NULL,
+     next_question_id VARCHAR(40),
+     outcome_tag      VARCHAR(40)   -- e.g. in_home_support, residential, carer_support
+ );
+
+ CREATE TABLE care_navigator_outcomes (
+     outcome_tag    VARCHAR(40) PRIMARY KEY,
+     headline       TEXT NOT NULL,
+     description    TEXT,
+     resource_links JSONB
+ );

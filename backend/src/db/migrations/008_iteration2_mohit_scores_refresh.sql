@@ -1,15 +1,32 @@
+-- ============================================================
+-- 008_iteration2_mohit_scores_refresh.sql
+-- Iteration 2 - Mohit
+--
+-- Refreshes community_connectedness_score with the Iter 2 weighting
+-- and computes the new wellbeing_access_score (WAS).
+--
+-- Fixes applied: 
+-- 1. Corrected Percentile logic to handle NULLs correctly.
+-- 2. Explicit CROSS JOINs for summary ranges.
+-- ============================================================
+
 -- 1. Make sure every SA2 has a community_scores row.
 INSERT INTO community_scores (sa2_code)
 SELECT sa2_code FROM sa2_profile
 ON CONFLICT (sa2_code) DO NOTHING;
 
 -- 2. Refresh the percentile columns from sa2_profile.
+-- FIX: Partitioning by NULL ensures missing data stays NULL rather than getting rank 0.
 UPDATE community_scores cs
 SET volunteering_rate_percentile = sub.pct
 FROM (
     SELECT sa2_code,
-           ROUND((100 * PERCENT_RANK() OVER (
-               ORDER BY volunteering_rate NULLS FIRST))::numeric, 2) AS pct
+           CASE 
+             WHEN volunteering_rate IS NULL THEN NULL
+             ELSE ROUND((100 * PERCENT_RANK() OVER (
+                 PARTITION BY (volunteering_rate IS NULL) 
+                 ORDER BY volunteering_rate ASC))::numeric, 2) 
+           END AS pct
     FROM sa2_profile
 ) sub
 WHERE cs.sa2_code = sub.sa2_code;
@@ -18,19 +35,17 @@ UPDATE community_scores cs
 SET lone_household_percentile = sub.pct
 FROM (
     SELECT sa2_code,
-           ROUND((100 * PERCENT_RANK() OVER (
-               ORDER BY lone_person_household_pct NULLS FIRST))::numeric, 2) AS pct
+           CASE 
+             WHEN lone_person_household_pct IS NULL THEN NULL
+             ELSE ROUND((100 * PERCENT_RANK() OVER (
+                 PARTITION BY (lone_person_household_pct IS NULL) 
+                 ORDER BY lone_person_household_pct ASC))::numeric, 2) 
+           END AS pct
     FROM sa2_profile
 ) sub
 WHERE cs.sa2_code = sub.sa2_code;
 
 -- 3. Refresh CCS using the Iter 2 weights.
---    CCS = 0.25 * volunteering_rate_percentile
---        + 0.20 * (100 - lone_household_percentile)
---        + 0.15 * norm(community_poi_count)
---        + 0.10 * norm(library_count)
---        + 0.10 * norm(community_centre_count)
---        + 0.20 * transport_frequency_score
 WITH ranges AS (
     SELECT
         MIN(community_poi_count)    AS min_poi, MAX(community_poi_count)    AS max_poi,
@@ -56,12 +71,6 @@ SET community_connectedness_score = ROUND((
 FROM ranges r;
 
 -- 4. Compute Wellbeing Access Score.
---    WAS = 0.30 * norm(gp_per_1000_over_65)
---        + 0.15 * norm(pharmacy_per_1000_over_65)
---        + 0.10 * norm(library_count)
---        + 0.10 * norm(community_centre_count)
---        + 0.15 * norm(aged_care_places_per_1000)
---        + 0.20 * transport_frequency_score
 WITH gp_counts AS (
     SELECT sa2_code, COUNT(*) AS cnt
     FROM facility_locations
@@ -119,7 +128,9 @@ SET wellbeing_access_score = ROUND((
                                  / (r.max_ac - r.min_ac) END
       + 0.20 * COALESCE(cs.transport_frequency_score, 50)
     )::numeric, 2)
-FROM metrics m, ranges r, poi_ranges pr
+FROM metrics m
+CROSS JOIN ranges r
+CROSS JOIN poi_ranges pr
 WHERE cs.sa2_code = m.sa2_code;
 
 COMMIT;
