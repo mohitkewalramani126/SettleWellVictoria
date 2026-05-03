@@ -168,25 +168,28 @@
                 </div>
                 <div class="badge">
                   <span class="badge-label" :class="bandClass(r.score)">{{ r.label }}</span>
-                  <span v-if="r.stress_flag" class="stress-flag">over 30% threshold</span>
+                  <span v-if="r.stress_flag" class="stress-flag">over {{ thresholdPct }}%</span>
                 </div>
               </div>
 
-              <!-- Budget stripe: visualises rent as a share of income
-                   from 0 to 60%. The dashed mark at 30% is the rental
-                   stress threshold; bar colour comes from the row band. -->
+              <!-- Budget stripe: 0-60% scale. Filled bar = rent share;
+                   dashed marker = the threshold the user submitted. -->
               <div
                 class="stripe-track"
                 :class="bandClass(r.score)"
-                :aria-label="`Rent is ${r.rent_to_income_pct}% of income; rental stress threshold sits at 30%.`"
+                :aria-label="`Rent is ${r.rent_to_income_pct}% of income; budget cap is ${thresholdPct}%.`"
                 role="img"
               >
                 <div
                   class="stripe-fill"
                   :style="{ width: stripePct(r.rent_to_income_pct) + '%' }"
                 ></div>
-                <div class="stripe-threshold" aria-hidden="true">
-                  <span class="threshold-tag">30%</span>
+                <div
+                  class="stripe-threshold"
+                  aria-hidden="true"
+                  :style="{ left: thresholdLeft + '%' }"
+                >
+                  <span class="threshold-tag">{{ thresholdPct }}%</span>
                 </div>
               </div>
             </li>
@@ -383,6 +386,21 @@ function formatVacancy(v) {
   return `${n.toFixed(1)}%`;
 }
 
+// Threshold that was used for the current results. Defaults to 30
+// (rental-stress rule) when no form has been submitted yet.
+const thresholdPct = computed(() => {
+  const share = formInputs.value?.max_rent_share;
+  if (!Number.isFinite(share)) return 30;
+  return Math.round(share * 100);
+});
+
+// Position of the threshold marker expressed as a percentage of the
+// 0-60 stripe track width, mirroring stripePct's scale.
+const thresholdLeft = computed(() => {
+  const clamped = Math.max(0, Math.min(60, thresholdPct.value));
+  return (clamped / 60) * 100;
+});
+
 // The stripe scale runs from 0 to 60% of income. Anything beyond that
 // pegs the bar at full width so users see the over-budget extreme.
 function stripePct(pct) {
@@ -475,6 +493,7 @@ h1 {
   font-family: var(--font-display);
   font-size: clamp(2rem, 4vw, 2.8rem);
   font-weight: 900; margin: 0 0 12px; letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 .lede {
   font-size: 1.05rem; color: var(--muted);
@@ -636,14 +655,14 @@ h1 {
 .toolbar-cell select {
   border: 1.5px solid var(--border);
   border-radius: 4px;
-  padding: 8px 12px;
+  padding: 9px 12px;
   font-family: var(--font-body);
   font-size: 0.92rem;
   font-weight: 600;
   color: var(--black);
   background: #FAFAF8;
   cursor: pointer;
-  min-height: 40px;
+  min-height: 44px;
 }
 .toolbar-cell select:focus-visible {
   outline: 3px solid var(--rust);
@@ -657,7 +676,7 @@ h1 {
   font-size: 0.92rem;
   cursor: pointer;
   user-select: none;
-  min-height: 40px;
+  min-height: 44px;
 }
 .toolbar-toggle input {
   width: 18px;
@@ -702,7 +721,7 @@ h1 {
   font-weight: 600;
   color: var(--black);
   cursor: pointer;
-  min-height: 40px;
+  min-height: 44px;
 }
 .page-btn:hover:not(:disabled) { border-color: var(--rust); color: var(--rust); }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -724,8 +743,8 @@ h1 {
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0 12px;
-  height: 40px;
-  min-width: 40px;
+  height: 44px;
+  min-width: 44px;
   font-family: var(--font-body);
   font-size: 0.92rem;
   font-weight: 600;
@@ -786,7 +805,8 @@ h1 {
   position: absolute;
   top: -4px;
   bottom: -4px;
-  /* 30% on the income scale = 50% across the 0-60 stripe. */
+  /* Default to 30% (= 50% of the 0-60 stripe). Overridden by :style
+     binding so it tracks whatever threshold the user submitted. */
   left: 50%;
   width: 0;
   border-left: 2px dashed #181410;

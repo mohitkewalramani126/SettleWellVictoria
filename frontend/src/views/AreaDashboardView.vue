@@ -208,6 +208,23 @@
         </div>
       </div>
 
+      <!-- Compare CTA - links through to the isolation page where the
+           side-by-side comparison tool lives. -->
+      <RouterLink
+        :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
+        class="compare-cta anim-4"
+        aria-label="Compare this area with others"
+      >
+        <div class="compare-cta-text">
+          <span class="compare-cta-label">Compare with another area</span>
+          <span class="compare-cta-hint">
+            See how {{ area.sa2_name }} stacks up on community connectedness,
+            volunteering rates and transport against any other Victorian area.
+          </span>
+        </div>
+        <span class="compare-cta-arrow" aria-hidden="true">→</span>
+      </RouterLink>
+
       <!-- Context note - tells the user what the scores actually mean -->
       <div class="context-box anim-4">
         <p class="context-heading">How to read these scores</p>
@@ -695,6 +712,58 @@ function pharmacyStatusLabel(count) {
   height: 52px;
   background: rgba(255,255,255,0.1);
   flex-shrink: 0;
+}
+
+/* ── Compare CTA ──────────────────────────────────────────────────────────── */
+.compare-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--black);
+  border-radius: 0 6px 6px 0;
+  padding: 18px 22px;
+  margin-bottom: 18px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-left-color 0.15s, background 0.15s;
+}
+.compare-cta:hover {
+  border-left-color: var(--rust);
+  background: #FAFAF8;
+}
+.compare-cta:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.compare-cta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.compare-cta-label {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.compare-cta-hint {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.compare-cta-arrow {
+  font-size: 1.3rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.15s, color 0.15s;
+}
+.compare-cta:hover .compare-cta-arrow {
+  color: var(--rust);
+  transform: translateX(4px);
 }
 
 /* ── Context explanation box ──────────────────────────────────────────────── */

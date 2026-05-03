@@ -24,6 +24,11 @@
       </div>
     </header>
 
+    <p class="legend-key" v-if="data.baseline_available">
+      <strong>Metro baseline</strong> = Greater Melbourne average.
+      <strong>vs baseline</strong> = how far above or below that average this area sits.
+    </p>
+
     <p class="banner" v-if="!data.baseline_available" role="status">
       Greater Melbourne baseline is not loaded yet. Showing this area's
       counts and rates without the comparison bucket.
@@ -46,26 +51,29 @@
           <span v-else-if="data.baseline_available" class="metric-pill missing">no baseline</span>
         </div>
 
-        <!-- Visual bar: this area's rate fills the track; the baseline
-             marker shows where Greater Melbourne sits on the same scale.
-             Decorative; the cells below carry the precise values. -->
+        <!-- Two-row comparison bar: top row = this area, bottom = Melbourne avg.
+             Both share the same scale so lengths are directly comparable. -->
         <div
           v-if="barScale(m).max > 0"
-          class="bar-track"
+          class="compare-bars"
           :class="bandClass(m.bucket)"
           :aria-label="ariaForBar(m)"
           role="img"
         >
-          <div
-            class="bar-fill"
-            :style="{ width: barScale(m).fillPct + '%' }"
-          ></div>
-          <div
-            v-if="m.baseline_per_1000 != null && barScale(m).baselinePct != null"
-            class="bar-baseline"
-            :style="{ left: barScale(m).baselinePct + '%' }"
-            :title="`Metro baseline: ${formatRate(m.baseline_per_1000)}`"
-          ><span class="baseline-tag">metro</span></div>
+          <div class="bar-row">
+            <span class="bar-label">This area</span>
+            <div class="bar-wrap">
+              <div class="bar-fill area" :style="{ width: barScale(m).fillPct + '%' }"></div>
+            </div>
+            <span class="bar-val">{{ formatRate(m.rate_per_1000) }}</span>
+          </div>
+          <div class="bar-row" v-if="m.baseline_per_1000 != null">
+            <span class="bar-label">Melbourne avg</span>
+            <div class="bar-wrap">
+              <div class="bar-fill metro" :style="{ width: barScale(m).baselinePct + '%' }"></div>
+            </div>
+            <span class="bar-val muted">{{ formatRate(m.baseline_per_1000) }}</span>
+          </div>
         </div>
 
         <div class="metric-body">
@@ -230,6 +238,14 @@ function ariaForBar(m) {
 .sum-pill.par   { background: #F6E1CC; color: #A05010; }
 .sum-pill.below { background: #F8DAD2; color: #BE3B1C; }
 
+.legend-key {
+  font-size: 0.82rem;
+  color: #706B67;
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+.legend-key strong { color: #181410; }
+
 .banner {
   background: #F2EDE7;
   border-left: 3px solid #A05010;
@@ -278,57 +294,54 @@ function ariaForBar(m) {
 .metric-pill.low     { background: #F8DAD2; color: #BE3B1C; }
 .metric-pill.missing { background: #E0DAD4; color: #706B67; }
 
-/* Comparison bar - filled track for the SA2 rate, with a vertical
-   tick where the metro baseline sits on the same scale. */
-.bar-track {
+/* Two-row comparison bars: this area (top) vs Melbourne avg (bottom).
+   Both bars share the same max scale so lengths directly compare. */
+.compare-bars {
   --bar-color: #C8C2BC;
-  position: relative;
-  height: 12px;
-  background: #F2EDE7;
-  border-radius: 6px;
-  overflow: visible;
-  margin: 4px 0 22px;
+  margin: 10px 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
-.bar-track.good { --bar-color: #4E9D6F; }
-.bar-track.mid  { --bar-color: #C97A2C; }
-.bar-track.low  { --bar-color: #D85A3C; }
+.compare-bars.good { --bar-color: #4E9D6F; }
+.compare-bars.mid  { --bar-color: #C97A2C; }
+.compare-bars.low  { --bar-color: #D85A3C; }
 
-.bar-fill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  background: var(--bar-color);
-  border-radius: 6px 0 0 6px;
-  transition: width 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+.bar-row {
+  display: grid;
+  grid-template-columns: 100px 1fr 56px;
+  gap: 10px;
+  align-items: center;
 }
-.bar-fill[style*="100%"] { border-radius: 6px; }
-
-.bar-baseline {
-  position: absolute;
-  top: -6px;
-  bottom: -6px;
-  width: 2px;
-  background: #181410;
-  transform: translateX(-1px);
-  border-radius: 1px;
-}
-.baseline-tag {
-  position: absolute;
-  top: -16px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #181410;
-  background: #FAFAF8;
-  padding: 1px 6px;
-  border-radius: 2px;
+.bar-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #706B67;
   white-space: nowrap;
-  pointer-events: none;
 }
+.bar-wrap {
+  background: #F2EDE7;
+  border-radius: 4px;
+  height: 10px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.bar-fill.area  { background: var(--bar-color); }
+.bar-fill.metro { background: #B8B4B0; }
+
+.bar-val {
+  font-family: 'Bitter', Georgia, serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #181410;
+}
+.bar-val.muted { color: #706B67; }
 
 @media (prefers-reduced-motion: reduce) {
   .bar-fill { transition: none; }
