@@ -19,8 +19,9 @@ DROP TABLE IF EXISTS correspondence_sa2_lga CASCADE;
 DROP TABLE IF EXISTS community_scores CASCADE;
 DROP TABLE IF EXISTS affordability_metrics CASCADE;
 DROP TABLE IF EXISTS facility_locations CASCADE;
+DROP TABLE IF EXISTS sa2_representative_postcode CASCADE;
 DROP TABLE IF EXISTS sa2_postcode_map CASCADE;
-
+DROP TABLE IF EXISTS sa2_lga_map CASCADE;
 
 -- =====================================================================
 -- PHASE 2: CREATE SCHEMA
@@ -31,7 +32,7 @@ CREATE TABLE sa2_profile (
     sa2_code                  CHAR(9) PRIMARY KEY,
     sa2_name                  VARCHAR(100),
     sa3_code                  VARCHAR(9),
-    postcode                  CHAR(4),
+--    postcode                  CHAR(4),
     population_total          INTEGER,
     population_65_plus        INTEGER,
     population_80_plus        INTEGER,
@@ -139,21 +140,47 @@ CREATE TABLE facility_locations (
     longitude     DECIMAL(9,6)   NOT NULL,
     geom          GEOMETRY(Point, 4326),
     osm_id        BIGINT,
-    data_source   VARCHAR(50)    CHECK (data_source IN ('openstreetmap', 'gen_aged_care')),
+    data_source   VARCHAR(50)    CHECK (data_source IN ('openstreetmap', 'gen_aged_care', 'nhsd')),
     created_at    TIMESTAMPTZ    DEFAULT NOW()
 );
 
 -- 10. SA2 Postcode Map
 CREATE TABLE sa2_postcode_map (
-    postcode  CHAR(4)   NOT NULL,
-    sa2_code  CHAR(9)   NOT NULL REFERENCES sa2_profile(sa2_code),
-    PRIMARY KEY (postcode, sa2_code)
+    sa2_code      CHAR(9) PRIMARY KEY REFERENCES sa2_profile(sa2_code),
+    postcode      CHAR(4) NOT NULL
 );
 
+-- 11. SA2 LGA Map (Strict 1-to-1 Mathematical Boundary)
+CREATE TABLE sa2_lga_map (
+    sa2_code      CHAR(9) PRIMARY KEY REFERENCES sa2_profile(sa2_code),
+    lga_code      VARCHAR(10) NOT NULL,
+    lga_name      VARCHAR(255) NOT NULL
+);
 
 -- =====================================================================
 -- PHASE 3: DATA INGESTION
 -- =====================================================================
+
+-- Step A: Load base demographic data
+--CREATE TEMP TABLE staging_profile_base (LIKE sa2_profile INCLUDING ALL);
+--
+--COPY staging_profile_base(
+--    sa2_code, sa2_name, population_total, population_65_plus, population_80_plus, 
+--    median_household_income, lone_person_household_pct, volunteering_rate, 
+--    sa3_code, centroid_lat, centroid_lng, postcode
+--) 
+--FROM '/var/lib/postgresql/data_ingest/0_sa2_profile_base.csv' DELIMITER ',' CSV HEADER;
+--
+--INSERT INTO sa2_profile(
+--    sa2_code, sa2_name, population_total, population_65_plus, population_80_plus, 
+--    median_household_income, lone_person_household_pct, volunteering_rate, 
+--    sa3_code, centroid_lat, centroid_lng, postcode
+--)
+--SELECT 
+--    sa2_code, sa2_name, population_total, population_65_plus, population_80_plus, 
+--    median_household_income, lone_person_household_pct, volunteering_rate, 
+--    sa3_code, centroid_lat, centroid_lng, postcode 
+--FROM staging_profile_base;
 
 -- Step A: Load base demographic data
 CREATE TEMP TABLE staging_profile_base (LIKE sa2_profile INCLUDING ALL);
@@ -161,19 +188,22 @@ CREATE TEMP TABLE staging_profile_base (LIKE sa2_profile INCLUDING ALL);
 COPY staging_profile_base(
     sa2_code, sa2_name, population_total, population_65_plus, population_80_plus, 
     median_household_income, lone_person_household_pct, volunteering_rate, 
-    sa3_code, centroid_lat, centroid_lng, postcode
+    sa3_code, centroid_lat, centroid_lng
+    -- postcode removed from here
 ) 
+-- CRITICAL FIX: Point to the final file that actually contains the coordinates and SA3 codes!
 FROM '/var/lib/postgresql/data_ingest/0_sa2_profile_base.csv' DELIMITER ',' CSV HEADER;
 
 INSERT INTO sa2_profile(
     sa2_code, sa2_name, population_total, population_65_plus, population_80_plus, 
     median_household_income, lone_person_household_pct, volunteering_rate, 
-    sa3_code, centroid_lat, centroid_lng, postcode
+    sa3_code, centroid_lat, centroid_lng
+    -- postcode removed from here
 )
 SELECT 
     sa2_code, sa2_name, population_total, population_65_plus, population_80_plus, 
     median_household_income, lone_person_household_pct, volunteering_rate, 
-    sa3_code, centroid_lat, centroid_lng, postcode 
+    sa3_code, centroid_lat, centroid_lng
 FROM staging_profile_base;
 
 -- Step B: Load health and affordability base data
@@ -194,13 +224,17 @@ INSERT INTO affordability_metrics(sa2_code, median_weekly_rent) SELECT * FROM st
 -- 1. Dimensions (Load first for foreign key constraints)
 -- ---------------------------------------------------------------------
 
+-- Deliverable 2b: LGA Map (Strict 1-to-1)
+COPY sa2_lga_map (sa2_code, lga_code, lga_name)
+FROM '/var/lib/postgresql/data_ingest/2_sa2_lga_map.csv' DELIMITER ',' CSV HEADER;
+
 -- Deliverable 6: LGA Dimension List
 COPY lga_dimension(lga_code, lga_name)
 FROM '/var/lib/postgresql/data_ingest/6_lga_dimension_list.csv' DELIMITER ',' CSV HEADER;
 
 -- Deliverable 2: Postcode Map
-COPY sa2_postcode_map(postcode, sa2_code) 
-FROM '/var/lib/postgresql/data_ingest/2_sa2_postcode_map_inserts.csv' DELIMITER ',' CSV HEADER;
+COPY sa2_postcode_map (sa2_code, postcode)
+FROM '/var/lib/postgresql/data_ingest/2_sa2_representative_postcode.csv' DELIMITER ',' CSV HEADER;
 
 
 -- 2. Update Core Profiles
@@ -287,6 +321,13 @@ COMMIT;
 UPDATE affordability_metrics
 SET age_pension_weekly = 483.75;
 
+-- Update Alps - West median rent from 20 to 0
+UPDATE affordability_metrics
+SET 
+    median_weekly_rent = 0,
+    rent_to_pension_ratio = 0
+WHERE sa2_code = '205051099';
+
 -- Calculate the ratio as a percentage
 UPDATE affordability_metrics
 SET rent_to_pension_ratio = ROUND((median_weekly_rent / 483.75) * 100, 2)
@@ -309,39 +350,64 @@ UPDATE facility_locations
 SET geom = ST_SetSRID(ST_MakePoint(longitude, latitude), 4326) 
 WHERE latitude IS NOT NULL AND longitude IS NOT NULL;
 
--- Profile Indexes
+-- 1. CORE DIMENSION SEARCH (Suburbs & LGAs)
+-- Supports standard search and fast case-insensitive ILIKE queries.
 CREATE INDEX IF NOT EXISTS idx_sa2_name ON sa2_profile (sa2_name);
-CREATE INDEX IF NOT EXISTS idx_sa2_postcode_search ON sa2_profile (postcode);
+CREATE INDEX IF NOT EXISTS idx_sa2_name_lower ON sa2_profile (LOWER(sa2_name));
 CREATE INDEX IF NOT EXISTS idx_sa2_sa3_group ON sa2_profile (sa3_code);
-
--- LGA & Correspondence Indexes
 CREATE INDEX IF NOT EXISTS idx_lga_name ON lga_dimension (lga_name);
-CREATE INDEX IF NOT EXISTS idx_corr_lga ON correspondence_sa2_lga (lga_code);
-CREATE INDEX IF NOT EXISTS idx_corr_sa2 ON correspondence_sa2_lga (sa2_code);
+CREATE INDEX IF NOT EXISTS idx_lga_name_lower ON lga_dimension (LOWER(lga_name));
 
--- Routing and Search Indexes
+-- 2. SPATIAL MAPPING & JOINS (Normalization Support)
+-- Critical for the view_sa2_master_dashboard to join instantly.
 CREATE INDEX IF NOT EXISTS idx_postcode_map_postcode ON sa2_postcode_map (postcode);
 CREATE INDEX IF NOT EXISTS idx_postcode_map_sa2 ON sa2_postcode_map (sa2_code);
+CREATE INDEX IF NOT EXISTS idx_sa2_lga_map_sa2 ON sa2_lga_map (sa2_code);
+CREATE INDEX IF NOT EXISTS idx_sa2_lga_map_lga ON sa2_lga_map (lga_code);
 
--- Spatial and Facility Indexes
+-- 3. DASHBOARD METRIC JOINS
+-- Ensures score lookups for the area dashboard are non-blocking.
+CREATE INDEX IF NOT EXISTS idx_comm_scores_sa2 ON community_scores (sa2_code);
+CREATE INDEX IF NOT EXISTS idx_health_ind_sa2 ON health_indicators (sa2_code);
+CREATE INDEX IF NOT EXISTS idx_aged_care_sa2 ON aged_care_metrics (sa2_code);
+CREATE INDEX IF NOT EXISTS idx_safety_lga ON safety_metrics (lga_code);
+CREATE INDEX IF NOT EXISTS idx_corr_sa2 ON correspondence_sa2_lga (sa2_code);
+CREATE INDEX IF NOT EXISTS idx_corr_lga ON correspondence_sa2_lga (lga_code);
+
+-- 4. FACILITY & GEOSPATIAL PERFORMANCE
+-- Optimized for proximity searches and choropleth map layers.
 CREATE INDEX IF NOT EXISTS idx_facility_sa2 ON facility_locations (sa2_code);
 CREATE INDEX IF NOT EXISTS idx_facility_type ON facility_locations (facility_type);
 CREATE INDEX IF NOT EXISTS idx_facility_sa2_type ON facility_locations (sa2_code, facility_type);
 CREATE INDEX IF NOT EXISTS idx_facility_geom ON facility_locations USING GIST (geom);
 
--- Safety Indexes
-CREATE INDEX IF NOT EXISTS idx_safety_lga ON safety_metrics (lga_code);
+-- Simplified Geometry Indexes (For the Iteration 2 choropleth)
+CREATE INDEX IF NOT EXISTS idx_sa2_geom_simple ON sa2_geometry USING GIST (geom_simplified);
+CREATE INDEX IF NOT EXISTS idx_lga_geom_simple ON lga_geometry USING GIST (geom_simplified);
+
+-- 5. CONFIGURATION PERFORMANCE
+CREATE INDEX IF NOT EXISTS idx_pension_effective ON pension_rate_config (effective_from);
+
+COMMIT;
 
 -- Create Master Dashboard View
+-- =====================================================================
+-- Stitches the strict 1-to-1 postcode and LGA mappings back onto the base
+-- profile so the backend API does not break from dropped columns.
 CREATE VIEW view_sa2_master_dashboard AS
 SELECT 
-    p.sa2_code, p.sa2_name, p.postcode, p.population_total, p.population_65_plus,
+    p.sa2_code, p.sa2_name, 
+    pm.postcode,                            
+    lm.lga_name,                            
+    p.population_total, p.population_65_plus,
     p.seifa_irsad,
     h.dementia_pct, h.arthritis_pct,
     a.aged_care_places_per_1000, a.residential_places,
     c.community_poi_count, c.wellbeing_access_score,
     m.median_weekly_rent
 FROM sa2_profile p
+LEFT JOIN sa2_postcode_map pm ON p.sa2_code = pm.sa2_code
+LEFT JOIN sa2_lga_map lm ON p.sa2_code = lm.sa2_code
 LEFT JOIN health_indicators h ON p.sa2_code = h.sa2_code
 LEFT JOIN aged_care_metrics a ON p.sa2_code = a.sa2_code
 LEFT JOIN community_scores c ON p.sa2_code = c.sa2_code
@@ -353,3 +419,5 @@ SET geom = ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)
 WHERE geom IS NULL AND latitude IS NOT NULL;
 
 COMMIT;
+
+select * from view_sa2_master_dashboard

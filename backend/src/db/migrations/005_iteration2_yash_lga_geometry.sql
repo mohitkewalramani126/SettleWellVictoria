@@ -8,6 +8,7 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
 
 DROP TABLE IF EXISTS lga_geometry CASCADE;
+DROP TABLE IF EXISTS staging_lga_geom CASCADE;
 
 CREATE TABLE lga_geometry (
     lga_code        VARCHAR(6) PRIMARY KEY REFERENCES lga_dimension(lga_code),
