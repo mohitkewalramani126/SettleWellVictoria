@@ -7,14 +7,7 @@
         { label: 'How it works', href: '#how-it-works' },
         { label: 'About the data', href: '#about-data' },
       ]"
-    >
-      <template #right>
-        <div class="nav-links">
-          <a href="#how-it-works" class="nav-link">How it works</a>
-          <a href="#about-data" class="nav-link">About the data</a>
-        </div>
-      </template>
-    </AppNavbar>
+    />
 
     <main id="main-content" role="main">
 
@@ -115,7 +108,7 @@
                   <span class="result-name">{{ area.sa2_name }}</span>
                   <span class="result-lga" v-if="area.lga_name">{{ area.lga_name }}</span>
                 </div>
-                <span class="result-postcode" v-if="area.postcode">{{ area.postcode }}</span>
+                <span class="result-postcode" v-if="postcodeLabel(area)">{{ postcodeLabel(area) }}</span>
               </li>
             </ul>
 
@@ -245,6 +238,39 @@
       </div>
 
       <!-- ─────────────────────────────────────────────────────────────────
+           Explore the tools - five action cards for the iter 2 features.
+           Brutalist boxes that match the rest of the page; per-tool
+           accent colour drives the icon and CTA arrow on hover.
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="explore-tools" class="tools-section" aria-labelledby="tools-h2">
+        <div class="section-inner">
+          <h2 id="tools-h2" class="section-h2 scroll-reveal">Explore the tools</h2>
+          <p class="section-lead scroll-reveal">
+            Five ways to dig into the data without leaving the site.
+          </p>
+          <div class="tools-grid">
+            <RouterLink
+              v-for="(tool, i) in tools"
+              :key="tool.key"
+              :to="tool.to"
+              class="tool-card scroll-reveal"
+              :data-tool="tool.key"
+              :style="{ '--reveal-delay': (i * 0.08) + 's' }"
+              :aria-label="tool.title + '. ' + tool.body"
+            >
+              <span class="tool-icon" aria-hidden="true" v-html="tool.icon"></span>
+              <h3 class="tool-title">{{ tool.title }}</h3>
+              <p class="tool-body">{{ tool.body }}</p>
+              <span class="tool-cta">
+                {{ tool.cta }}
+                <span class="cta-arrow" aria-hidden="true">→</span>
+              </span>
+            </RouterLink>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
            How it works - numbered table rows with tagged step labels.
            No giant muted background numbers. Each step gets a small
            boxed tag and a clear heading.
@@ -284,12 +310,14 @@
           <h2 id="cat-h2" class="section-h2 scroll-reveal">What you can check</h2>
           <p class="section-lead scroll-reveal">Real data. Practical questions.</p>
           <div class="cat-grid">
-            <div
+            <RouterLink
               class="cat-cell scroll-reveal"
               v-for="(cat, i) in categories"
               :key="cat.title"
+              :to="cat.to"
               :data-cat="cat.key"
               :style="{ '--reveal-delay': (i * 0.1) + 's' }"
+              :aria-label="cat.title + ' - opens the ' + cat.toolLabel"
             >
               <p class="cat-num" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</p>
               <p class="cat-title">{{ cat.title }}</p>
@@ -297,7 +325,11 @@
               <ul class="cat-list" aria-label="Examples">
                 <li v-for="item in cat.items" :key="item">{{ item }}</li>
               </ul>
-            </div>
+              <span class="cat-cta">
+                {{ cat.toolLabel }}
+                <span class="cta-arrow" aria-hidden="true">→</span>
+              </span>
+            </RouterLink>
           </div>
         </div>
       </section>
@@ -400,8 +432,12 @@ const query        = ref('');
 const searched     = ref(false);
 const inputFocused = ref(false);
 
-// Real-time search: fires 350ms after the user stops typing.
-// Clears results immediately when the field drops below 2 characters.
+// Real-time search: fires 350ms after the user stops typing and just
+// updates the results list. Auto-navigation only happens when the
+// user explicitly picks a row (click / Enter on the result) or hits
+// the Search button. Typing "3161" used to land on the dashboard the
+// moment one match was found, even though the user might have wanted
+// to keep typing or pick a different suburb.
 let debounceTimer = null;
 watch(query, (val) => {
   clearTimeout(debounceTimer);
@@ -413,11 +449,7 @@ watch(query, (val) => {
   }
   debounceTimer = setTimeout(() => {
     searched.value = true;
-    store.search(trimmed).then(() => {
-      if (store.searchResults.length === 1) {
-        goToArea(store.searchResults[0].sa2_code);
-      }
-    });
+    store.search(trimmed);
   }, 350);
 });
 
@@ -466,24 +498,117 @@ const categories = [
     title: 'Healthcare',
     body: 'How many GPs, hospitals, and pharmacies are nearby.',
     items: ['GP clinics within the SA2', 'Hospital count', 'Pharmacy access', 'Aged care availability'],
+    to: { name: 'health-gap' },
+    toolLabel: 'Health gap finder',
   },
   {
     key: 'affordability',
     title: 'Affordability',
     body: 'How far the Age Pension stretches in each town.',
     items: ['Median weekly rent', 'Rent-to-pension ratio', 'Rental stress rate', 'Vacancy rate'],
+    to: { name: 'affordability' },
+    toolLabel: 'Affordability calculator',
   },
   {
     key: 'community',
     title: 'Community',
     body: 'Are people in this area connected, or is isolation a real risk?',
     items: ['Volunteering rate', 'Lone-person households', 'Libraries and community centres', 'Transport frequency'],
+    to: { name: 'isolation' },
+    toolLabel: 'Community connectedness',
   },
   {
     key: 'safety',
     title: 'Safety',
     body: 'Recorded crime rates by local government area.',
     items: ['Total offences per 100,000', 'Family violence rate', 'Property crime rate', 'Violent crime rate'],
+    to: { name: 'map' },
+    toolLabel: 'Open the map',
+  },
+];
+
+// Inline SVG icons keep the home-page bundle free of image files.
+// Each path uses currentColor so the per-tool accent drives both the
+// icon and the CTA arrow.
+const ICON_MAP = `
+  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <rect x="3"  y="3"  width="11" height="11" stroke="currentColor" stroke-width="2"/>
+    <rect x="18" y="3"  width="11" height="11" fill="currentColor"/>
+    <rect x="3"  y="18" width="11" height="11" stroke="currentColor" stroke-width="2"/>
+    <rect x="18" y="18" width="11" height="11" stroke="currentColor" stroke-width="2"/>
+  </svg>
+`;
+const ICON_ISOLATION = `
+  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <circle cx="6"  cy="16" r="4" fill="currentColor"/>
+    <circle cx="26" cy="8"  r="4" fill="currentColor"/>
+    <circle cx="22" cy="25" r="4" fill="currentColor"/>
+    <line x1="6" y1="16" x2="26" y2="8"  stroke="currentColor" stroke-width="1.6"/>
+    <line x1="6" y1="16" x2="22" y2="25" stroke="currentColor" stroke-width="1.6"/>
+  </svg>
+`;
+const ICON_AFFORD = `
+  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <rect x="3" y="3" width="26" height="26" rx="3" stroke="currentColor" stroke-width="2"/>
+    <text x="16" y="22" text-anchor="middle"
+          font-family="Bitter, Georgia, serif" font-size="18" font-weight="700"
+          fill="currentColor">$</text>
+  </svg>
+`;
+const ICON_HEALTH = `
+  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path d="M13 4 L19 4 L19 13 L28 13 L28 19 L19 19 L19 28 L13 28 L13 19 L4 19 L4 13 L13 13 Z"
+          fill="currentColor"/>
+  </svg>
+`;
+const ICON_CARE = `
+  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path d="M16 27 L7 18 C5 16 5 13 7 11 C9 9 12 9 14 11 L16 13 L18 11
+             C20 9 23 9 25 11 C27 13 27 16 25 18 Z"
+          fill="currentColor"/>
+  </svg>
+`;
+
+const tools = [
+  {
+    key:   'map',
+    title: 'Interactive map',
+    body:  "Browse Victoria's 79 LGAs in one view. Switch layers between isolation, affordability and health-service access.",
+    cta:   'Open map',
+    to:    { name: 'map' },
+    icon:  ICON_MAP,
+  },
+  {
+    key:   'isolation',
+    title: 'Isolation dashboard',
+    body:  'See an area\'s Community Connectedness Score and compare up to three places side by side.',
+    cta:   'Compare areas',
+    to:    { name: 'isolation' },
+    icon:  ICON_ISOLATION,
+  },
+  {
+    key:   'affordability',
+    title: 'Affordability calculator',
+    body:  'Enter a weekly income, or use the Age Pension default. See which areas fit the budget.',
+    cta:   'Try the calculator',
+    to:    { name: 'affordability' },
+    icon:  ICON_AFFORD,
+  },
+  {
+    key:   'health-gap',
+    title: 'Health gap finder',
+    body:  'GP, hospital, pharmacy and aged care, compared against the Greater Melbourne baseline.',
+    cta:   'Check coverage',
+    to:    { name: 'health-gap' },
+    icon:  ICON_HEALTH,
+  },
+  {
+    key:   'care',
+    title: 'Care navigator',
+    body:  'A short questionnaire that points you to the right care service, with a separate path for carers.',
+    cta:   'Start',
+    to:    { name: 'care-navigator' },
+    icon:  ICON_CARE,
   },
 ];
 
@@ -544,6 +669,18 @@ function goToArea(sa2Code) {
 function focusResult(index) {
   const items = document.querySelectorAll('#search-results .result-item');
   if (items[index]) items[index].focus();
+}
+
+// Carry-over fix from Iter 1: SA2s often span multiple postcodes
+// (Carlton covers 3053 plus 3000, 3054, 3065). Show up to three so
+// users see the right one for their suburb instead of just whichever
+// row got loaded into sa2_profile.postcode. Falls back to the legacy
+// single value if the API hasn't been updated yet.
+function postcodeLabel(area) {
+  const list = Array.isArray(area.postcodes) ? area.postcodes : [];
+  if (list.length === 0) return area.postcode || '';
+  if (list.length <= 3) return list.join(', ');
+  return `${list.slice(0, 3).join(', ')} +${list.length - 3}`;
 }
 </script>
 
@@ -844,9 +981,8 @@ function focusResult(index) {
   transition: background 0.1s;
 }
 
-.result-item:hover, .result-item:focus { background: var(--surface); }
-.result-item:focus                     { outline: none; }
-.result-item:focus-visible             { outline: 2px solid var(--rust); outline-offset: -2px; }
+.result-item:hover         { background: var(--surface); }
+.result-item:focus-visible { outline: 2px solid var(--rust); outline-offset: -2px; background: var(--surface); }
 
 .result-left {
   display: flex;
@@ -878,6 +1014,10 @@ function focusResult(index) {
   border-radius: 3px;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .search-msg {
@@ -1207,6 +1347,120 @@ function focusResult(index) {
   max-width: 560px;
 }
 
+/* ── Explore the tools ────────────────────────────────────────────────────── */
+.tools-section {
+  padding: 88px 0;
+  background: var(--white);
+  border-top: 2px solid var(--black);
+  border-bottom: 2px solid var(--black);
+  scroll-margin-top: 80px;
+}
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin-top: 40px;
+}
+
+/* Brutalist tool card - hard-shadow box that lifts on hover.
+   Per-tool accent drives the icon block and CTA arrow colour. */
+.tool-card {
+  --tool-accent: var(--rust);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  padding: 26px 22px;
+  text-decoration: none;
+  color: var(--black);
+  box-shadow: 4px 4px 0 var(--black);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s;
+  min-height: 220px;
+}
+
+.tool-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--black);
+  background: var(--white);
+}
+.tool-card:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 3px;
+}
+
+/* Per-tool accent colour. Reuses the four palette colours already
+   anchored to the categories grid below, plus warm earth for care. */
+.tool-card[data-tool="map"]           { --tool-accent: #2D4B8E; }
+.tool-card[data-tool="isolation"]     { --tool-accent: #5C4030; }
+.tool-card[data-tool="affordability"] { --tool-accent: #A05010; }
+.tool-card[data-tool="health-gap"]    { --tool-accent: #256840; }
+.tool-card[data-tool="care"]          { --tool-accent: #7A2C1E; }
+
+.tool-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  color: var(--tool-accent);
+  transition: background 0.18s, border-color 0.18s;
+}
+.tool-card:hover .tool-icon {
+  background: #FFFFFF;
+  border-color: var(--tool-accent);
+}
+.tool-icon :deep(svg) {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+.tool-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.tool-body {
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 0 0 20px;
+  flex: 1;
+}
+
+.tool-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--tool-accent);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.cta-arrow {
+  display: inline-block;
+  transition: transform 0.18s ease;
+  font-size: 0.95rem;
+}
+.tool-card:hover .cta-arrow,
+.tool-card:focus-visible .cta-arrow {
+  transform: translateX(4px);
+}
+
 /* ── Categories ───────────────────────────────────────────────────────────── */
 .categories-section {
   padding: 88px 0;
@@ -1230,11 +1484,15 @@ function focusResult(index) {
 
 .cat-cell {
   background: var(--white);
-  padding: 36px 32px;
+  padding: 32px 30px 26px;
   border-right: 1px solid var(--black);
   border-bottom: 1px solid var(--black);
   position: relative;
   transition: background 0.18s;
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Right column cells have no right border */
@@ -1244,6 +1502,11 @@ function focusResult(index) {
 .cat-cell:nth-child(4)  { border-bottom: none; }
 
 .cat-cell:hover { background: var(--surface); }
+.cat-cell:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: -3px;
+  z-index: 1;
+}
 
 /* Large muted category number - smaller and positioned, not a full-bleed
    decorative element. Acts as an index, not decoration. */
@@ -1300,6 +1563,25 @@ function focusResult(index) {
   left: 0;
   color: var(--cat-color, var(--rust));
   font-weight: 600;
+}
+
+/* CTA at the bottom of each category cell - links the descriptive
+   block to its action-oriented tool. */
+.cat-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cat-color, var(--rust));
+}
+.cat-cell:hover .cat-cta .cta-arrow {
+  transform: translateX(4px);
 }
 
 /* ── About the data ───────────────────────────────────────────────────────── */
@@ -1671,8 +1953,12 @@ function focusResult(index) {
 
   .section-inner { padding: 0 20px; }
   .steps-section,
+  .tools-section,
   .categories-section,
   .sources-section { padding: 64px 0; }
+
+  .tools-grid { gap: 12px; margin-top: 28px; }
+  .tool-card  { min-height: auto; padding: 22px 20px; }
 
   .step-row  { grid-template-columns: 80px 1fr; padding: 28px 12px; margin: 0 -12px; }
   .step-content { padding-left: 20px; }

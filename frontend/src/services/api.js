@@ -16,6 +16,29 @@ client.interceptors.response.use(
 const api = {
   getArea: (sa2Code) => client.get(`/area/${sa2Code}`),
   searchAreas: (query) => client.get('/search', { params: { q: query } }),
+
+  // Epic 2.1 - Isolation Risk Dashboard
+  getIsolation: (sa2Code) => client.get(`/isolation/${sa2Code}`),
+  compareIsolation: (codes) =>
+    client.get('/isolation/compare', { params: { codes: codes.join(',') } }),
+
+  // Epic 2.2 - Affordability Calculator
+  calculateAffordability: (payload) => client.post('/affordability/calculate', payload),
+  listAffordableAreas: (params) => client.get('/affordability/areas', { params }),
+
+  // Epic 2.3 - Health Service Gap Finder
+  getHealthGap: (sa2Code) => client.get(`/health-gap/${sa2Code}`),
+  filterHealthGap: (params) => client.get('/health-gap/filter', { params }),
+
+  // Epic 2.4 - Interactive Map
+  getLgaBoundaries: () => client.get('/map/lga-boundaries'),
+  getMapLayer: (layer) => client.get(`/map/layer/${layer}`),
+  getMapFacilities: (params) => client.get('/map/facilities', { params }),
+
+  // Epic 2.5 - Care Navigator
+  getCareQuestions: () => client.get('/care-navigator/questions'),
+  matchCareServices: (payload) => client.post('/care-navigator/match', payload),
+  getCarerSupport: () => client.get('/care-navigator/carer-support'),
 };
 
 export default api;

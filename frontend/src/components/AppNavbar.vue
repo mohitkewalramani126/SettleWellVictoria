@@ -18,17 +18,33 @@
     </div>
 
     <div class="nav-right">
-      <!-- Desktop slot content (hidden on mobile when hamburger is present) -->
-      <div
-        class="slot-right"
-        :class="{ 'slot-right--collapsible': menuLinks.length > 0 }"
-      >
-        <slot name="right" />
-      </div>
+      <!-- View-specific extras (badges, page titles etc) sit here. -->
+      <slot name="right" />
 
-      <!-- Hamburger button - only renders when menuLinks are provided -->
+      <!-- Global feature switcher - always present so users can hop
+           between Map, Isolation, Calculator, Health gap and Care
+           from any page. Wraps onto two rows on tablet widths and
+           collapses into a hamburger below 960px. -->
+      <ul
+        v-if="resolvedFeatures.length && !hideFeatures"
+        class="features-nav"
+        aria-label="Tools"
+      >
+        <li v-for="f in resolvedFeatures" :key="f.key">
+          <RouterLink
+            :to="f.to"
+            class="feature-link"
+            :class="{ active: isActive(f) }"
+            :aria-current="isActive(f) ? 'page' : null"
+          >{{ f.label }}</RouterLink>
+        </li>
+      </ul>
+
+      <!-- Hamburger trigger - visible on mobile widths. Opens a
+           sheet that lists every feature plus any view-specific
+           menu links (e.g. home-page anchors). -->
       <button
-        v-if="menuLinks.length > 0"
+        v-if="hasMobileMenu"
         ref="hamburgerBtn"
         class="hamburger"
         :class="{ open: menuOpen }"
@@ -44,7 +60,7 @@
       </button>
     </div>
 
-    <!-- Mobile dropdown - inside nav so it inherits sticky position -->
+    <!-- Mobile dropdown sheet -->
     <Transition name="menu-drop">
       <div
         v-if="menuOpen"
@@ -55,20 +71,40 @@
         aria-label="Site navigation"
         @keydown.escape="closeMenu"
       >
-        <ul class="mobile-menu-list">
-          <li v-for="link in menuLinks" :key="link.href">
-            <a
-              :href="link.href"
+        <p v-if="resolvedFeatures.length" class="mobile-section-label">Tools</p>
+        <ul v-if="resolvedFeatures.length" class="mobile-menu-list">
+          <li v-for="f in resolvedFeatures" :key="f.key">
+            <RouterLink
+              :to="f.to"
               class="mobile-menu-link"
+              :class="{ active: isActive(f) }"
               @click="closeMenu"
-            >{{ link.label }}</a>
+            >
+              <span>{{ f.label }}</span>
+              <span class="mobile-arrow" aria-hidden="true">→</span>
+            </RouterLink>
           </li>
         </ul>
+
+        <template v-if="menuLinks.length">
+          <p class="mobile-section-label">On this page</p>
+          <ul class="mobile-menu-list">
+            <li v-for="link in menuLinks" :key="link.href">
+              <a
+                :href="link.href"
+                class="mobile-menu-link"
+                @click="closeMenu"
+              >
+                <span>{{ link.label }}</span>
+                <span class="mobile-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          </ul>
+        </template>
       </div>
     </Transition>
   </nav>
 
-  <!-- Backdrop - covers page when menu is open -->
   <Transition name="fade-bg">
     <div
       v-if="menuOpen"
@@ -80,16 +116,35 @@
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue';
-import { RouterLink } from 'vue-router';
+import { computed, nextTick, ref } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
+import { useFeatures } from '../composables/useFeatures';
 
 const props = defineProps({
   ariaLabel:  { type: String, default: 'Site navigation' },
   logoWidth:  { type: Number, default: 180 },
   logoHeight: { type: Number, default: 54 },
-  // Array of { label: string, href: string } - drives the mobile hamburger menu
-  menuLinks:  { type: Array, default: () => [] },
+  // Anchor or external links specific to the current page (e.g. home
+  // page jumps to "How it works"). Mobile-only.
+  menuLinks:  { type: Array,  default: () => [] },
+  // Override the default features list. SA2-contextual pages can
+  // pass `useFeatures(sa2Code)` to keep links pointing at the area.
+  features:   { type: Array,  default: null },
+  // Opt-out for pages that genuinely shouldn't show feature nav.
+  hideFeatures: { type: Boolean, default: false },
 });
+
+const route = useRoute();
+
+const resolvedFeatures = computed(() =>
+  Array.isArray(props.features) && props.features.length
+    ? props.features
+    : useFeatures()
+);
+
+const hasMobileMenu = computed(() =>
+  resolvedFeatures.value.length > 0 || props.menuLinks.length > 0
+);
 
 const menuOpen     = ref(false);
 const hamburgerBtn = ref(null);
@@ -102,21 +157,26 @@ function toggleMenu() {
 async function openMenu() {
   menuOpen.value = true;
   await nextTick();
-  // Focus first link when menu opens
   const first = menuDropdown.value?.querySelector('a');
   first?.focus();
 }
 
 function closeMenu() {
   menuOpen.value = false;
-  // Return focus to the hamburger button
   hamburgerBtn.value?.focus();
+}
+
+// A feature is "active" when its target route name matches the
+// current route. We don't compare params because the SA2-contextual
+// links shouldn't be reset just because the user is browsing a
+// different SA2 in the same feature.
+function isActive(feature) {
+  return route.name === feature.to.name;
 }
 </script>
 
 <style scoped>
 /* ── Skip link ────────────────────────────────────────────────────────────── */
-/* Visually hidden until focused - standard skip-nav pattern */
 .skip-link {
   position: absolute;
   top: -100px;
@@ -132,12 +192,7 @@ function closeMenu() {
   text-decoration: none;
   transition: top 0.15s;
 }
-
-.skip-link:focus {
-  top: 0;
-  outline: 2px solid #BE3B1C;
-  outline-offset: 2px;
-}
+.skip-link:focus { top: 0; outline: 2px solid #BE3B1C; outline-offset: 2px; }
 
 /* ── Navbar ───────────────────────────────────────────────────────────────── */
 .navbar {
@@ -145,7 +200,7 @@ function closeMenu() {
   border-top: 3px solid #BE3B1C;
   border-bottom: 2px solid #181410;
   padding: 0 32px;
-  height: 72px;
+  min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -153,7 +208,7 @@ function closeMenu() {
   top: 0;
   z-index: 100;
   gap: 12px;
-  /* No overflow: hidden - the mobile dropdown is absolutely positioned inside */
+  flex-wrap: wrap;
 }
 
 .nav-left {
@@ -179,13 +234,11 @@ function closeMenu() {
   min-height: 44px;
   flex-shrink: 0;
 }
-
 .nav-logo-link:focus-visible {
   outline: 2px solid #BE3B1C;
   outline-offset: 3px;
   border-radius: 4px;
 }
-
 .nav-logo-img {
   height: 48px;
   width: auto;
@@ -194,36 +247,61 @@ function closeMenu() {
   mix-blend-mode: multiply;
 }
 
-/* ── Desktop slot (hidden on mobile when hamburger is present) ────────────── */
-.slot-right--collapsible {
+/* ── Features nav (desktop) ───────────────────────────────────────────────── */
+.features-nav {
   display: flex;
+  align-items: stretch;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  background: #FAFAF8;
+  border: 1px solid #E0DAD4;
+  border-radius: 6px;
+}
+.feature-link {
+  display: inline-flex;
   align-items: center;
+  text-decoration: none;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #181410;
+  padding: 8px 14px;
+  border-radius: 4px;
+  min-height: 44px;
+  letter-spacing: 0.02em;
+  transition: background 0.14s, color 0.14s;
+}
+.feature-link:hover { background: #F2EDE7; color: #BE3B1C; }
+.feature-link.active {
+  background: #181410;
+  color: #FFFFFF;
+}
+.feature-link:focus-visible {
+  outline: 3px solid #BE3B1C;
+  outline-offset: 2px;
 }
 
 /* ── Hamburger button ─────────────────────────────────────────────────────── */
-/* Hidden on desktop, shown on mobile */
 .hamburger {
   display: none;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 6px;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   background: none;
-  border: none;
+  border: 1px solid #E0DAD4;
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
-  border-radius: 4px;
-  transition: background 0.15s;
+  border-radius: 6px;
+  transition: background 0.15s, border-color 0.15s;
 }
-
-.hamburger:hover        { background: #F2EDE7; }
-.hamburger:focus-visible {
-  outline: 2px solid #BE3B1C;
-  outline-offset: 2px;
-}
+.hamburger:hover { background: #F2EDE7; border-color: #BE3B1C; }
+.hamburger:focus-visible { outline: 3px solid #BE3B1C; outline-offset: 2px; }
 
 .bar {
   display: block;
@@ -234,34 +312,43 @@ function closeMenu() {
   transition: transform 0.22s ease, opacity 0.22s ease;
   transform-origin: center;
 }
-
-/* Animate bars into an X when open */
 .hamburger.open .bar-1 { transform: translateY(8px) rotate(45deg); }
 .hamburger.open .bar-2 { opacity: 0; transform: scaleX(0); }
 .hamburger.open .bar-3 { transform: translateY(-8px) rotate(-45deg); }
 
-/* ── Mobile dropdown menu ─────────────────────────────────────────────────── */
+/* ── Mobile dropdown ──────────────────────────────────────────────────────── */
 .mobile-menu {
-  display: none; /* shown only within the mobile media query */
+  display: none;
   position: absolute;
-  top: calc(100% + 2px); /* 2px = border-bottom thickness */
+  top: calc(100% + 2px);
   left: 0;
   right: 0;
   background: #FFFFFF;
   border-bottom: 2px solid #181410;
   box-shadow: 0 8px 24px rgba(24,20,16,0.12);
   z-index: 99;
+  padding: 8px 0 4px;
+}
+
+.mobile-section-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: #706B67;
+  margin: 8px 24px 4px;
 }
 
 .mobile-menu-list {
   list-style: none;
-  padding: 8px 0;
+  padding: 0 0 6px;
   margin: 0;
 }
 
 .mobile-menu-link {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   padding: 14px 24px;
   font-family: 'Source Sans 3', system-ui, sans-serif;
   font-size: 1rem;
@@ -269,19 +356,28 @@ function closeMenu() {
   color: #181410;
   text-decoration: none;
   min-height: 52px;
-  border-bottom: 1px solid #E0DAD4;
-  transition: background 0.12s, color 0.12s;
+  border-bottom: 1px solid #F2EDE7;
+  transition: background 0.12s, color 0.12s, padding-left 0.12s;
 }
-
-.mobile-menu-list li:last-child .mobile-menu-link {
-  border-bottom: none;
-}
-
-.mobile-menu-link:hover        { background: #F2EDE7; color: #BE3B1C; }
-.mobile-menu-link:focus-visible {
-  outline: 2px solid #BE3B1C;
-  outline-offset: -2px;
+.mobile-menu-list li:last-child .mobile-menu-link { border-bottom: none; }
+.mobile-menu-link:hover {
   background: #F2EDE7;
+  color: #BE3B1C;
+  padding-left: 30px;
+}
+.mobile-menu-link.active {
+  background: #181410;
+  color: #FFFFFF;
+}
+.mobile-menu-link.active .mobile-arrow { color: #FFFFFF; }
+.mobile-menu-link:focus-visible {
+  outline: 3px solid #BE3B1C;
+  outline-offset: -3px;
+  background: #F2EDE7;
+}
+.mobile-arrow {
+  color: #706B67;
+  font-size: 0.9rem;
 }
 
 /* ── Backdrop ─────────────────────────────────────────────────────────────── */
@@ -293,29 +389,27 @@ function closeMenu() {
   z-index: 50;
 }
 
-/* ── Menu slide transition ────────────────────────────────────────────────── */
 .menu-drop-enter-active { transition: opacity 0.18s ease, transform 0.18s ease; }
 .menu-drop-leave-active { transition: opacity 0.14s ease, transform 0.14s ease; }
-.menu-drop-enter-from  { opacity: 0; transform: translateY(-8px); }
-.menu-drop-leave-to    { opacity: 0; transform: translateY(-8px); }
+.menu-drop-enter-from   { opacity: 0; transform: translateY(-8px); }
+.menu-drop-leave-to     { opacity: 0; transform: translateY(-8px); }
 
-.fade-bg-enter-active  { transition: opacity 0.18s ease; }
-.fade-bg-leave-active  { transition: opacity 0.14s ease; }
-.fade-bg-enter-from    { opacity: 0; }
-.fade-bg-leave-to      { opacity: 0; }
+.fade-bg-enter-active   { transition: opacity 0.18s ease; }
+.fade-bg-leave-active   { transition: opacity 0.14s ease; }
+.fade-bg-enter-from     { opacity: 0; }
+.fade-bg-leave-to       { opacity: 0; }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  /* Below 960px the features row gets crowded - swap for hamburger. */
+  .features-nav { display: none; }
+  .hamburger    { display: flex; }
+  .mobile-menu, .mobile-backdrop { display: block; }
+}
+
 @media (max-width: 640px) {
-  .navbar       { padding: 0 16px; height: 64px; }
+  .navbar       { padding: 0 16px; min-height: 64px; }
   .nav-logo-img { height: 40px; }
-
-  /* Show hamburger, hide desktop slot content */
-  .hamburger                   { display: flex; }
-  .slot-right--collapsible     { display: none; }
-
-  /* Show mobile menu and backdrop */
-  .mobile-menu     { display: block; }
-  .mobile-backdrop { display: block; }
 }
 
 @media (max-width: 400px) {
@@ -323,12 +417,12 @@ function closeMenu() {
   .nav-logo-img { height: 36px; }
 }
 
-/* ── Reduced motion ───────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .bar,
   .skip-link,
   .hamburger,
-  .mobile-menu-link       { transition: none; }
+  .feature-link,
+  .mobile-menu-link  { transition: none; }
   .menu-drop-enter-active,
   .menu-drop-leave-active,
   .fade-bg-enter-active,

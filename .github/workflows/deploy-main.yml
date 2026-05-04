@@ -21,12 +21,12 @@ jobs:
           password: ${{ secrets.VM_PASSWORD }}
           script: |
             set -e
-            cd ~/SettleWellVictoriaByPoplytics-prod
+            cd ~/SettleWellVictoriaByPoplytics
             git fetch origin
             git checkout main
             git pull origin main
             cd backend
             npm install --omit=dev
-            pm2 restart settlewell-api --update-env
+            pm2 restart settlewell-api-dev --update-env
             pm2 save
             echo "production deploy done – $(date)"

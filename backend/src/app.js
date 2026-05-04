@@ -5,6 +5,12 @@ const { rateLimiter } = require('./middleware/rateLimiter');
 const { errorHandler } = require('./middleware/errorHandler');
 const areaRoutes = require('./routes/area');
 const searchRoutes = require('./routes/search');
+// Iteration 2 scaffolds - all return 501 until implemented.
+const isolationRoutes = require('./routes/isolation');
+const affordabilityRoutes = require('./routes/affordability');
+const healthGapRoutes = require('./routes/healthGap');
+const mapRoutes = require('./routes/map');
+const careNavigatorRoutes = require('./routes/careNavigator');
 
 const app = express();
 
@@ -31,6 +37,11 @@ app.get('/health', (req, res) => {
 
 app.use('/api/area', areaRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/isolation', isolationRoutes);
+app.use('/api/affordability', affordabilityRoutes);
+app.use('/api/health-gap', healthGapRoutes);
+app.use('/api/map', mapRoutes);
+app.use('/api/care-navigator', careNavigatorRoutes);
 
 app.use(errorHandler);
 

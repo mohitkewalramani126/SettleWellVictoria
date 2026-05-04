@@ -33,7 +33,12 @@
   <div v-else-if="store.error" class="page">
     <AppNavbar aria-label="Page navigation">
       <template #left>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
       </template>
     </AppNavbar>
     <main class="dashboard centered-state">
@@ -46,25 +51,23 @@
   <!-- Main dashboard -->
   <div v-else-if="area" class="page">
 
-    <AppNavbar aria-label="Page navigation">
+    <AppNavbar
+      aria-label="Page navigation"
+      :features="features"
+    >
       <template #left>
         <div class="nav-divider" aria-hidden="true"></div>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
         <div class="nav-divider nav-divider-title" aria-hidden="true"></div>
         <div class="nav-title">
           <span class="nav-area">{{ area.sa2_name }}</span>
           <span class="nav-lga">{{ area.lga_name }}</span>
         </div>
-      </template>
-      <template #right>
-        <button
-          class="compare-btn"
-          disabled
-          aria-disabled="true"
-          title="Comparing areas is coming in the next update"
-        >
-          Compare areas
-        </button>
       </template>
     </AppNavbar>
 
@@ -205,6 +208,23 @@
         </div>
       </div>
 
+      <!-- Compare CTA - links through to the isolation page where the
+           side-by-side comparison tool lives. -->
+      <RouterLink
+        :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
+        class="compare-cta anim-4"
+        aria-label="Compare this area with others"
+      >
+        <div class="compare-cta-text">
+          <span class="compare-cta-label">Compare with another area</span>
+          <span class="compare-cta-hint">
+            See how {{ area.sa2_name }} stacks up on community connectedness,
+            volunteering rates and transport against any other Victorian area.
+          </span>
+        </div>
+        <span class="compare-cta-arrow" aria-hidden="true">→</span>
+      </RouterLink>
+
       <!-- Context note - tells the user what the scores actually mean -->
       <div class="context-box anim-4">
         <p class="context-heading">How to read these scores</p>
@@ -226,7 +246,12 @@
   <div v-else class="page">
     <AppNavbar aria-label="Page navigation">
       <template #left>
-        <RouterLink to="/" class="back-btn" aria-label="Back to search">Back to search</RouterLink>
+        <button
+          type="button"
+          class="back-btn"
+          @click="goBack"
+          aria-label="Back to previous page"
+        >← Back</button>
       </template>
     </AppNavbar>
     <main class="dashboard centered-state">
@@ -247,12 +272,23 @@ import { useAreaStore } from '../stores/area';
 import AppNavbar    from '../components/AppNavbar.vue';
 import MetricCard   from '../components/MetricCard.vue';
 import ServiceCard  from '../components/ServiceCard.vue';
+import { useFeatures } from '../composables/useFeatures';
 
 const store  = useAreaStore();
 const route  = useRoute();
 const router = useRouter();
 
 const area = computed(() => store.currentArea);
+
+// Feature links keep the SA2 in their URL so a user clicking
+// "Isolation" or "Health gap" lands pre-populated for this area.
+const features = computed(() => useFeatures(route.params.sa2_code));
+
+function goBack() {
+  // Browser-back when there's history to return to; otherwise home.
+  if (window.history.length > 1) router.back();
+  else router.push('/');
+}
 
 onMounted(() => store.fetchArea(route.params.sa2_code));
 
@@ -333,24 +369,25 @@ function pharmacyStatusLabel(count) {
 /* ── Navbar passthrough styles ────────────────────────────────────────────── */
 .back-btn {
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--black);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: transparent;
-  transition: text-decoration-color 0.15s;
+  background: transparent;
+  border: 1px solid var(--text-muted, #706B67);
+  border-radius: 4px;
+  padding: 8px 14px;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
-
-.back-btn:hover { text-decoration-color: var(--black); }
+.back-btn:hover { border-color: var(--rust); color: var(--rust); }
 .back-btn:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: 3px;
-  border-radius: 3px;
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
 }
 
 .nav-divider {
@@ -383,20 +420,59 @@ function pharmacyStatusLabel(count) {
   white-space: nowrap;
 }
 
+.nav-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
 .compare-btn {
   background: var(--black);
   color: #fff;
   border: none;
   border-radius: 4px;
-  padding: 10px 20px;
+  padding: 9px 16px;
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  cursor: not-allowed;
-  opacity: 0.35;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   white-space: nowrap;
   letter-spacing: 0.02em;
+  transition: background 0.16s;
+}
+.compare-btn:hover { background: var(--rust); }
+.compare-btn:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 3px;
+}
+
+.ghost-btn {
+  background: transparent;
+  color: var(--black);
+  border: 1px solid var(--black);
+  border-radius: 4px;
+  padding: 9px 14px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  transition: background 0.16s, color 0.16s;
+}
+.ghost-btn:hover { background: var(--black); color: #fff; }
+.ghost-btn:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 3px;
 }
 
 /* ── Area hero header ─────────────────────────────────────────────────────── */
@@ -638,6 +714,58 @@ function pharmacyStatusLabel(count) {
   flex-shrink: 0;
 }
 
+/* ── Compare CTA ──────────────────────────────────────────────────────────── */
+.compare-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--black);
+  border-radius: 0 6px 6px 0;
+  padding: 18px 22px;
+  margin-bottom: 18px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-left-color 0.15s, background 0.15s;
+}
+.compare-cta:hover {
+  border-left-color: var(--rust);
+  background: #FAFAF8;
+}
+.compare-cta:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.compare-cta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.compare-cta-label {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.compare-cta-hint {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.compare-cta-arrow {
+  font-size: 1.3rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.15s, color 0.15s;
+}
+.compare-cta:hover .compare-cta-arrow {
+  color: var(--rust);
+  transform: translateX(4px);
+}
+
 /* ── Context explanation box ──────────────────────────────────────────────── */
 .context-box {
   background: #EEF5EA;
@@ -748,11 +876,15 @@ function pharmacyStatusLabel(count) {
 }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
-@media (max-width: 720px) {
-  /* Navbar: hide area title and compare button on mobile - back link only */
+@media (max-width: 960px) {
+  /* Five action buttons get crowded under ~960px - hide nav title */
   .nav-title         { display: none; }
   .nav-divider-title { display: none; }
-  .compare-btn       { display: none; }
+}
+
+@media (max-width: 720px) {
+  /* On mobile-ish widths, drop the action row entirely - back link only */
+  .nav-actions       { display: none; }
 
   .area-hero-inner  { padding: 28px 16px 24px; }
   .area-hero-right  { display: none; }
