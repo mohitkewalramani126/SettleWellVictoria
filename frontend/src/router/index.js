@@ -46,6 +46,11 @@ const router = createRouter({
       name: 'not-found',
       component: () => import('../views/NotFoundView.vue'),
     },
+    {
+      path: '/comparison',
+      name: 'comparison',
+      component: () => import('@/views/ComparisonView.vue'),
+    },
   ],
 });
 

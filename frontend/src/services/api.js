@@ -39,6 +39,17 @@ const api = {
   getCareQuestions: () => client.get('/care-navigator/questions'),
   matchCareServices: (payload) => client.post('/care-navigator/match', payload),
   getCarerSupport: () => client.get('/care-navigator/carer-support'),
+
+  // Epic 3.1 - Comparison View
+  compareAreas: (codes) =>
+    client.get('/comparison', { params: { codes: codes.join(',') } }),
+
+  // Epic 3.2 - Crime and Safety
+  getSafety: (sa2Code) => client.get(`/safety/${sa2Code}`),
+
+  // Epic 3.3 - Older Renter Support
+  getRenterEligibility: (payload) => client.post('/renter-support/eligibility', payload),
+  getRenterPrograms: (params) => client.get('/renter-support/programs', { params }),
 };
 
 export default api;

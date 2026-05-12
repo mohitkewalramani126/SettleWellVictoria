@@ -210,20 +210,19 @@
 
       <!-- Compare CTA - links through to the isolation page where the
            side-by-side comparison tool lives. -->
-      <RouterLink
-        :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
-        class="compare-cta anim-4"
-        aria-label="Compare this area with others"
-      >
+      <!-- Compare CTA - adds this area to the shortlist for comparison -->
+      <div class="compare-cta anim-4">
         <div class="compare-cta-text">
           <span class="compare-cta-label">Compare with another area</span>
           <span class="compare-cta-hint">
-            See how {{ area.sa2_name }} stacks up on community connectedness,
-            volunteering rates and transport against any other Victorian area.
+            Add {{ area.sa2_name }} to your comparison shortlist, then pick up to 3 more areas.
           </span>
         </div>
-        <span class="compare-cta-arrow" aria-hidden="true">→</span>
-      </RouterLink>
+        <ShortlistButton
+          :sa2-code="area.sa2_code"
+          :area-name="area.sa2_name"
+        />
+      </div>
 
       <!-- Context note - tells the user what the scores actually mean -->
       <div class="context-box anim-4">
@@ -262,6 +261,8 @@
       <button class="retry-btn" @click="router.push('/')">Search again</button>
     </main>
   </div>
+  <!-- Shortlist drawer - outside all v-if blocks so it always shows -->
+  <ShortlistDrawer />
 
 </template>
 
@@ -273,6 +274,8 @@ import AppNavbar    from '../components/AppNavbar.vue';
 import MetricCard   from '../components/MetricCard.vue';
 import ServiceCard  from '../components/ServiceCard.vue';
 import { useFeatures } from '../composables/useFeatures';
+import ShortlistButton from '../components/ShortlistButton.vue'
+import ShortlistDrawer from '../components/ShortlistDrawer.vue'
 
 const store  = useAreaStore();
 const route  = useRoute();
