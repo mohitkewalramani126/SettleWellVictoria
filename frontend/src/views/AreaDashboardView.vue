@@ -186,6 +186,16 @@
         </div>
       </section>
 
+      <!-- Safety section - Iter 3 Epic 3.2. Sits between Healthcare and
+           the wider Stats strip; pulls LGA-grain crime stats + safety score
+           from /api/safety with neutral language only (no traffic-light red,
+           no "high crime" phrasing - AC3.2.5). -->
+      <SafetySection
+        class="anim-3"
+        :sa2-code="area.sa2_code"
+        :police-count="area.facilities?.police_station ?? null"
+      />
+
       <!-- Stats strip -->
       <div class="about-strip anim-4" role="complementary" aria-label="Area statistics">
         <div class="about-stat">
@@ -276,6 +286,7 @@ import AppNavbar       from '../components/AppNavbar.vue';
 import MetricCard      from '../components/MetricCard.vue';
 import ServiceCard     from '../components/ServiceCard.vue';
 import ShortlistButton from '../components/ShortlistButton.vue';
+import SafetySection   from '../components/SafetySection.vue';
 import { useFeatures } from '../composables/useFeatures';
 
 const store  = useAreaStore();

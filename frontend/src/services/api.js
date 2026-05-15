@@ -43,6 +43,9 @@ const api = {
   // Epic 3.1 - Comparison tool
   getComparison: (codes) =>
     client.get('/comparison', { params: { codes: codes.join(',') } }),
+
+  // Epic 3.2 - Safety
+  getSafety: (sa2Code) => client.get(`/safety/${sa2Code}`),
 };
 
 export default api;

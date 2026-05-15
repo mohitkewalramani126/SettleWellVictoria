@@ -280,10 +280,15 @@ async function getAreaProfile(req, res, next) {
 
     // Build facility map. Defaults to 0 - Yash's pipeline is complete so
     // null and zero mean the same thing now (no facilities of that type nearby).
+    // Iter 3 added place_of_worship (replacing the church type),
+    // cultural_venue, swimming_pool and police_station.
     const facilities = {
       hospital: 0, gp: 0, pharmacy: 0, aged_care: 0,
       community_health: 0, library: 0, community_centre: 0,
-      sports_club: 0, church: 0,
+      sports_club: 0,
+      place_of_worship: 0, cultural_venue: 0, swimming_pool: 0,
+      police_station: 0,
+      church: 0,
     };
     for (const row of facilitiesResult.rows) {
       if (Object.prototype.hasOwnProperty.call(facilities, row.facility_type)) {
