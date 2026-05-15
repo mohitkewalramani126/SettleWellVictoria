@@ -35,7 +35,9 @@ const options = [
   // no red, no traffic-light coding (AC3.2.5).
   { key: 'safety',        label: 'Safety' },
   // Iter 3 (Epic 3.4). Clusters is SA2-grain and categorical (k=5).
-  { key: 'clusters',      label: 'Communities' },
+  { key: 'clusters',          label: 'Communities' },
+  // Iter 3 (Epic 3.4). 2026 health service pressure forecast.
+  { key: 'forecast-pressure', label: 'Pressure 2026' },
 ];
 </script>
 

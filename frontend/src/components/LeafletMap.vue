@@ -60,11 +60,11 @@
         >
           <span
             class="legend-chip"
-            :style="{ background: clusterColor(cat.cluster_id) }"
+            :style="{ background: categoryColor(cat) }"
             aria-hidden="true"
           ></span>
           <span class="legend-cat-label">
-            {{ cat.cluster_label || cat.category }}
+            {{ categoryLabel(cat) }}
           </span>
         </li>
       </ul>
@@ -128,6 +128,15 @@ const SAFETY_PALETTE = ['#C49010', '#A89A4D', '#7AA88A', '#3F9985', '#1A5748'];
 // k=5 categorical clusters (Epic 3.4). Distinct, on-brand hues - no
 // red. Indexed by (cluster_id - 1).
 const CLUSTER_PALETTE = ['#2D4B8E', '#2B5420', '#A05010', '#7A2C1E', '#5C4030'];
+// 2026 health service pressure forecast - ordered categories from
+// worst (critical) to best (minimal). Warm-to-cool ramp, no pure red.
+const PRESSURE_COLORS = {
+  critical: '#A05010',
+  high:     '#C49010',
+  moderate: '#8C9460',
+  low:      '#5BA68A',
+  minimal:  '#1A5748',
+};
 const NO_DATA_FILL = '#E0DAD4';
 
 function paletteForLayer(layer) {
@@ -140,6 +149,33 @@ function clusterColor(clusterId) {
   if (!Number.isFinite(i) || i < 1) return NO_DATA_FILL;
   return CLUSTER_PALETTE[(i - 1) % CLUSTER_PALETTE.length];
 }
+
+// Resolves the fill colour for a categorical entry regardless of the
+// layer's shape (clusters carry cluster_id, forecast-pressure carries
+// priority_category). Used by styleFor and the legend chips.
+function categoryColor(meta) {
+  if (!meta) return NO_DATA_FILL;
+  if (meta.priority_category) return PRESSURE_COLORS[meta.priority_category] || NO_DATA_FILL;
+  if (meta.category)          return PRESSURE_COLORS[meta.category]          || NO_DATA_FILL;
+  if (meta.cluster_id != null) return clusterColor(meta.cluster_id);
+  return NO_DATA_FILL;
+}
+
+function categoryLabel(meta) {
+  if (!meta) return '';
+  if (meta.cluster_label)     return meta.cluster_label;
+  if (meta.priority_category) return PRESSURE_LABELS[meta.priority_category] || meta.priority_category;
+  if (meta.category)          return PRESSURE_LABELS[meta.category]          || meta.category;
+  return '';
+}
+
+const PRESSURE_LABELS = {
+  critical: 'Critical pressure',
+  high:     'High pressure',
+  moderate: 'Moderate pressure',
+  low:      'Low pressure',
+  minimal:  'Minimal pressure',
+};
 
 // Facility marker palette. Soft, on-brand, and visually distinct
 // without resorting to rainbow primaries.
@@ -251,10 +287,11 @@ function styleFor(feature, valueMap, breaks) {
   const dimmed = props.dimmedCodes?.has?.(code);
 
   if (isCategorical.value) {
-    // Categorical SA2 polygons - colour by cluster_id, no breaks needed.
-    const fill = entry?.cluster_id != null
-      ? clusterColor(entry.cluster_id)
-      : NO_DATA_FILL;
+    // Categorical SA2 polygons - colour by category (cluster_id or
+    // priority_category depending on the layer). No quintile breaks.
+    const fill   = categoryColor(entry);
+    const hasCat = entry?.cluster_id != null
+      || !!entry?.priority_category;
     return {
       fillColor:   fill,
       weight:      0.6,
@@ -262,7 +299,7 @@ function styleFor(feature, valueMap, breaks) {
       // like a brick wall with a 1px white border on every edge.
       color:       '#FFFFFF',
       opacity:     0.7,
-      fillOpacity: entry?.cluster_id != null ? 0.78 : 0.4,
+      fillOpacity: hasCat ? 0.78 : 0.4,
     };
   }
 
@@ -344,13 +381,19 @@ function restyleGeo() {
 
 function buildTooltip(name, entry, code) {
   if (isCategorical.value) {
-    const label = entry?.cluster_label || 'Unassigned';
+    const label   = categoryLabel(entry) || 'Not assigned';
     const heading = name || (code ? `SA2 ${code}` : 'Area');
+    let extra = '';
+    if (entry?.primary_pressure_reason) {
+      extra = `<p class="t-unit">${escapeHtml(entry.primary_pressure_reason)}</p>`;
+    } else {
+      extra = '<p class="t-unit">Click to open the area dashboard</p>';
+    }
     return `
       <div class="sw-tip">
         <p class="t-name">${escapeHtml(heading)}</p>
         <p class="t-value">${escapeHtml(label)}</p>
-        <p class="t-unit">Click to open the area dashboard</p>
+        ${extra}
       </div>
     `;
   }

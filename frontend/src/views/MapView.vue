@@ -36,6 +36,17 @@
       <div class="controls" role="toolbar" aria-label="Map controls">
         <MapLayerToggle v-model="activeLayer" />
 
+        <a
+          v-if="activeLayer === 'forecast-pressure'"
+          class="csv-btn"
+          :href="forecastCsvUrl"
+          download
+          aria-label="Download the 2026 health-service pressure forecast as CSV"
+        >
+          <span class="csv-icon" aria-hidden="true">↓</span>
+          Export forecast CSV
+        </a>
+
         <fieldset v-if="facilityOptions.length" class="facility-toggle">
           <legend>Show facilities</legend>
           <label v-for="opt in facilityOptions" :key="opt.key">
@@ -299,6 +310,14 @@ const qualifyingCount = computed(() =>
 
 const activeLayerLabel = computed(() => layerData.value?.label || activeLayer.value);
 
+// CSV export endpoint for the 2026 forecast layer (AC3.4.8).
+// Uses the same base URL the axios client points at so a relative
+// proxy in dev and the absolute VM URL in prod both work.
+const forecastCsvUrl = computed(() => {
+  const base = import.meta.env.VITE_API_URL || '/api';
+  return `${base.replace(/\/+$/, '')}/forecast/export.csv`;
+});
+
 onMounted(async () => {
   await Promise.all([loadLgaBoundaries(), loadLayer(), loadFilterData()]);
   // Load facilities for the initial viewport without waiting for a
@@ -545,6 +564,38 @@ h1 {
   flex-wrap: wrap;
   align-items: flex-start;
   margin-bottom: 14px;
+}
+
+.csv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  background: #1A5748;
+  color: #FFFFFF;
+  border: 2px solid #1A5748;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 4px;
+  min-height: 44px;
+  letter-spacing: 0.02em;
+}
+.csv-btn:hover { background: #143F35; border-color: #143F35; }
+.csv-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.csv-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: rgba(255,255,255,0.18);
+  border-radius: 3px;
+  font-weight: 700;
 }
 
 .facility-toggle {
