@@ -1,0 +1,6 @@
+cluster_id,growth_pressure_percentile,gp_shortage_percentile,gp_distance_percentile,aged_care_shortage_percentile,hospital_distance_percentile,pharmacy_distance_percentile,assistance_need_percentile,transport_gap_percentile,disadvantage_percentile,connectedness_gap_percentile,service_pressure_score,pop_at_risk_score,pop_65plus_2021,sa2_count,cluster_label
+1,65.37,65.36,83.48,58.27,82.38,83.28,21.81,81.33,49.6,29.28,62.68,473.1,1986.11,132,Fast-ageing service pressure areas - profile 1
+2,36.23,64.92,58.98,24.16,53.91,59.11,67.01,56.48,66.15,64.9,49.16,383.49,2450.16,88,High-support vulnerable communities - profile 2
+3,78.79,49.59,50.38,80.42,58.12,51.67,54.12,56.74,52.49,78.84,64.56,461.18,1315.32,85,Fast-ageing service pressure areas - profile 3
+4,28.44,28.51,22.78,36.55,27.33,25.05,82.1,32.89,73.4,65.35,37.26,289.74,2342.43,83,High-support vulnerable communities - profile 4
+5,38.52,38.13,26.35,48.09,22.77,24.06,44.02,19.29,21.99,31.84,36.04,281.69,2482.49,124,Mixed service pressure areas
