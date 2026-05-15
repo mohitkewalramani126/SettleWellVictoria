@@ -1,0 +1,41 @@
+metric,value,notes
+rows,512,SA2 rows processed
+unique_sa2_codes,512,Should match row count
+duplicate_sa2_codes,0,Should be 0
+training_rows,347,Rows used for regression training
+training_feature_count,32,"Includes demographic, service, distance, SEIFA, transport and connectedness features"
+cross_validation_folds,5,KFold split count
+selected_estimator_ensemble,extra_trees + random_forest + gradient_boosting,Top three estimators by 5-fold CV MAE
+best_estimator_cv_mae,0.06408,Growth-rate units
+best_estimator_cv_rmse,0.09585,Growth-rate units
+best_estimator_cv_r2,0.53347,Cross-validated R-squared
+temporal_backtest_mae_people,109.72,OOF temporal back-test against actual 2021 65+ population
+temporal_backtest_rmse_people,155.85,OOF temporal back-test against actual 2021 65+ population
+distance_confirmed_gp_deserts,12,gp_count=0 and nearest GP >10km
+state_gp_per_1000_65plus,1.9682,Weighted state benchmark
+state_aged_care_per_1000_65plus,53.5429,Weighted state benchmark
+state_hospital_per_1000_65plus,0.2967,Weighted state benchmark
+state_pharmacy_per_1000_65plus,1.3106,Weighted state benchmark
+state_community_health_per_1000_65plus,17.4578,Weighted state benchmark
+historical_coverage_complete_2011_2016_2021,347,Historical coverage tier
+historical_coverage_current_year_only_2021,113,Historical coverage tier
+historical_coverage_partial_2016_2021,52,Historical coverage tier
+priority_category_Moderate,204,Population-adjusted priority category
+priority_category_Low,128,Population-adjusted priority category
+priority_category_High,128,Population-adjusted priority category
+priority_category_Very High,52,Population-adjusted priority category
+age_band_gap_rows_2021,481,Expected ABS perturbation issue
+small_population_caution_rows,4,Older population under 50
+distance_confirmed_gp_desert_rows,12,GP count zero and nearest GP >10km
+zero_aged_care_500plus_elderly_rows,147,Capacity-gap signal or source limitation
+aged_care_zero_places_under_3km_rows,96,Likely neighbouring-SA2 access or boundary artefact
+aged_care_zero_places_3_to_10km_rows,38,Moderate local aged-care access pressure
+aged_care_zero_places_over_10km_rows,13,Stronger candidate for genuine aged-care access gap
+nulls_pop_65plus_2011,165,Null count in final output
+nulls_pop_65plus_2016,113,Null count in final output
+nulls_pop_65_74_2011,165,Null count in final output
+nulls_pop_65_74_2016,113,Null count in final output
+nulls_pop_75_84_2011,165,Null count in final output
+nulls_pop_75_84_2016,113,Null count in final output
+nulls_pop_85plus_2011,165,Null count in final output
+nulls_pop_85plus_2016,113,Null count in final output

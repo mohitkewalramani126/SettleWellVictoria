@@ -1,0 +1,172 @@
+{
+    "1": {
+        "cluster_id": 1,
+        "cluster_label": "Regional towns with lower rents and higher support needs",
+        "cluster_description": "These areas are mainly regional towns and surrounding communities with comparatively lower rents and lower transport access. They may have higher support needs, so access to health, aged-care services, and transport should be considered carefully.",
+        "sa2_count": 129,
+        "safety_data_imputed_count": 0,
+        "mean_values": {
+            "community_connectedness_score": 46.91,
+            "wellbeing_access_score": 13.75,
+            "transport_frequency_score": 4.18,
+            "seifa_irsd": 859.04,
+            "median_household_income": 1295.34,
+            "lone_person_household_pct": 30.15,
+            "volunteering_rate": 15.98,
+            "median_weekly_rent": 445.07,
+            "rent_to_pension_ratio": 80.9,
+            "rental_stress_pct": 56.1,
+            "aged_care_places_per_1000": 43.3,
+            "need_assistance_65_per_1000": 155.21,
+            "chronic_health_burden_pct": 5.47,
+            "safety_score": 36.22,
+            "total_offences_per_100k": 9901.86
+        },
+        "example_areas": [
+            "Alfredton",
+            "Ballarat",
+            "Buninyong",
+            "Delacombe",
+            "Wendouree - Miners Rest",
+            "Ballarat East - Warrenheip",
+            "Ballarat North - Invermay",
+            "Canadian - Mount Clear"
+        ]
+    },
+    "2": {
+        "cluster_id": 2,
+        "cluster_label": "Outer and peri-urban areas with limited service access",
+        "cluster_description": "These areas are often outer suburban, peri-urban, or semi-rural communities with limited service and transport access. They may suit people seeking quieter areas, but daily access to services can be more difficult.",
+        "sa2_count": 100,
+        "safety_data_imputed_count": 0,
+        "mean_values": {
+            "community_connectedness_score": 30.54,
+            "wellbeing_access_score": 7.67,
+            "transport_frequency_score": 9.42,
+            "seifa_irsd": 1335.6,
+            "median_household_income": 1960.53,
+            "lone_person_household_pct": 16.57,
+            "volunteering_rate": 7.33,
+            "median_weekly_rent": 525.34,
+            "rent_to_pension_ratio": 95.49,
+            "rental_stress_pct": 76.12,
+            "aged_care_places_per_1000": 9.82,
+            "need_assistance_65_per_1000": 188.47,
+            "chronic_health_burden_pct": 3.29,
+            "safety_score": 52.15,
+            "total_offences_per_100k": 7745.17
+        },
+        "example_areas": [
+            "Smythes Creek",
+            "Maiden Gully",
+            "Strathfieldsaye",
+            "White Hills - Ascot",
+            "Bendigo Surrounds - South",
+            "Bannockburn",
+            "Golden Plains - South",
+            "Lara"
+        ]
+    },
+    "3": {
+        "cluster_id": 3,
+        "cluster_label": "Disadvantaged service hubs with higher safety concerns",
+        "cluster_description": "These areas include established regional and suburban service hubs, but they show higher socioeconomic disadvantage and weaker safety outcomes compared with other clusters. They may still offer some local infrastructure and transport access, but older residents should consider affordability, safety, and service reliability together.",
+        "sa2_count": 105,
+        "safety_data_imputed_count": 0,
+        "mean_values": {
+            "community_connectedness_score": 33.2,
+            "wellbeing_access_score": 17.82,
+            "transport_frequency_score": 27.85,
+            "seifa_irsd": 713.88,
+            "median_household_income": 1597.23,
+            "lone_person_household_pct": 24.83,
+            "volunteering_rate": 7.48,
+            "median_weekly_rent": 518.2,
+            "rent_to_pension_ratio": 94.19,
+            "rental_stress_pct": 87.45,
+            "aged_care_places_per_1000": 77.57,
+            "need_assistance_65_per_1000": 281.18,
+            "chronic_health_burden_pct": 4.27,
+            "safety_score": 43.36,
+            "total_offences_per_100k": 9044.62
+        },
+        "example_areas": [
+            "Bendigo",
+            "Belmont",
+            "Newcomb - Moolap",
+            "North Geelong - Bell Park",
+            "Charlemont",
+            "Corio - Lovely Banks",
+            "Grovedale - Mount Duneed",
+            "Norlane"
+        ]
+    },
+    "4": {
+        "cluster_id": 4,
+        "cluster_label": "Higher-amenity areas with strong community and housing pressure",
+        "cluster_description": "These areas generally show stronger community conditions, higher incomes, and better amenity access. They include connected suburbs and lifestyle towns, but housing costs and rental pressure can be relatively high.",
+        "sa2_count": 146,
+        "safety_data_imputed_count": 0,
+        "mean_values": {
+            "community_connectedness_score": 46.52,
+            "wellbeing_access_score": 16.69,
+            "transport_frequency_score": 34.98,
+            "seifa_irsd": 1817.97,
+            "median_household_income": 2078.41,
+            "lone_person_household_pct": 23.53,
+            "volunteering_rate": 13.13,
+            "median_weekly_rent": 606.12,
+            "rent_to_pension_ratio": 110.17,
+            "rental_stress_pct": 97.22,
+            "aged_care_places_per_1000": 52.34,
+            "need_assistance_65_per_1000": 174.61,
+            "chronic_health_burden_pct": 3.99,
+            "safety_score": 71.29,
+            "total_offences_per_100k": 6213.3
+        },
+        "example_areas": [
+            "Kyneton",
+            "Woodend",
+            "Winchelsea",
+            "Highton",
+            "Lorne - Anglesea",
+            "Torquay",
+            "Ocean Grove",
+            "Mansfield (Vic.)"
+        ]
+    },
+    "5": {
+        "cluster_id": 5,
+        "cluster_label": "Inner-city access zones with severe rent and safety pressure",
+        "cluster_description": "These are inner-city areas with excellent public transport and strong service access. However, they also show severe rental pressure and the weakest safety profile in the clustering output, including the highest recorded offence rates. These areas may suit residents who prioritise access and convenience, but affordability and safety should be reviewed carefully.",
+        "sa2_count": 41,
+        "safety_data_imputed_count": 0,
+        "mean_values": {
+            "community_connectedness_score": 48.38,
+            "wellbeing_access_score": 30.48,
+            "transport_frequency_score": 86.16,
+            "seifa_irsd": 1667.46,
+            "median_household_income": 2126.78,
+            "lone_person_household_pct": 40.53,
+            "volunteering_rate": 13.75,
+            "median_weekly_rent": 644.02,
+            "rent_to_pension_ratio": 117.06,
+            "rental_stress_pct": 98.8,
+            "aged_care_places_per_1000": 46.62,
+            "need_assistance_65_per_1000": 169.93,
+            "chronic_health_burden_pct": 3.21,
+            "safety_score": 9.93,
+            "total_offences_per_100k": 18013.02
+        },
+        "example_areas": [
+            "Carlton",
+            "Docklands",
+            "East Melbourne",
+            "Flemington Racecourse",
+            "Kensington (Vic.)",
+            "Parkville",
+            "South Yarra - West",
+            "West Melbourne - Industrial"
+        ]
+    }
+}

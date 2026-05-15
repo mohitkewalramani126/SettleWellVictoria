@@ -1,6 +1,6 @@
 -- ============================================================
 -- 008_iteration2_mohit_scores_refresh.sql
--- Iteration 2 - Mohit
+-- Iteration 2 — Mohit (MAI), Poplytics TP-22
 --
 -- Refreshes community_connectedness_score with the Iter 2 weighting
 -- and computes the new wellbeing_access_score (WAS).
