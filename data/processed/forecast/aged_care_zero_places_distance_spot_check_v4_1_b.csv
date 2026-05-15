@@ -1,0 +1,148 @@
+sa2_code,sa2_name,lga_name,remoteness_area,pop_65plus_2021,forecast_pop_65plus_2026,aged_care_places,aged_care_facility_count,km_to_nearest_aged_care,aged_care_distance_category,aged_care_nearby_boundary_artifact_likely,aged_care_distance_confirmed_gap,service_pressure_score,pop_at_risk_score,pop_at_risk_rank,priority_category,forecast_confidence
+204021067,Wangaratta Surrounds,Wangaratta,Inner Regional Australia,2276,2718,0,0,26.35,distant_over_10km_likely_real_gap,False,True,71.72,567.16,16,Very High,Medium
+216011408,Lockington - Gunbower,Campaspe,Inner Regional Australia,771,933,0,0,23.14,distant_over_10km_likely_real_gap,False,True,76.73,524.79,51,Very High,Medium
+203011035,Golden Plains - South,Golden Plains,Inner Regional Australia,1177,1481,0,0,22.47,distant_over_10km_likely_real_gap,False,True,72.9,532.25,43,Very High,Medium
+205051102,Rosedale,Wellington,Inner Regional Australia,825,1044,0,0,20.01,distant_over_10km_likely_real_gap,False,True,67.19,467.09,122,High,High
+202031032,Bendigo Surrounds - North,Greater Bendigo,Inner Regional Australia,1029,1291,0,1,19.3,distant_over_10km_likely_real_gap,False,True,77.17,552.84,26,Very High,Medium
+216021412,Moira,Moira,Inner Regional Australia,603,720,0,0,17.8,distant_over_10km_likely_real_gap,False,True,75.16,494.6,81,High,High
+204031070,Chiltern - Indigo Valley,Indigo,Inner Regional Australia,673,839,0,0,17.27,distant_over_10km_likely_real_gap,False,True,73.85,497.26,79,High,High
+204011060,Seymour Surrounds,Mitchell,Inner Regional Australia,751,912,0,0,16.33,distant_over_10km_likely_real_gap,False,True,73.4,500.35,74,High,Medium
+201021012,Gordon (Vic.),Moorabool,Inner Regional Australia,1126,1363,0,0,15.91,distant_over_10km_likely_real_gap,False,True,74.83,540.14,36,Very High,High
+205051100,Longford - Loch Sport,Wellington,Outer Regional Australia,1294,1644,0,1,15.28,distant_over_10km_likely_real_gap,False,True,80.41,595.48,7,Very High,Medium
+201031015,Golden Plains - North,Golden Plains,Inner Regional Australia,936,1183,0,1,11.38,distant_over_10km_likely_real_gap,False,True,77.26,546.74,32,Very High,Medium
+205041098,Yallourn North - Glengarry,Latrobe (Vic.),Inner Regional Australia,791,1031,0,0,11.36,distant_over_10km_likely_real_gap,False,True,78.57,545.22,33,Very High,Medium
+216031418,Shepparton Surrounds - East,Greater Shepparton,Inner Regional Australia,680,815,0,0,10.36,distant_over_10km_likely_real_gap,False,True,72.05,483.05,98,High,Medium
+210021234,Riddells Creek,Macedon Ranges,Inner Regional Australia,749,1005,0,0,9.71,moderate_3_to_10km_nearby_access_pressure,False,False,70.38,486.59,90,High,Medium
+211051285,Wandin - Seville,Yarra Ranges,Major Cities of Australia,1211,1450,0,0,9.62,moderate_3_to_10km_nearby_access_pressure,False,False,60.17,438.04,167,High,High
+209041224,Wallan,Mitchell,Major Cities of Australia,2087,2874,0,1,8.98,moderate_3_to_10km_nearby_access_pressure,False,False,70.05,557.86,24,Very High,Medium
+209031212,Panton Hill - St Andrews,Nillumbik,Inner Regional Australia,1029,1348,0,0,8.98,moderate_3_to_10km_nearby_access_pressure,False,False,77.57,559.06,22,Very High,Medium
+212031308,Pearcedale - Tooradin,Casey,Major Cities of Australia,1266,1586,0,0,7.73,moderate_3_to_10km_nearby_access_pressure,False,False,69.27,510.49,65,High,Medium
+213041359,Rockbank - Mount Cottrell,Melton,Major Cities of Australia,664,1111,0,0,7.64,moderate_3_to_10km_nearby_access_pressure,False,False,79.65,558.66,23,Very High,Medium
+203031489,Barwon Heads - Armstrong Creek,Greater Geelong,Inner Regional Australia,1672,2049,0,0,7.64,moderate_3_to_10km_nearby_access_pressure,False,False,63.01,480.49,105,High,Low
+209031211,Kinglake,Murrindindi,Inner Regional Australia,592,814,0,1,7.51,moderate_3_to_10km_nearby_access_pressure,False,False,72.97,489.13,87,High,Medium
+213051468,Werribee - West,Wyndham,Major Cities of Australia,1794,2445,0,0,7.2,moderate_3_to_10km_nearby_access_pressure,False,False,77.24,602.64,5,Very High,Medium
+211051279,Monbulk - Silvan,Yarra Ranges,Major Cities of Australia,1054,1259,0,0,6.99,moderate_3_to_10km_nearby_access_pressure,False,False,60.36,430.9,182,Moderate,Medium
+209041527,Doreen - North,Whittlesea,Major Cities of Australia,1482,1806,0,0,6.37,moderate_3_to_10km_nearby_access_pressure,False,False,60.37,452.74,141,High,Low
+210021233,Macedon,Macedon Ranges,Inner Regional Australia,739,938,0,0,6.32,moderate_3_to_10km_nearby_access_pressure,False,False,74.97,513.16,64,High,High
+209041531,Mernda - North,Whittlesea,Major Cities of Australia,1145,1374,0,0,6.28,moderate_3_to_10km_nearby_access_pressure,False,False,58.21,420.64,200,Moderate,Low
+217031473,Colac Surrounds,Colac Otway,Inner Regional Australia,1193,1417,0,0,6.14,moderate_3_to_10km_nearby_access_pressure,False,False,66.33,481.36,103,High,Medium
+202011025,White Hills - Ascot,Greater Bendigo,Inner Regional Australia,1973,2622,0,1,6.02,moderate_3_to_10km_nearby_access_pressure,False,False,72.24,568.68,15,Very High,High
+211051282,Mount Dandenong - Olinda,Yarra Ranges,Major Cities of Australia,1934,2362,0,0,5.75,moderate_3_to_10km_nearby_access_pressure,False,False,62.47,485.25,94,High,Medium
+201011005,Buninyong,Ballarat,Inner Regional Australia,1334,1700,0,0,5.68,moderate_3_to_10km_nearby_access_pressure,False,False,64.75,481.67,102,High,Medium
+201011001,Alfredton,Ballarat,Inner Regional Australia,2178,3003,0,0,5.64,moderate_3_to_10km_nearby_access_pressure,False,False,72.18,578.0,12,Very High,High
+209031214,Research - North Warrandyte,Nillumbik,Major Cities of Australia,1084,1395,0,0,5.52,moderate_3_to_10km_nearby_access_pressure,False,False,71.61,518.55,59,High,High
+211051274,Belgrave - Selby,Yarra Ranges,Major Cities of Australia,1478,1872,0,0,5.49,moderate_3_to_10km_nearby_access_pressure,False,False,58.15,438.18,166,High,High
+209041437,Wollert,Whittlesea,Major Cities of Australia,1155,1925,0,0,5.26,moderate_3_to_10km_nearby_access_pressure,False,False,83.81,633.87,1,Very High,Medium
+210041541,Sunbury - West,Hume,Major Cities of Australia,1481,1767,0,1,4.7,moderate_3_to_10km_nearby_access_pressure,False,False,73.42,549.01,28,Very High,Low
+212041564,Dandenong - South,Greater Dandenong,Major Cities of Australia,1197,1399,0,1,4.58,moderate_3_to_10km_nearby_access_pressure,False,False,60.44,437.84,168,High,Low
+210051445,Mickleham - Yuroke,Hume,Major Cities of Australia,828,1392,0,0,4.51,moderate_3_to_10km_nearby_access_pressure,False,False,76.93,556.91,25,Very High,Medium
+205041094,Churchill,Latrobe (Vic.),Inner Regional Australia,2312,2870,0,2,4.49,moderate_3_to_10km_nearby_access_pressure,False,False,67.11,534.36,41,Very High,Medium
+212031555,Clyde North - North,Casey,Major Cities of Australia,690,870,0,0,4.44,moderate_3_to_10km_nearby_access_pressure,False,False,67.33,455.8,135,High,Low
+213051588,Truganina - South West,Wyndham,Major Cities of Australia,885,1107,0,0,4.41,moderate_3_to_10km_nearby_access_pressure,False,False,64.08,449.22,147,High,Low
+201011007,Smythes Creek,Golden Plains,Inner Regional Australia,608,813,0,1,4.23,moderate_3_to_10km_nearby_access_pressure,False,False,79.56,533.21,42,Very High,Medium
+209041532,Mernda - South,Whittlesea,Major Cities of Australia,632,791,0,0,4.22,moderate_3_to_10km_nearby_access_pressure,False,False,59.94,400.07,226,Moderate,Low
+202011023,Maiden Gully,Greater Bendigo,Inner Regional Australia,725,1054,0,0,4.17,moderate_3_to_10km_nearby_access_pressure,False,False,69.59,484.44,97,High,High
+212011546,Beaconsfield - Officer,Cardinia,Major Cities of Australia,2068,2492,0,0,4.1,moderate_3_to_10km_nearby_access_pressure,False,False,54.72,427.98,185,Moderate,Low
+211051283,Mount Evelyn,Yarra Ranges,Major Cities of Australia,1463,1808,0,0,4.07,moderate_3_to_10km_nearby_access_pressure,False,False,63.04,472.83,111,High,Medium
+213051464,Point Cook - East,Wyndham,Major Cities of Australia,1129,1851,0,0,3.93,moderate_3_to_10km_nearby_access_pressure,False,False,67.74,509.68,66,High,Medium
+209041528,Doreen - South,Whittlesea,Major Cities of Australia,700,882,0,0,3.86,moderate_3_to_10km_nearby_access_pressure,False,False,64.71,438.95,165,High,Low
+213051363,Laverton,Wyndham,Major Cities of Australia,699,918,0,0,3.71,moderate_3_to_10km_nearby_access_pressure,False,False,62.22,424.54,193,Moderate,High
+204021064,Benalla Surrounds,Benalla,Inner Regional Australia,966,1233,0,0,3.21,moderate_3_to_10km_nearby_access_pressure,False,False,75.5,537.41,39,Very High,High
+213041358,Melton West,Melton,Major Cities of Australia,2101,2902,0,0,3.2,moderate_3_to_10km_nearby_access_pressure,False,False,78.53,626.16,2,Very High,Medium
+210051442,Craigieburn - North,Hume,Major Cities of Australia,743,1225,0,0,3.18,moderate_3_to_10km_nearby_access_pressure,False,False,73.41,522.06,54,High,Medium
+212011549,Pakenham - North East,Cardinia,Major Cities of Australia,1770,2071,0,1,2.91,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,60.56,462.45,131,High,Low
+211051275,Chirnside Park,Yarra Ranges,Major Cities of Australia,2030,2374,0,0,2.89,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,54.78,425.79,192,Moderate,High
+203021486,Corio - Lovely Banks,Greater Geelong,Major Cities of Australia,2726,3196,0,2,2.88,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,60.75,490.25,85,High,Low
+202021026,Bendigo Surrounds - South,Greater Bendigo,Inner Regional Australia,1299,1734,0,0,2.82,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,74.98,559.26,21,Very High,High
+214011376,Skye - Sandhurst,Frankston,Major Cities of Australia,1527,2131,0,0,2.76,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,73.55,563.75,18,Very High,Medium
+212011550,Pakenham - North West,Cardinia,Major Cities of Australia,697,862,0,1,2.61,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,66.98,452.81,140,High,Low
+213041571,Brookfield,Melton,Major Cities of Australia,1151,1371,0,0,2.57,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,73.52,531.11,44,Very High,Low
+213051585,Tarneit - South,Wyndham,Major Cities of Australia,730,904,0,0,2.49,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,56.21,382.67,245,Moderate,Low
+208031183,Aspendale Gardens - Waterways,Kingston (Vic.),Major Cities of Australia,1369,1734,0,0,2.45,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,64.26,479.3,107,High,High
+213041463,Caroline Springs,Melton,Major Cities of Australia,1814,2564,0,0,2.39,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,66.17,519.42,56,High,Medium
+212021553,Berwick - South East,Casey,Major Cities of Australia,1534,1862,0,0,2.29,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,56.83,427.93,187,Moderate,Low
+212031559,Cranbourne North - East,Casey,Major Cities of Australia,603,756,0,0,2.23,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,58.26,386.23,241,Moderate,Low
+209041435,South Morang - North,Whittlesea,Major Cities of Australia,889,1233,0,0,2.2,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,72.74,517.76,61,High,Medium
+210011228,Keilor,Brimbank,Major Cities of Australia,2104,2342,0,0,2.2,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,42.47,329.53,334,Moderate,Medium
+212021454,Endeavour Hills - South,Casey,Major Cities of Australia,2309,2909,0,0,2.19,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,66.09,527.13,48,Very High,Medium
+213051466,Point Cook - South,Wyndham,Major Cities of Australia,803,1333,0,0,2.19,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,65.54,471.62,112,High,Medium
+214011375,Seaford (Vic.),Frankston,Major Cities of Australia,3083,3396,0,0,2.14,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,51.6,419.54,202,Moderate,High
+211011257,Rowville - North,Knox,Major Cities of Australia,1166,1443,0,0,1.99,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,67.78,493.11,82,High,Medium
+202011024,Strathfieldsaye,Greater Bendigo,Inner Regional Australia,1767,2567,0,2,1.94,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,69.76,547.68,30,Very High,Medium
+213051590,Wyndham Vale - South,Wyndham,Major Cities of Australia,1239,1493,0,0,1.93,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,62.24,454.93,137,High,Low
+213011340,Taylors Lakes,Brimbank,Major Cities of Australia,2904,3815,0,0,1.87,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,69.71,574.9,14,Very High,High
+210021235,Romsey,Macedon Ranges,Inner Regional Australia,1800,2252,0,3,1.85,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,60.45,466.68,123,High,Medium
+209031210,Hurstbridge,Nillumbik,Major Cities of Australia,553,730,0,0,1.82,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,54.58,359.92,287,Moderate,High
+213051580,Point Cook - North East,Wyndham,Major Cities of Australia,1305,1554,0,0,1.74,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,49.25,361.95,278,Moderate,Low
+213041360,Taylors Hill,Melton,Major Cities of Australia,1519,2078,0,0,1.69,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,70.7,540.12,37,Very High,Medium
+209041223,Thomastown,Whittlesea,Major Cities of Australia,4372,4729,0,2,1.65,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,49.92,422.41,197,Moderate,High
+211011449,The Basin,Knox,Major Cities of Australia,630,794,0,0,1.64,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,72.6,484.85,96,High,Medium
+209041221,Mill Park - South,Whittlesea,Major Cities of Australia,1847,2322,0,0,1.62,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,69.01,534.87,40,Very High,High
+212031557,Cranbourne East - North,Casey,Major Cities of Australia,1996,2387,0,0,1.6,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,56.62,440.4,163,High,Low
+212021554,Berwick - South West,Casey,Major Cities of Australia,773,950,0,0,1.6,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,64.5,442.31,160,High,Low
+210051443,Craigieburn - South,Hume,Major Cities of Australia,1479,2295,0,2,1.58,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,72.45,560.69,19,Very High,Medium
+208011168,Beaumaris,Bayside (Vic.),Major Cities of Australia,3147,3585,0,0,1.55,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,45.14,369.46,265,Moderate,High
+212041310,Clayton South,Kingston (Vic.),Major Cities of Australia,2077,2259,0,1,1.53,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,53.8,415.5,208,Moderate,High
+213011333,Kings Park (Vic.),Brimbank,Major Cities of Australia,2457,3086,0,0,1.52,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,74.8,601.01,6,Very High,Medium
+213051583,Tarneit - Central,Wyndham,Major Cities of Australia,1332,1655,0,1,1.51,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,56.83,421.23,199,Moderate,Low
+209041433,Epping (Vic.) - West,Whittlesea,Major Cities of Australia,752,1180,0,1,1.51,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,63.47,448.99,148,High,Medium
+212031561,Hampton Park - East,Casey,Major Cities of Australia,1143,1412,0,1,1.51,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,68.76,498.75,77,High,Low
+212051323,Mount Waverley - North,Monash,Major Cities of Australia,2948,3106,0,1,1.48,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,44.04,354.14,294,Moderate,High
+213021341,Altona,Hobsons Bay,Major Cities of Australia,2655,2880,0,1,1.47,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,42.51,338.63,324,Moderate,High
+210051544,Roxburgh Park (South) - Somerton,Hume,Major Cities of Australia,872,1059,0,0,1.45,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,59.44,414.06,211,Moderate,Low
+211011258,Rowville - South,Knox,Major Cities of Australia,1622,2061,0,0,1.4,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,59.73,455.83,134,High,Medium
+203021046,Newtown (Vic.),Greater Geelong,Major Cities of Australia,1839,2115,0,0,1.4,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,53.72,411.35,213,Moderate,Medium
+212031457,Narre Warren South - East,Casey,Major Cities of Australia,1352,1799,0,0,1.39,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,72.99,547.1,31,Very High,Medium
+213031351,West Footscray - Tottenham,Maribyrnong,Major Cities of Australia,1169,1285,0,0,1.3,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,45.17,323.39,345,Moderate,Medium
+208031187,Chelsea Heights,Kingston (Vic.),Major Cities of Australia,995,1173,0,0,1.29,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,49.78,351.85,300,Moderate,Medium
+211051284,Upwey - Tecoma,Yarra Ranges,Major Cities of Australia,1422,1853,0,0,1.28,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,56.59,425.85,191,Moderate,High
+210051250,Tullamarine,Hume,Major Cities of Australia,1321,1490,0,0,1.26,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,53.26,389.18,238,Moderate,High
+211031452,Croydon South,Maroondah,Major Cities of Australia,799,897,0,0,1.23,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,42.57,289.48,385,Low,Medium
+213021345,Seabrook,Hobsons Bay,Major Cities of Australia,563,735,0,0,1.19,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,75.91,501.1,73,High,High
+210011230,Niddrie - Essendon West,Moonee Valley,Major Cities of Australia,1164,1321,0,1,1.18,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,39.08,280.86,395,Low,High
+212021455,Narre Warren - North East,Casey,Major Cities of Australia,1518,1875,0,0,1.17,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,67.02,505.12,69,High,Medium
+212031562,Hampton Park - West,Casey,Major Cities of Australia,1526,1813,0,0,1.15,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,51.35,385.29,242,Moderate,Low
+206021110,Alphington - Fairfield,Darebin,Major Cities of Australia,1218,1435,0,0,1.15,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,47.04,341.96,322,Moderate,High
+207011148,Balwyn North,Boroondara,Major Cities of Australia,3693,4104,0,3,1.09,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,38.11,317.07,352,Moderate,High
+210011231,Strathmore,Moonee Valley,Major Cities of Australia,1663,1999,0,0,1.04,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,58.32,443.28,159,High,High
+207021156,Bulleen,Manningham,Major Cities of Australia,2726,2866,0,1,1.01,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,39.38,313.51,358,Moderate,High
+209041217,Bundoora - West,Whittlesea,Major Cities of Australia,1423,1577,0,0,0.95,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,41.6,306.34,365,Moderate,Medium
+208021426,Bentleigh East - North,Glen Eira,Major Cities of Australia,2311,2578,0,0,0.92,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,39.24,308.24,363,Moderate,Medium
+213041575,Hillside,Melton,Major Cities of Australia,1536,1873,0,1,0.92,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,55.96,421.71,198,Moderate,Low
+210011226,Airport West,Moonee Valley,Major Cities of Australia,1597,1718,0,1,0.91,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,37.74,281.14,393,Low,High
+204031492,Wodonga,Wodonga,Inner Regional Australia,3176,3771,0,6,0.9,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,51.8,426.59,189,Moderate,Low
+208021182,Ormond - Glen Huntly,Glen Eira,Major Cities of Australia,1721,2065,0,0,0.89,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,45.55,347.7,310,Moderate,Medium
+213051362,Hoppers Crossing - South,Wyndham,Major Cities of Australia,2932,3416,0,1,0.87,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,51.23,416.83,206,Moderate,Medium
+210031439,Gowanbrae,Merri-bek,Major Cities of Australia,503,589,0,0,0.86,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,60.65,386.95,240,Moderate,Medium
+206041118,Docklands,Melbourne,Major Cities of Australia,944,1414,0,1,0.83,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,47.88,347.36,311,Moderate,Medium
+213041577,Melton,Melton,Major Cities of Australia,1594,1879,0,2,0.81,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,55.21,416.23,207,Moderate,Low
+210031440,Hadfield,Merri-bek,Major Cities of Australia,1089,1109,0,0,0.81,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,51.65,362.18,277,Moderate,Medium
+212031560,Cranbourne North - West,Casey,Major Cities of Australia,1101,1313,0,1,0.77,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,60.81,436.67,170,High,Low
+210051441,Craigieburn - Central,Hume,Major Cities of Australia,898,1097,0,0,0.75,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,52.95,370.72,263,Moderate,Medium
+207011150,Glen Iris - East,Boroondara,Major Cities of Australia,2776,3217,0,2,0.73,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,43.73,353.19,298,Moderate,High
+212031300,Cranbourne,Casey,Major Cities of Australia,2635,3037,0,2,0.71,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,41.48,332.63,332,Moderate,Medium
+207021157,Doncaster,Manningham,Major Cities of Australia,5371,5975,0,2,0.68,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,41.15,357.82,290,Moderate,Medium
+212041316,Noble Park North,Greater Dandenong,Major Cities of Australia,1458,1635,0,1,0.68,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,53.73,397.6,229,Moderate,Medium
+206041508,Southbank (West) - South Wharf,Melbourne,Major Cities of Australia,542,647,0,1,0.67,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,38.8,251.19,428,Low,Low
+206041509,Southbank - East,Melbourne,Major Cities of Australia,738,903,0,0,0.65,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,42.92,292.15,379,Moderate,Low
+213031349,Maribyrnong,Maribyrnong,Major Cities of Australia,1432,1889,0,2,0.6,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,50.45,380.61,250,Moderate,Medium
+206011495,Brunswick - North,Merri-bek,Major Cities of Australia,1491,1722,0,3,0.56,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,36.36,270.95,406,Low,Low
+208011172,Hampton,Bayside (Vic.),Major Cities of Australia,3216,3682,0,5,0.55,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,44.01,361.39,280,Moderate,High
+206071140,Carlton North - Princes Hill,Yarra,Major Cities of Australia,1264,1448,0,2,0.54,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,31.76,231.17,460,Low,Medium
+206051134,St Kilda East,Port Phillip,Major Cities of Australia,1559,1818,0,1,0.52,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,37.16,278.92,399,Low,High
+206051513,St Kilda - Central,Port Phillip,Major Cities of Australia,1088,1298,0,3,0.48,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,37.35,267.78,411,Low,Low
+213011569,Deer Park,Brimbank,Major Cities of Australia,2588,3057,0,1,0.46,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,50.04,401.6,225,Moderate,Low
+206041506,North Melbourne,Melbourne,Major Cities of Australia,1262,1516,0,7,0.46,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,38.01,278.4,400,Low,Low
+208031185,Carrum - Patterson Lakes,Kingston (Vic.),Major Cities of Australia,2403,2828,0,4,0.44,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,48.79,387.77,239,Moderate,Medium
+211041270,Mitcham (Vic.),Whitehorse,Major Cities of Australia,2719,3016,0,1,0.43,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,33.2,266.0,413,Low,High
+206071142,Fitzroy,Yarra,Major Cities of Australia,1156,1349,0,5,0.39,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,34.43,248.17,432,Low,High
+213011334,St Albans - North,Brimbank,Major Cities of Australia,3449,3769,0,1,0.35,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,41.95,345.45,314,Moderate,High
+206061515,South Yarra - North,Stonnington,Major Cities of Australia,939,1120,0,1,0.33,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,34.66,243.38,440,Low,Low
+208031191,Moorabbin - Heatherton,Kingston (Vic.),Major Cities of Australia,1469,1639,0,4,0.3,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,33.08,244.87,438,Low,Medium
+207011519,Hawthorn - North,Boroondara,Major Cities of Australia,1455,1708,0,4,0.26,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,31.06,231.2,459,Low,Low
+206051129,Elwood,Port Phillip,Major Cities of Australia,1591,1998,0,1,0.25,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,51.02,387.77,239,Moderate,Medium
+209041529,Lalor - East,Whittlesea,Major Cities of Australia,2019,2316,0,1,0.23,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,49.18,381.05,249,Moderate,Low
+209011201,Ivanhoe East - Eaglemont,Banyule,Major Cities of Australia,1625,1871,0,3,0.2,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,47.82,360.31,285,Moderate,Medium
+209041216,Bundoora - North,Whittlesea,Major Cities of Australia,1012,1244,0,2,0.18,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,51.03,363.69,276,Moderate,High
+206041503,Melbourne CBD - East,Melbourne,Major Cities of Australia,628,762,0,6,0.16,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,33.47,222.15,471,Low,Low
+206061516,South Yarra - South,Stonnington,Major Cities of Australia,1423,1653,0,1,0.02,nearby_under_3km_likely_boundary_or_neighbouring_sa2_access,True,False,39.03,289.25,386,Low,Low
