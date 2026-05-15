@@ -36,7 +36,7 @@
       <div class="controls" role="toolbar" aria-label="Map controls">
         <MapLayerToggle v-model="activeLayer" />
 
-        <fieldset class="facility-toggle">
+        <fieldset v-if="facilityOptions.length" class="facility-toggle">
           <legend>Show facilities</legend>
           <label v-for="opt in facilityOptions" :key="opt.key">
             <input
@@ -178,7 +178,11 @@ function goBack() {
 const activeLayer = ref('isolation');
 const boundaries  = ref(null);
 const layerData   = ref(null);
-const facilities  = ref([]);
+// Facilities are cached by id so pins seen on earlier pans are not dropped
+// when the user moves to a new viewport. The /api/map/facilities endpoint
+// returns at most 200 points per call, so without this merge a single pan
+// would wipe everything outside the new bbox.
+const facilityCache = ref(new Map());
 const selectedLga = ref(null);
 const sa2List     = ref([]);
 const sa2Loading  = ref(false);
@@ -188,16 +192,46 @@ const loadError   = ref(null);
 
 const leafletRef = ref(null);
 
-const facilityOptions = [
-  { key: 'gp',               label: 'GPs' },
-  { key: 'pharmacy',         label: 'Pharmacies' },
-  { key: 'hospital',         label: 'Hospitals' },
-  { key: 'aged_care',        label: 'Aged care' },
-  { key: 'library',          label: 'Libraries' },
-  { key: 'community_centre', label: 'Community centres' },
-];
+// Facility types are scoped to the active choropleth - mixing every type
+// across every layer was the iter2 confusion (GP pins on the SEIFA map
+// for instance). Each layer declares the types that make sense alongside
+// it, plus a default selection so the map isn't empty on layer change.
+const FACILITY_LABELS = {
+  gp:               'GPs',
+  pharmacy:         'Pharmacies',
+  hospital:         'Hospitals',
+  aged_care:        'Aged care',
+  community_health: 'Community health',
+  library:          'Libraries',
+  community_centre: 'Community centres',
+  sports_club:      'Sports clubs',
+  place_of_worship: 'Places of worship',
+  cultural_venue:   'Cultural venues',
+  swimming_pool:    'Swimming pools',
+  police_station:   'Police stations',
+};
+const FACILITY_BY_LAYER = {
+  isolation:     { options: ['library', 'community_centre', 'sports_club', 'place_of_worship', 'cultural_venue'],
+                   defaults: ['library', 'community_centre'] },
+  affordability: { options: [], defaults: [] },
+  'health-gap':  { options: ['gp', 'pharmacy', 'hospital', 'aged_care', 'community_health'],
+                   defaults: ['gp', 'pharmacy'] },
+  'aged-care':   { options: ['aged_care', 'community_health'], defaults: ['aged_care'] },
+  seifa:         { options: [], defaults: [] },
+  safety:        { options: ['police_station'], defaults: ['police_station'] },
+  clusters:      { options: [], defaults: [] },
+  'forecast-pressure': { options: ['gp', 'aged_care', 'hospital'], defaults: [] },
+};
 
-const selectedFacilityTypes = ref(['gp', 'pharmacy']);
+function facilityCfg(layer) {
+  return FACILITY_BY_LAYER[layer] || { options: [], defaults: [] };
+}
+
+const facilityOptions = computed(() =>
+  facilityCfg(activeLayer.value).options.map(key => ({ key, label: FACILITY_LABELS[key] || key }))
+);
+
+const selectedFacilityTypes = ref([...facilityCfg(activeLayer.value).defaults]);
 let viewportBbox = null;
 
 // Filter state - rehydrate from sessionStorage so the filter survives
@@ -267,8 +301,21 @@ onMounted(async () => {
   loadFacilities();
 });
 
-watch(activeLayer, loadLayer);
-watch(selectedFacilityTypes, () => loadFacilities(), { deep: true });
+watch(activeLayer, (next) => {
+  // Pins from the previous layer's types may be irrelevant under the new
+  // layer's choropleth, and the type list itself shifts - so reset both.
+  facilityCache.value = new Map();
+  selectedFacilityTypes.value = [...facilityCfg(next).defaults];
+  loadLayer();
+});
+// Reset the cache before reloading when the user changes the facility-type
+// selection - otherwise a deselected type would stay pinned on the map.
+watch(selectedFacilityTypes, () => {
+  facilityCache.value = new Map();
+  loadFacilities();
+}, { deep: true });
+
+const facilities = computed(() => Array.from(facilityCache.value.values()));
 
 async function loadBoundaries() {
   loading.value = true;
@@ -320,16 +367,22 @@ async function loadFilterData() {
 
 async function loadFacilities() {
   if (!selectedFacilityTypes.value.length) {
-    facilities.value = [];
+    facilityCache.value = new Map();
     return;
   }
   try {
     const params = { types: selectedFacilityTypes.value.join(',') };
     if (viewportBbox) params.bbox = viewportBbox.join(',');
     const res = await api.getMapFacilities(params);
-    facilities.value = res.facilities || [];
+    // Merge into the cache so earlier pins survive subsequent pans.
+    const next = new Map(facilityCache.value);
+    for (const f of (res.facilities || [])) {
+      if (f.id != null) next.set(f.id, f);
+    }
+    facilityCache.value = next;
   } catch {
-    facilities.value = [];
+    // Keep whatever pins are already cached; failure on a single pan
+    // shouldn't blank the map.
   }
 }
 

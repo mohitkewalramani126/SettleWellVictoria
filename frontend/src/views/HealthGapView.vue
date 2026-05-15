@@ -230,13 +230,17 @@ import HealthGapPanel from '../components/HealthGapPanel.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';
+import { useAreaStore } from '../stores/area';
 
 useScrollReveal();
 
 const route   = useRoute();
 const router  = useRouter();
+const store   = useAreaStore();
 
-const sa2Code = computed(() => route.params.sa2_code || '');
+// Falls back to the last SA2 the user viewed so jumping into Health Gap
+// from the nav (no URL param) keeps context instead of forcing a search.
+const sa2Code = computed(() => route.params.sa2_code || store.lastViewedSa2 || '');
 const features = computed(() => useFeatures(sa2Code.value));
 
 function goBack() {
@@ -257,6 +261,7 @@ async function loadGap() {
   error.value = null;
   try {
     gapData.value = await api.getHealthGap(sa2Code.value);
+    store.setLastViewedSa2(sa2Code.value);
   } catch (err) {
     error.value = err.message;
     gapData.value = null;

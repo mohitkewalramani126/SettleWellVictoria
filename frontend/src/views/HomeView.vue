@@ -624,6 +624,13 @@ const dataSources = [
 // Scroll-reveal using IntersectionObserver - triggers once per element
 // as it enters the viewport. CSS transition handles the visual effect.
 onMounted(() => {
+  // store.searchResults is global Pinia state, so the dropdown was
+  // re-appearing whenever the user came back to home from /area or /map.
+  // Clear it on mount; if ?q= is present below, handleSearch refills it.
+  store.searchResults = [];
+  query.value = '';
+  searched.value = false;
+
   // Pre-fill search if the 404 page linked here with ?q=SomeTown
   if (route.query.q) {
     query.value = String(route.query.q);
