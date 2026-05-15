@@ -14,6 +14,8 @@ const careNavigatorRoutes = require('./routes/careNavigator');
 // Iteration 3 endpoints.
 const comparisonRoutes = require('./routes/comparison');
 const safetyRoutes = require('./routes/safety');
+const renterSupportRoutes = require('./routes/renterSupport');
+const forecastRoutes = require('./routes/forecast');
 
 const app = express();
 
@@ -47,6 +49,8 @@ app.use('/api/map', mapRoutes);
 app.use('/api/care-navigator', careNavigatorRoutes);
 app.use('/api/comparison', comparisonRoutes);
 app.use('/api/safety', safetyRoutes);
+app.use('/api/renter-support', renterSupportRoutes);
+app.use('/api/forecast', forecastRoutes);
 
 app.use(errorHandler);
 
