@@ -87,8 +87,11 @@
             <span class="area-tag region-tag">Victoria</span>
           </div>
         </div>
-        <div class="area-hero-right" aria-hidden="true">
-          <span class="area-hero-glyph">◎</span>
+        <div class="area-hero-right">
+          <ShortlistButton
+            :sa2-code="area.sa2_code"
+            :sa2-name="area.sa2_name"
+          />
         </div>
       </div>
     </div>
@@ -269,9 +272,10 @@
 import { computed, onMounted, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useAreaStore } from '../stores/area';
-import AppNavbar    from '../components/AppNavbar.vue';
-import MetricCard   from '../components/MetricCard.vue';
-import ServiceCard  from '../components/ServiceCard.vue';
+import AppNavbar       from '../components/AppNavbar.vue';
+import MetricCard      from '../components/MetricCard.vue';
+import ServiceCard     from '../components/ServiceCard.vue';
+import ShortlistButton from '../components/ShortlistButton.vue';
 import { useFeatures } from '../composables/useFeatures';
 
 const store  = useAreaStore();

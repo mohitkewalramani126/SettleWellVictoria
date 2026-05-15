@@ -21,6 +21,24 @@
       <!-- View-specific extras (badges, page titles etc) sit here. -->
       <slot name="right" />
 
+      <!-- Shortlist trigger - always present so the user can reopen
+           the drawer from any page after adding areas. -->
+      <button
+        type="button"
+        class="shortlist-trigger"
+        :class="{ 'has-items': shortlist.count.value > 0 }"
+        :aria-label="`Open comparison shortlist (${shortlist.count.value} of ${shortlist.MAX_CODES})`"
+        @click="drawerOpen = true"
+      >
+        <span class="trigger-icon" aria-hidden="true">⇆</span>
+        <span class="trigger-label">Compare</span>
+        <span
+          v-if="shortlist.count.value > 0"
+          class="trigger-badge"
+          aria-hidden="true"
+        >{{ shortlist.count.value }}</span>
+      </button>
+
       <!-- Global feature switcher - always present so users can hop
            between Map, Isolation, Calculator, Health gap and Care
            from any page. Wraps onto two rows on tablet widths and
@@ -113,12 +131,21 @@
       @click="closeMenu"
     ></div>
   </Transition>
+
+  <ShortlistDrawer
+    :open="drawerOpen"
+    :names="shortlistNames"
+    @close="drawerOpen = false"
+  />
 </template>
 
 <script setup>
 import { computed, nextTick, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useFeatures } from '../composables/useFeatures';
+import { useShortlist } from '../composables/useShortlist';
+import { useAreaStore } from '../stores/area';
+import ShortlistDrawer from './ShortlistDrawer.vue';
 
 const props = defineProps({
   ariaLabel:  { type: String, default: 'Site navigation' },
@@ -134,7 +161,19 @@ const props = defineProps({
   hideFeatures: { type: Boolean, default: false },
 });
 
-const route = useRoute();
+const route     = useRoute();
+const shortlist = useShortlist();
+const areaStore = useAreaStore();
+const drawerOpen = ref(false);
+
+// Best-effort label lookup. The currently-viewed area's name is always
+// known via the store; everything else just shows the code.
+const shortlistNames = computed(() => {
+  const out = {};
+  const a = areaStore.currentArea;
+  if (a?.sa2_code && a?.sa2_name) out[a.sa2_code] = a.sa2_name;
+  return out;
+});
 
 const resolvedFeatures = computed(() =>
   Array.isArray(props.features) && props.features.length
@@ -245,6 +284,69 @@ function isActive(feature) {
   display: block;
   object-fit: contain;
   mix-blend-mode: multiply;
+}
+
+/* ── Shortlist trigger ────────────────────────────────────────────────────── */
+.shortlist-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #181410;
+  background: #FFFFFF;
+  border: 1px solid #181410;
+  border-radius: 4px;
+  padding: 8px 12px;
+  min-height: 44px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.shortlist-trigger:hover {
+  background: #181410;
+  color: #FFFFFF;
+}
+.shortlist-trigger.has-items {
+  background: #BE3B1C;
+  color: #FFFFFF;
+  border-color: #BE3B1C;
+}
+.shortlist-trigger.has-items:hover {
+  background: #98300F;
+  border-color: #98300F;
+}
+.shortlist-trigger:focus-visible {
+  outline: 3px solid #BE3B1C;
+  outline-offset: 2px;
+}
+.trigger-icon {
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+}
+.trigger-label {
+  letter-spacing: 0.02em;
+}
+.trigger-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.25);
+  color: inherit;
+  border-radius: 999px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .trigger-label { display: none; }
+  .shortlist-trigger { padding: 8px 10px; }
 }
 
 /* ── Features nav (desktop) ───────────────────────────────────────────────── */
