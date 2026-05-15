@@ -16,7 +16,7 @@ FIT5120 Industry Experience, Monash University, Semester 1, 2026. Team: Poplytic
 | Anmol | MIT | Backend API, PostgreSQL + PostGIS, Azure deployment, CI/CD |
 | Leticia | MIT | Frontend (Vue 3), dashboard UI, accessibility |
 | Shunda | MBIS | UX, personas, wireframes, usability testing |
-| Sheng | MDS | ABS Census data pipeline (G01, G18, G20, VOLWP, HHCD) |
+| Sheng | MDS | ABS Census data pipeline (G01, G18, G19, G20, G23, G27, G32, G33) |
 | Yash | MDS | Spatial data, SEIFA, aged care, OpenStreetMap POIs |
 | Mohit | MAI | Community Connectedness Score, Wellbeing Access Score |
 
