@@ -52,7 +52,7 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -88,7 +88,14 @@ const VIC_MAX_BOUNDS = [[-39.6, 140.5], [-33.5, 150.4]];
 // the warm and cool ends. Luminance ladder: dark-medium-medium-medium-dark
 // so the gradient reads in greyscale and under deuteranopia/protanopia.
 const PALETTE = ['#8E1C14', '#CC5025', '#C49010', '#2D9280', '#1A5748'];
+// Safety uses a no-red ramp (amber to teal). AC3.2.5 rules out
+// stigmatising red on the crime map.
+const SAFETY_PALETTE = ['#C49010', '#A89A4D', '#7AA88A', '#3F9985', '#1A5748'];
 const NO_DATA_FILL = '#E0DAD4';
+
+function paletteForLayer(layer) {
+  return layer === 'safety' ? SAFETY_PALETTE : PALETTE;
+}
 
 // Facility marker palette. Soft, on-brand, and visually distinct
 // without resorting to rainbow primaries.
@@ -101,10 +108,17 @@ const FACILITY_COLORS = {
   library:          { color: '#8B6914', glyph: 'L' },
   community_centre: { color: '#256840', glyph: 'M' },
   sports_club:      { color: '#2D4B8E', glyph: 'S' },
+  // Iter 3 - FOI + SRV + NHSD pipeline added these types.
+  place_of_worship: { color: '#5C4030', glyph: 'F' },
+  cultural_venue:   { color: '#7A2C1E', glyph: 'V' },
+  swimming_pool:    { color: '#2D4B8E', glyph: 'W' },
+  police_station:   { color: '#1A5748', glyph: 'P' },
+  // Legacy alias - retained so any cached layer state from iter 2
+  // still resolves without throwing.
   church:           { color: '#5C4030', glyph: 'F' },
 };
 
-const legendColors = PALETTE;
+const legendColors = computed(() => paletteForLayer(props.activeLayer));
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 onMounted(() => {
@@ -165,14 +179,14 @@ function quintileBreaks(values) {
   return [at(0.2), at(0.4), at(0.6), at(0.8)];
 }
 
-function colorFor(value, breaks, direction) {
+function colorFor(value, breaks, direction, palette) {
   if (value == null || !Number.isFinite(value)) return NO_DATA_FILL;
   let bucket = 0;
   for (let i = 0; i < breaks.length; i++) {
     if (value > breaks[i]) bucket = i + 1;
   }
-  if (direction === 'low') bucket = (PALETTE.length - 1) - bucket;
-  return PALETTE[bucket];
+  if (direction === 'low') bucket = (palette.length - 1) - bucket;
+  return palette[bucket];
 }
 
 function getValueMap() {
@@ -184,8 +198,9 @@ function styleFor(feature, valueMap, breaks) {
   const code  = feature.properties.lga_code;
   const value = valueMap.get(code);
   const dimmed = props.dimmedCodes?.has?.(code);
+  const palette = paletteForLayer(props.activeLayer);
   return {
-    fillColor:   dimmed ? '#D8D2CC' : colorFor(value, breaks, props.layerData?.direction || 'high'),
+    fillColor:   dimmed ? '#D8D2CC' : colorFor(value, breaks, props.layerData?.direction || 'high', palette),
     weight:      1,
     // White borders give clean LGA separation on a tile-less background.
     color:       dimmed ? '#D0CAC4' : '#FFFFFF',
@@ -334,6 +349,10 @@ function labelType(t) {
     library: 'Library',
     community_centre: 'Community centre',
     sports_club: 'Sports club',
+    place_of_worship: 'Place of worship',
+    cultural_venue: 'Cultural venue',
+    swimming_pool: 'Swimming pool',
+    police_station: 'Police station',
     church: 'Place of worship',
   })[t] || t;
 }

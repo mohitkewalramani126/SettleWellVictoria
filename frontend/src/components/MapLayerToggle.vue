@@ -31,6 +31,9 @@ const options = [
   { key: 'health-gap',    label: 'Health gap' },
   { key: 'aged-care',     label: 'Aged care' },
   { key: 'seifa',         label: 'SEIFA' },
+  // Iter 3 (Epic 3.2). Safety uses an amber-to-teal ramp on the map -
+  // no red, no traffic-light coding (AC3.2.5).
+  { key: 'safety',        label: 'Safety' },
 ];
 </script>
 
