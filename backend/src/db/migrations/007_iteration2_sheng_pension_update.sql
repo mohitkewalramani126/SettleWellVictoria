@@ -1,6 +1,6 @@
 -- ============================================================
 -- 007_iteration2_sheng_pension_update.sql
--- Iteration 2 - Sheng
+-- Iteration 2 — Sheng (MDS), Poplytics TP-22
 --
 -- Carry-over fix from Iter 1: the affordability_metrics table was
 -- seeded with the 2021 single Age Pension rate ($483.75/week). This
