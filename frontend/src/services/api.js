@@ -46,6 +46,12 @@ const api = {
 
   // Epic 3.2 - Safety
   getSafety: (sa2Code) => client.get(`/safety/${sa2Code}`),
+
+  // Epic 3.3 - Older Renter Support Finder
+  postRenterEligibility: (payload) =>
+    client.post('/renter-support/eligibility', payload),
+  listRenterPrograms: (params = {}) =>
+    client.get('/renter-support/programs', { params }),
 };
 
 export default api;
