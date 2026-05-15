@@ -39,6 +39,10 @@ const api = {
   getCareQuestions: () => client.get('/care-navigator/questions'),
   matchCareServices: (payload) => client.post('/care-navigator/match', payload),
   getCarerSupport: () => client.get('/care-navigator/carer-support'),
+
+  // Epic 3.1 - Comparison tool
+  getComparison: (codes) =>
+    client.get('/comparison', { params: { codes: codes.join(',') } }),
 };
 
 export default api;
