@@ -1,5 +1,6 @@
 -- ============================================================
 -- 006_iteration2_yash_metro_baseline.sql
+-- Iteration 2 — Yash (MDS), Poplytics TP-22
 -- Greater Melbourne baseline metrics for Epic 2.3 Health Gap Finder.
 -- Greater Melbourne SA4 codes are 201 to 209 (ASGS 2021).
 -- Re-runs are safe - the table is truncated before insert.

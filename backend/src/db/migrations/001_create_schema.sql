@@ -1,4 +1,27 @@
 -- =====================================================================
+-- 001_create_schema.sql
+-- Iteration 1 — Yash (MDS), Poplytics TP-22
+--
+-- PURPOSE:
+--   Creates all core tables, loads initial data from CSV files, runs
+--   post-ingestion calculations (rent-to-pension ratio), configures
+--   spatial indexes, and creates view_sa2_master_dashboard.
+--
+-- DATA SOURCES:
+--   CSV files under /var/lib/postgresql/data_ingest/:
+--     0_sa2_profile_base.csv, 0_health_indicators_base.csv,
+--     0_affordability_metrics_base.csv, 1_sa2_profile_seifa_updates.csv,
+--     2_sa2_lga_map.csv, 2_sa2_representative_postcode.csv,
+--     3_health_indicators_aged_care_updates.csv,
+--     4_facility_locations_inserts.csv, 5_community_scores_updates.csv,
+--     6_lga_dimension_list.csv, 7_correspondence_sa2_lga.csv,
+--     8_safety_metrics.csv
+--
+-- IDEMPOTENT: Partial — drops and recreates all tables. All data is
+--   reloaded on re-run. Do not run against a live database.
+-- =====================================================================
+
+-- =====================================================================
 -- PHASE 1: DROP EXISTING TABLES TO PREVENT CONFLICTS
 -- =====================================================================
 
@@ -105,7 +128,10 @@ CREATE TABLE community_scores (
     library_count                 INTEGER DEFAULT 0,
     community_centre_count        INTEGER DEFAULT 0,
     sports_club_count             INTEGER DEFAULT 0,
-    church_count                  INTEGER DEFAULT 0,
+    place_of_worship_count        INTEGER DEFAULT 0,
+    cultural_venue_count          INTEGER DEFAULT 0,  -- art galleries + museums (FOI)
+    swimming_pool_count           INTEGER DEFAULT 0,  -- public swimming pools (FOI)
+    police_station_count          INTEGER DEFAULT 0,  -- police stations (FOI)
     transport_frequency_score     NUMERIC(5,2),
     data_year                     SMALLINT DEFAULT 2021,
     created_at                    TIMESTAMPTZ DEFAULT NOW()
@@ -162,27 +188,6 @@ CREATE TABLE sa2_lga_map (
 -- =====================================================================
 
 -- Step A: Load base demographic data
---CREATE TEMP TABLE staging_profile_base (LIKE sa2_profile INCLUDING ALL);
---
---COPY staging_profile_base(
---    sa2_code, sa2_name, population_total, population_65_plus, population_80_plus, 
---    median_household_income, lone_person_household_pct, volunteering_rate, 
---    sa3_code, centroid_lat, centroid_lng, postcode
---) 
---FROM '/var/lib/postgresql/data_ingest/0_sa2_profile_base.csv' DELIMITER ',' CSV HEADER;
---
---INSERT INTO sa2_profile(
---    sa2_code, sa2_name, population_total, population_65_plus, population_80_plus, 
---    median_household_income, lone_person_household_pct, volunteering_rate, 
---    sa3_code, centroid_lat, centroid_lng, postcode
---)
---SELECT 
---    sa2_code, sa2_name, population_total, population_65_plus, population_80_plus, 
---    median_household_income, lone_person_household_pct, volunteering_rate, 
---    sa3_code, centroid_lat, centroid_lng, postcode 
---FROM staging_profile_base;
-
--- Step A: Load base demographic data
 CREATE TEMP TABLE staging_profile_base (LIKE sa2_profile INCLUDING ALL);
 
 COPY staging_profile_base(
@@ -191,7 +196,7 @@ COPY staging_profile_base(
     sa3_code, centroid_lat, centroid_lng
     -- postcode removed from here
 ) 
--- CRITICAL FIX: Point to the final file that actually contains the coordinates and SA3 codes!
+-- Load from the processed CSV that includes centroid coordinates and SA3 codes.
 FROM '/var/lib/postgresql/data_ingest/0_sa2_profile_base.csv' DELIMITER ',' CSV HEADER;
 
 INSERT INTO sa2_profile(
@@ -289,22 +294,28 @@ SELECT sa2_code FROM sa2_profile ON CONFLICT DO NOTHING;
 
 -- Update with calculated POI counts
 CREATE TEMP TABLE staging_community (
-    sa2_code CHAR(9), 
-    community_poi_count INT, 
-    library_count INT, 
-    community_centre_count INT, 
-    sports_club_count INT, 
-    church_count INT
+    sa2_code               CHAR(9),
+    community_poi_count    INT,
+    library_count          INT,
+    community_centre_count INT,
+    sports_club_count      INT,
+    place_of_worship_count INT,
+    cultural_venue_count   INT,
+    swimming_pool_count    INT,
+    police_station_count   INT
 );
 COPY staging_community FROM '/var/lib/postgresql/data_ingest/5_community_scores_updates.csv' DELIMITER ',' CSV HEADER;
 
 UPDATE community_scores c
-SET community_poi_count = s.community_poi_count, 
-    library_count = s.library_count, 
-    community_centre_count = s.community_centre_count, 
-    sports_club_count = s.sports_club_count, 
-    church_count = s.church_count
-FROM staging_community s 
+SET community_poi_count    = s.community_poi_count,
+    library_count          = s.library_count,
+    community_centre_count = s.community_centre_count,
+    sports_club_count      = s.sports_club_count,
+    place_of_worship_count = s.place_of_worship_count,
+    cultural_venue_count   = s.cultural_venue_count,
+    swimming_pool_count    = s.swimming_pool_count,
+    police_station_count   = s.police_station_count
+FROM staging_community s
 WHERE c.sa2_code = s.sa2_code;
 
 COMMIT;
@@ -390,10 +401,11 @@ CREATE INDEX IF NOT EXISTS idx_pension_effective ON pension_rate_config (effecti
 
 COMMIT;
 
+-- -------------------------------------------------------
 -- Create Master Dashboard View
--- =====================================================================
--- Stitches the strict 1-to-1 postcode and LGA mappings back onto the base
--- profile so the backend API does not break from dropped columns.
+-- Stitches the strict 1-to-1 postcode and LGA mappings onto sa2_profile
+-- so the API has a single flat join to query.
+-- -------------------------------------------------------
 CREATE VIEW view_sa2_master_dashboard AS
 SELECT 
     p.sa2_code, p.sa2_name, 
@@ -419,5 +431,3 @@ SET geom = ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)
 WHERE geom IS NULL AND latitude IS NOT NULL;
 
 COMMIT;
-
-select * from view_sa2_master_dashboard

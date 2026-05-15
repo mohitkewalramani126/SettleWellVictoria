@@ -1,7 +1,8 @@
 -- =====================================================================
 -- 004_iteration2_schema.sql
--- Schema scaffold for Iteration 2.
+-- Iteration 2 - Poplytics TP-22
 --
+-- Schema scaffold
 -- Every block below is commented out by default. Iteration 1 tables are
 -- NOT modified by this file. Uncomment and run a block once the owning
 -- team member has the data ready and the API endpoint that needs it is
