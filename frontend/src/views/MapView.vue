@@ -178,7 +178,11 @@ function goBack() {
 const activeLayer = ref('isolation');
 const boundaries  = ref(null);
 const layerData   = ref(null);
-const facilities  = ref([]);
+// Facilities are cached by id so pins seen on earlier pans are not dropped
+// when the user moves to a new viewport. The /api/map/facilities endpoint
+// returns at most 200 points per call, so without this merge a single pan
+// would wipe everything outside the new bbox.
+const facilityCache = ref(new Map());
 const selectedLga = ref(null);
 const sa2List     = ref([]);
 const sa2Loading  = ref(false);
@@ -268,7 +272,14 @@ onMounted(async () => {
 });
 
 watch(activeLayer, loadLayer);
-watch(selectedFacilityTypes, () => loadFacilities(), { deep: true });
+// Reset the cache before reloading when the user changes the facility-type
+// selection - otherwise a deselected type would stay pinned on the map.
+watch(selectedFacilityTypes, () => {
+  facilityCache.value = new Map();
+  loadFacilities();
+}, { deep: true });
+
+const facilities = computed(() => Array.from(facilityCache.value.values()));
 
 async function loadBoundaries() {
   loading.value = true;
@@ -320,16 +331,22 @@ async function loadFilterData() {
 
 async function loadFacilities() {
   if (!selectedFacilityTypes.value.length) {
-    facilities.value = [];
+    facilityCache.value = new Map();
     return;
   }
   try {
     const params = { types: selectedFacilityTypes.value.join(',') };
     if (viewportBbox) params.bbox = viewportBbox.join(',');
     const res = await api.getMapFacilities(params);
-    facilities.value = res.facilities || [];
+    // Merge into the cache so earlier pins survive subsequent pans.
+    const next = new Map(facilityCache.value);
+    for (const f of (res.facilities || [])) {
+      if (f.id != null) next.set(f.id, f);
+    }
+    facilityCache.value = next;
   } catch {
-    facilities.value = [];
+    // Keep whatever pins are already cached; failure on a single pan
+    // shouldn't blank the map.
   }
 }
 
