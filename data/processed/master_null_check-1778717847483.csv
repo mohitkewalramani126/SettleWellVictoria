@@ -1,0 +1,132 @@
+"section","check_name","detail","value","status"
+A. Row Counts,affordability_metrics,expected ~524,"524",OK
+A. Row Counts,aged_care_metrics,expected ~524,"524",OK
+A. Row Counts,community_scores,expected ~524,"524",OK
+A. Row Counts,facility_locations — aged_care,expected 1761,"1761",OK
+A. Row Counts,facility_locations — gp,expected 2152,"2152",OK
+A. Row Counts,facility_locations — hospital,expected 324,"324",OK
+A. Row Counts,facility_locations — pharmacy,expected 1435,"1435",OK
+A. Row Counts,health_indicators,expected ~524,"524",OK
+A. Row Counts,lga_dimension,expected ~79,"82",OK
+A. Row Counts,metro_baseline_metrics,expected >= 4,"5",OK
+A. Row Counts,sa2_geometry,expected 522,"522",OK
+A. Row Counts,sa2_lga_map,expected ~524,"522",OK
+A. Row Counts,sa2_postcode_map,expected ~524,"522",OK
+A. Row Counts,sa2_profile,expected ~524,"524",OK
+A. Row Counts,safety_metrics,expected ~79,"80",OK
+A. Row Counts,facility_locations (all),all types,"33099",INFO
+B. NULL Rates,affordability_metrics.age_pension_weekly,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,aged_care_metrics.aged_care_places_per_1000,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,aged_care_metrics.home_care_packages,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,aged_care_metrics.occupancy_rate_pct,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,aged_care_metrics.residential_places,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,community_scores.community_connectedness_score,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,community_scores.transport_frequency_score,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,community_scores.wellbeing_access_score,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,facility_locations.geom,"0 of 33099 NULL","0.0%",OK
+B. NULL Rates,facility_locations.sa2_code,"0 of 33099 NULL","0.0%",OK
+B. NULL Rates,health_indicators.need_assistance_65_plus,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,health_indicators.need_assistance_total,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,sa2_geometry.bbox_min_lng,"0 of 522 NULL","0.0%",OK
+B. NULL Rates,sa2_geometry.geom,"0 of 522 NULL","0.0%",OK
+B. NULL Rates,sa2_geometry.geom_simplified,"0 of 522 NULL","0.0%",OK
+B. NULL Rates,sa2_profile.median_household_income,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,sa2_profile.population_65_plus,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,sa2_profile.population_total,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,sa2_profile.sa2_name,"0 of 524 NULL","0.0%",OK
+B. NULL Rates,safety_metrics.crime_data_period,"0 of 80 NULL","0.0%",OK
+B. NULL Rates,safety_metrics.family_violence_rate,"0 of 80 NULL","0.0%",OK
+B. NULL Rates,safety_metrics.property_crime_rate,"0 of 80 NULL","0.0%",OK
+B. NULL Rates,safety_metrics.safety_score,"0 of 80 NULL","0.0%",OK
+B. NULL Rates,safety_metrics.total_offences_per_100k,"0 of 80 NULL","0.0%",OK
+B. NULL Rates,safety_metrics.violent_crime_rate,"0 of 80 NULL","0.0%",OK
+B. NULL Rates,affordability_metrics.median_weekly_rent,"2 of 524 NULL","0.4%",NOTE
+B. NULL Rates,affordability_metrics.rent_to_pension_ratio,"2 of 524 NULL","0.4%",NOTE
+B. NULL Rates,affordability_metrics.rental_stress_pct,"3 of 524 NULL","0.6%",NOTE
+B. NULL Rates,community_scores.cluster_id,"3 of 524 NULL","0.6%",NOTE
+B. NULL Rates,community_scores.lone_household_percentile,"8 of 524 NULL","1.5%",NOTE
+B. NULL Rates,community_scores.volunteering_rate_percentile,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,health_indicators.arthritis_pct,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,health_indicators.asthma_pct,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,health_indicators.dementia_pct,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,health_indicators.diabetes_pct,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,health_indicators.heart_disease_pct,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,health_indicators.kidney_disease_pct,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,health_indicators.lung_condition_pct,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,health_indicators.mental_health_pct,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,health_indicators.stroke_pct,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,sa2_profile.centroid_lat,"2 of 524 NULL","0.4%",NOTE
+B. NULL Rates,sa2_profile.centroid_lng,"2 of 524 NULL","0.4%",NOTE
+B. NULL Rates,sa2_profile.lone_person_household_pct,"8 of 524 NULL","1.5%",NOTE
+B. NULL Rates,sa2_profile.seifa_irsad,"11 of 524 NULL","2.1%",NOTE
+B. NULL Rates,sa2_profile.seifa_irsd,"11 of 524 NULL","2.1%",NOTE
+B. NULL Rates,sa2_profile.volunteering_rate,"4 of 524 NULL","0.8%",NOTE
+B. NULL Rates,affordability_metrics.vacancy_rate,"524 NULL (expected — not populated)",INFO,INFO
+C. Score Ranges,community_connectedness_score,min=0.16  max=69.47,avg=40.89,OK
+C. Score Ranges,median_weekly_rent,min=$310  max=$743,avg=$536,OK
+C. Score Ranges,rent_to_pension_ratio,min=56.4%  max=135.1%,avg=97.4%,OK
+C. Score Ranges,rental_stress_pct,min=0.0%  max=100.0%,avg=81.1%,OK
+C. Score Ranges,safety_score,min=0.00  max=100.00,avg=50.04,OK
+C. Score Ranges,transport_frequency_score,min=0.00  max=100.00,avg=24.89,OK
+C. Score Ranges,wellbeing_access_score,min=0.00  max=54.85,avg=15.46,OK
+D. Integrity,sa2_lga_map → safety_metrics,LGAs in map with no safety data,"1",WARN
+D. Integrity,sa2_profile → sa2_lga_map,SA2s with no LGA mapping,"2",WARN
+D. Integrity,affordability_metrics orphans,rows with no sa2_profile parent,"0",OK
+D. Integrity,community_scores orphans,rows with no sa2_profile parent,"0",OK
+D. Integrity,facility_locations.geom,facilities missing PostGIS geometry,"0",OK
+D. Integrity,sa2_geometry.geom_simplified,SA2s missing simplified geometry,"0",OK
+D. Integrity,sa2_profile → affordability_metrics,SA2s missing from affordability_metrics,"0",OK
+D. Integrity,sa2_profile → community_scores,SA2s missing from community_scores,"0",OK
+D. Integrity,sa2_profile → health_indicators,SA2s missing from health_indicators,"0",OK
+D. Integrity,sa2_profile → sa2_geometry,SA2s missing geometry (expect 2),"2",OK
+E. Metro Baseline,aged_care_places_per_1000_over_65,metro_avg=54.3878  unit=per_1000_pop_65,"2026-04-29 01:30:34.630939+10",PRESENT
+E. Metro Baseline,gp_per_1000_over_65,metro_avg=1.9867  unit=per_1000_pop_65,"2026-04-29 01:30:34.630939+10",PRESENT
+E. Metro Baseline,hospital_per_1000_over_65,metro_avg=0.3204  unit=per_1000_pop_65,"2026-04-29 01:30:34.630939+10",PRESENT
+E. Metro Baseline,pharmacy_per_1000_over_65,metro_avg=1.3639  unit=per_1000_pop_65,"2026-04-29 01:30:34.630939+10",PRESENT
+E. Metro Baseline,safety_total_offences,metro_avg=8687.9400  unit=per_100k_pop,"2026-05-09 17:55:50.840914+10",PRESENT
+F. Map Layer Cache,(all layers),map_layer_cache is empty,,WARN
+G. Clusters,cluster 5 — SA2 count,"min ~80, max ~150 expected","41",WARN — skewed
+G. Clusters,cluster 1 — SA2 count,"min ~80, max ~150 expected","129",OK
+G. Clusters,cluster 2 — SA2 count,"min ~80, max ~150 expected","100",OK
+G. Clusters,cluster 3 — SA2 count,"min ~80, max ~150 expected","105",OK
+G. Clusters,cluster 4 — SA2 count,"min ~80, max ~150 expected","146",OK
+G. Clusters,cluster_id — distinct values,expected 5 clusters (k=5),"5",OK
+G. Clusters,community_scores.cluster_id coverage,"3 of 524 NULL","0.6%",NOTE
+H. Outliers,aged_care_places_per_1000 — Charlemont,sa2_code=203021485,"242.97  z=4.07",OUTLIER
+H. Outliers,aged_care_places_per_1000 — Glenroy - West,sa2_code=210031536,"244.95  z=4.11",OUTLIER
+H. Outliers,aged_care_places_per_1000 — Parkville,sa2_code=206041124,"252.02  z=4.25",OUTLIER
+H. Outliers,total_offences_per_100k — Melbourne,lga_code=24600,"23997.77  z=4.12",OUTLIER
+I. Historical Pop,pop_65plus_2016 coverage,"410 of 524 populated","78.2%",WARN — low coverage
+I. Historical Pop,seifa_irsd_decile coverage,"513 of 524 populated","97.9%",WARN
+I. Historical Pop,area_sqkm coverage,"522 of 524 populated","99.6%",OK
+I. Historical Pop,median_age_2021 coverage,"524 of 524 populated","100.0%",OK
+I. Historical Pop,pop_65_74/75_84/85+ bands (2021),"524 of 524 populated","100.0%",OK
+I. Historical Pop,pop_65plus_2011 coverage,"358 of 524 populated","68.3%",OK
+I. Historical Pop,population_density_2021 coverage,"522 of 524 populated","99.6%",OK
+I. Historical Pop,remoteness_area coverage,"522 of 524 populated","99.6%",OK
+I. Historical Pop,trend tier — 1-point (2021 only),"114 SA2s","21.8%",INFO
+I. Historical Pop,trend tier — 2-point (2016+2021),"52 SA2s","9.9%",INFO
+I. Historical Pop,trend tier — 3-point (2011+2016+2021),"358 SA2s","68.3%",INFO
+J. Geometry,facility_locations.geom — aged_care,"1761 of 1761 have geom","100.0%",OK
+J. Geometry,facility_locations.geom — gp,"2152 of 2152 have geom","100.0%",OK
+J. Geometry,facility_locations.geom — hospital,"324 of 324 have geom","100.0%",OK
+J. Geometry,facility_locations.geom — pharmacy,"1435 of 1435 have geom","100.0%",OK
+J. Geometry,sa2_geometry rows loaded,"522 (expect 522)","99.6% of sa2_profile",OK
+J. Geometry,sa2_geometry.bbox populated,"0 NULL bbox",,OK
+J. Geometry,sa2_geometry.geom null count,"0 NULL",,OK
+J. Geometry,sa2_geometry.geom_simplified null count,"0 NULL",,OK
+K. Distances,km_to_nearest_aged_care coverage,"522 of 524 populated","99.6%",OK
+K. Distances,km_to_nearest_aged_care range,min=0.00 km  max=61.45 km,avg=3.7 km,OK
+K. Distances,km_to_nearest_gp coverage,"522 of 524 populated","99.6%",OK
+K. Distances,km_to_nearest_gp range,min=0.02 km  max=61.43 km,avg=3.4 km,OK
+K. Distances,km_to_nearest_hospital coverage,"522 of 524 populated","99.6%",OK
+K. Distances,km_to_nearest_hospital range,min=0.16 km  max=62.23 km,avg=6.3 km,OK
+K. Distances,km_to_nearest_pharmacy coverage,"522 of 524 populated","99.6%",OK
+K. Distances,km_to_nearest_pharmacy range,min=0.02 km  max=62.40 km,avg=3.4 km,OK
+L. Facility Counts,genuine GP deserts (gp_count=0 AND km>10 AND pop65>50),"10 SA2s",real access gaps — expected ~10,OK
+L. Facility Counts,total GPs across all SA2s,"2152",max single SA2: 25,OK
+L. Facility Counts,total aged care facilities,"1761",,OK
+L. Facility Counts,total hospitals across all SA2s,"324",max single SA2: 11,OK
+L. Facility Counts,total pharmacies across all SA2s,"1435",,OK
+L. Facility Counts,boundary artefacts remaining (gp_count=0 AND km<5),"27 SA2s",should be 0 after migration 028,"NOTE — urban boundary gaps, expected"
+L. Facility Counts,total community health services,"19084",,INFO
