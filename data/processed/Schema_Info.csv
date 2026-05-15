@@ -1,0 +1,156 @@
+"table_name","column_name","data_type","max_length","is_nullable"
+affordability_metrics,sa2_code,character,9,NO
+affordability_metrics,median_weekly_rent,numeric,,YES
+affordability_metrics,rental_stress_pct,numeric,,YES
+affordability_metrics,vacancy_rate,numeric,,YES
+affordability_metrics,rent_to_pension_ratio,numeric,,YES
+affordability_metrics,age_pension_weekly,numeric,,YES
+affordability_metrics,data_year,smallint,,YES
+affordability_metrics,created_at,timestamp with time zone,,YES
+aged_care_metrics,sa2_code,character,9,NO
+aged_care_metrics,residential_places,integer,,YES
+aged_care_metrics,home_care_packages,integer,,YES
+aged_care_metrics,occupancy_rate_pct,numeric,,YES
+aged_care_metrics,aged_care_places_per_1000,numeric,,YES
+care_navigator_options,option_id,character varying,40,NO
+care_navigator_options,question_id,character varying,40,YES
+care_navigator_options,label,text,,NO
+care_navigator_options,next_question_id,character varying,40,YES
+care_navigator_options,outcome_tag,character varying,40,YES
+care_navigator_outcomes,outcome_tag,character varying,40,NO
+care_navigator_outcomes,headline,text,,NO
+care_navigator_outcomes,description,text,,YES
+care_navigator_outcomes,resource_links,jsonb,,YES
+care_navigator_questions,question_id,character varying,40,NO
+care_navigator_questions,prompt,text,,NO
+care_navigator_questions,order_index,integer,,YES
+care_navigator_questions,active,boolean,,YES
+community_scores,sa2_code,character,9,NO
+community_scores,wellbeing_access_score,numeric,,YES
+community_scores,community_connectedness_score,numeric,,YES
+community_scores,volunteering_rate_percentile,numeric,,YES
+community_scores,lone_household_percentile,numeric,,YES
+community_scores,community_poi_count,integer,,YES
+community_scores,library_count,integer,,YES
+community_scores,community_centre_count,integer,,YES
+community_scores,sports_club_count,integer,,YES
+community_scores,church_count,integer,,YES
+community_scores,transport_frequency_score,numeric,,YES
+community_scores,data_year,smallint,,YES
+community_scores,created_at,timestamp with time zone,,YES
+correspondence_sa2_lga,lga_code,character varying,6,NO
+correspondence_sa2_lga,sa2_code,character,9,NO
+correspondence_sa2_lga,population_ratio,numeric,,YES
+facility_locations,facility_id,integer,,NO
+facility_locations,sa2_code,character,9,YES
+facility_locations,facility_type,character varying,30,NO
+facility_locations,facility_name,character varying,200,YES
+facility_locations,address,character varying,300,YES
+facility_locations,latitude,numeric,,NO
+facility_locations,longitude,numeric,,NO
+facility_locations,geom,USER-DEFINED,,YES
+facility_locations,osm_id,bigint,,YES
+facility_locations,data_source,character varying,50,YES
+facility_locations,created_at,timestamp with time zone,,YES
+geography_columns,f_table_catalog,name,,YES
+geography_columns,f_table_schema,name,,YES
+geography_columns,f_table_name,name,,YES
+geography_columns,f_geography_column,name,,YES
+geography_columns,coord_dimension,integer,,YES
+geography_columns,srid,integer,,YES
+geography_columns,type,text,,YES
+geometry_columns,f_table_catalog,character varying,256,YES
+geometry_columns,f_table_schema,name,,YES
+geometry_columns,f_table_name,name,,YES
+geometry_columns,f_geometry_column,name,,YES
+geometry_columns,coord_dimension,integer,,YES
+geometry_columns,srid,integer,,YES
+geometry_columns,type,character varying,30,YES
+health_indicators,sa2_code,character,9,NO
+health_indicators,arthritis_pct,numeric,,YES
+health_indicators,asthma_pct,numeric,,YES
+health_indicators,diabetes_pct,numeric,,YES
+health_indicators,heart_disease_pct,numeric,,YES
+health_indicators,mental_health_pct,numeric,,YES
+health_indicators,stroke_pct,numeric,,YES
+health_indicators,kidney_disease_pct,numeric,,YES
+health_indicators,lung_condition_pct,numeric,,YES
+health_indicators,dementia_pct,numeric,,YES
+health_indicators,need_assistance_total,integer,,YES
+health_indicators,need_assistance_65_plus,integer,,YES
+lga_dimension,lga_code,character varying,6,NO
+lga_dimension,lga_name,character varying,100,YES
+lga_geometry,lga_code,character varying,6,NO
+lga_geometry,lga_name,character varying,100,NO
+lga_geometry,geom,USER-DEFINED,,NO
+lga_geometry,geom_simplified,USER-DEFINED,,YES
+lga_geometry,bbox_min_lng,numeric,,YES
+lga_geometry,bbox_min_lat,numeric,,YES
+lga_geometry,bbox_max_lng,numeric,,YES
+lga_geometry,bbox_max_lat,numeric,,YES
+map_layer_cache,sa2_code,character,9,NO
+map_layer_cache,layer,character varying,40,NO
+map_layer_cache,value,numeric,,YES
+map_layer_cache,bucket,character varying,20,YES
+map_layer_cache,updated_at,timestamp without time zone,,YES
+metro_baseline_metrics,metric_key,character varying,40,NO
+metro_baseline_metrics,metric_label,character varying,100,NO
+metro_baseline_metrics,metro_avg_value,numeric,,NO
+metro_baseline_metrics,unit,character varying,40,YES
+metro_baseline_metrics,calculated_at,timestamp with time zone,,YES
+pension_rate_config,id,integer,,NO
+pension_rate_config,effective_from,date,,NO
+pension_rate_config,household_type,character varying,20,NO
+pension_rate_config,weekly_amount,numeric,,NO
+pension_rate_config,source_url,text,,YES
+pension_rate_config,created_at,timestamp with time zone,,YES
+sa2_geometry,sa2_code,character,9,NO
+sa2_geometry,geom,USER-DEFINED,,NO
+sa2_geometry,geom_simplified,USER-DEFINED,,YES
+sa2_geometry,bbox_min_lng,numeric,,YES
+sa2_geometry,bbox_min_lat,numeric,,YES
+sa2_geometry,bbox_max_lng,numeric,,YES
+sa2_geometry,bbox_max_lat,numeric,,YES
+sa2_lga_map,sa2_code,character,9,NO
+sa2_lga_map,lga_code,character varying,10,NO
+sa2_lga_map,lga_name,character varying,255,NO
+sa2_postcode_map,sa2_code,character,9,NO
+sa2_postcode_map,postcode,character,4,NO
+sa2_profile,sa2_code,character,9,NO
+sa2_profile,sa2_name,character varying,100,YES
+sa2_profile,sa3_code,character varying,9,YES
+sa2_profile,population_total,integer,,YES
+sa2_profile,population_65_plus,integer,,YES
+sa2_profile,population_80_plus,integer,,YES
+sa2_profile,median_household_income,numeric,,YES
+sa2_profile,seifa_irsd,integer,,YES
+sa2_profile,seifa_irsad,integer,,YES
+sa2_profile,lone_person_household_pct,numeric,,YES
+sa2_profile,volunteering_rate,numeric,,YES
+sa2_profile,centroid_lat,numeric,,YES
+sa2_profile,centroid_lng,numeric,,YES
+safety_metrics,lga_code,character varying,6,NO
+safety_metrics,total_offences_per_100k,numeric,,YES
+safety_metrics,property_crime_rate,numeric,,YES
+safety_metrics,violent_crime_rate,numeric,,YES
+safety_metrics,family_violence_rate,numeric,,YES
+safety_metrics,crime_data_period,character varying,50,YES
+spatial_ref_sys,srid,integer,,NO
+spatial_ref_sys,auth_name,character varying,256,YES
+spatial_ref_sys,auth_srid,integer,,YES
+spatial_ref_sys,srtext,character varying,2048,YES
+spatial_ref_sys,proj4text,character varying,2048,YES
+view_sa2_master_dashboard,sa2_code,character,9,YES
+view_sa2_master_dashboard,sa2_name,character varying,100,YES
+view_sa2_master_dashboard,postcode,character,4,YES
+view_sa2_master_dashboard,lga_name,character varying,255,YES
+view_sa2_master_dashboard,population_total,integer,,YES
+view_sa2_master_dashboard,population_65_plus,integer,,YES
+view_sa2_master_dashboard,seifa_irsad,integer,,YES
+view_sa2_master_dashboard,dementia_pct,numeric,,YES
+view_sa2_master_dashboard,arthritis_pct,numeric,,YES
+view_sa2_master_dashboard,aged_care_places_per_1000,numeric,,YES
+view_sa2_master_dashboard,residential_places,integer,,YES
+view_sa2_master_dashboard,community_poi_count,integer,,YES
+view_sa2_master_dashboard,wellbeing_access_score,numeric,,YES
+view_sa2_master_dashboard,median_weekly_rent,numeric,,YES

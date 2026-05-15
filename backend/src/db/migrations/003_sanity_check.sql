@@ -1,5 +1,17 @@
 -- =====================================================================
--- MASTER SYSTEM-WIDE SANITY CHECK (FINAL COMPREHENSIVE VERSION)
+-- 003_sanity_check.sql
+-- Iteration 1 — Yash (MDS), Poplytics TP-22
+--
+-- PURPOSE:
+--   System-wide verification queries to run after migration 001.
+--   Checks row counts, view completeness, data integrity, relational
+--   consistency, scoring logic, and a spot-check on known suburbs.
+--
+-- NOTE: All statements are read-only SELECT queries. No data is written.
+-- =====================================================================
+
+-- =====================================================================
+-- MASTER SYSTEM-WIDE SANITY CHECK
 -- =====================================================================
 
 -- 1. THE TOTAL INVENTORY: Exact Row Counts for ALL Tables
@@ -19,7 +31,7 @@ UNION ALL SELECT 'lga_geometry', COUNT(*) FROM lga_geometry
 ORDER BY row_count DESC;
 
 -- 2. VIEW VALIDATION: Search Engine Readiness
--- This is what Anmol's API will query. It MUST match the profile count.
+-- Tests view_sa2_master_dashboard completeness. Result must match sa2_profile count.
 SELECT 
     COUNT(*) AS total_dashboard_rows,
     COUNT(postcode) AS rows_with_joined_postcode,
@@ -38,7 +50,7 @@ SELECT
 FROM sa2_profile LIMIT 1;
 
 -- 4. DEEP SCRUB: NULL, NaN, and String Cleanup
--- Your original specific check for dirty data in text fields.
+-- Checks for NaN/null strings and missing facility names or addresses.
 SELECT 
     COUNT(*) AS total_facilities,
     COUNT(*) - COUNT(facility_name) AS null_names,

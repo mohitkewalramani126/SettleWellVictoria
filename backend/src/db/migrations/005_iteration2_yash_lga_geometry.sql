@@ -1,5 +1,6 @@
 -- ============================================================
 -- 005_iteration2_yash_lga_geometry.sql
+-- Iteration 2 — Yash (MDS), Poplytics TP-22
 -- Loads Victorian LGA polygon boundaries for the Iteration 2 map.
 -- Reads from /var/lib/postgresql/data_ingest/14_vic_lga_wkt.csv
 -- Depends on: lga_dimension being populated (from 001).
