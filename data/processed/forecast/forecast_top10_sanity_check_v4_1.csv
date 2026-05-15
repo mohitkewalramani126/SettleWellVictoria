@@ -1,0 +1,11 @@
+sa2_code,sa2_name,lga_name,historical_coverage,pop_65plus_2021,growth_65plus_2011_2016,growth_65plus_2016_2021,forecast_growth_2021_2026,forecast_pop_65plus_2026,service_pressure_score,pop_at_risk_score,pop_at_risk_rank,km_to_nearest_gp,gp_desert,forecast_confidence,primary_pressure_reason
+209041437,Wollert,Whittlesea,partial_2016_2021,1155,,1.0,0.6670814839695821,1925,83.81,633.87,1,3.39,False,Medium,Fast forecast ageing growth
+213041358,Melton West,Melton,complete_2011_2016_2021,2101,0.661308840413318,0.45196959225984795,0.38142425239066563,2902,78.53,626.16,2,2.72,False,Medium,Fast forecast ageing growth
+205031093,Wonthaggi - Inverloch,Bass Coast,complete_2011_2016_2021,7966,0.2821465428276574,0.28235672891178365,0.23247968996646418,9818,68.12,626.16,2,9.85,False,High,Fast forecast ageing growth
+203031051,Portarlington,Greater Geelong,complete_2011_2016_2021,3698,0.3184744923229321,0.38918106686701726,0.3090407819339589,4841,73.51,623.74,3,4.34,False,High,Fast forecast ageing growth
+210051246,Greenvale - Bulla,Hume,complete_2011_2016_2021,2427,0.5975103734439834,0.575974025974026,0.4394725368525434,3494,75.12,612.91,4,4.48,False,High,Fast forecast ageing growth
+213051468,Werribee - West,Wyndham,partial_2016_2021,1794,,0.41037735849056606,0.362679483709862,2445,77.24,602.64,5,7.5,False,Medium,Fast forecast ageing growth
+213011333,Kings Park (Vic.),Brimbank,complete_2011_2016_2021,2457,0.5590551181102362,0.2409090909090909,0.255960187994063,3086,74.8,601.01,6,0.91,False,Medium,Fast forecast ageing growth
+205051100,Longford - Loch Sport,Wellington,complete_2011_2016_2021,1294,0.46551724137931033,0.26862745098039215,0.2703783581207527,1644,80.41,595.48,7,15.35,True,Medium,Fast forecast ageing growth
+205021086,Paynesville,East Gippsland,complete_2011_2016_2021,2981,0.2906350914962325,0.24311926605504589,0.21992186678625442,3637,72.61,595.34,8,15.01,False,High,Fast forecast ageing growth
+205021084,Lakes Entrance,East Gippsland,complete_2011_2016_2021,3893,0.2732440113682501,0.24139030612244897,0.22119496150913398,4754,69.13,585.32,9,7.29,False,High,Fast forecast ageing growth
