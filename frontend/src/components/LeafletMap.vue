@@ -31,22 +31,43 @@
       >⌂</button>
     </div>
 
-    <!-- Legend -->
+    <!-- Legend - branches between the sequential ramp and the
+         categorical chips used by the clusters layer. -->
     <div class="legend" v-if="layerData" aria-label="Choropleth legend">
       <p class="legend-title">{{ layerData.label }}</p>
-      <p class="legend-unit">{{ layerData.unit }}</p>
-      <div class="legend-ramp">
-        <span
-          v-for="(c, i) in legendColors"
-          :key="i"
-          class="legend-swatch"
-          :style="{ background: c }"
-        ></span>
-      </div>
-      <div class="legend-ends">
-        <span>{{ layerData.direction === 'low' ? 'Best' : formatRange(layerData.min) }}</span>
-        <span>{{ layerData.direction === 'low' ? 'Costliest' : formatRange(layerData.max) }}</span>
-      </div>
+      <p class="legend-unit" v-if="layerData.unit && !isCategorical">{{ layerData.unit }}</p>
+
+      <template v-if="!isCategorical">
+        <div class="legend-ramp">
+          <span
+            v-for="(c, i) in legendColors"
+            :key="i"
+            class="legend-swatch"
+            :style="{ background: c }"
+          ></span>
+        </div>
+        <div class="legend-ends">
+          <span>{{ layerData.direction === 'low' ? 'Best' : formatRange(layerData.min) }}</span>
+          <span>{{ layerData.direction === 'low' ? 'Costliest' : formatRange(layerData.max) }}</span>
+        </div>
+      </template>
+
+      <ul v-else class="legend-cats">
+        <li
+          v-for="cat in (layerData.categories || [])"
+          :key="cat.cluster_id ?? cat.category"
+          class="legend-cat"
+        >
+          <span
+            class="legend-chip"
+            :style="{ background: clusterColor(cat.cluster_id) }"
+            aria-hidden="true"
+          ></span>
+          <span class="legend-cat-label">
+            {{ cat.cluster_label || cat.category }}
+          </span>
+        </li>
+      </ul>
     </div>
   </div>
 </template>
@@ -67,7 +88,20 @@ const props = defineProps({
   dimmedCodes:   { type: Set, default: () => new Set() },
 });
 
-const emit = defineEmits(['select-lga', 'viewport-change']);
+const emit = defineEmits(['select-lga', 'select-sa2', 'viewport-change']);
+
+// Categorical layers (clusters, later forecast-pressure) carry one
+// row per SA2 and a `categories` block describing the bands. The rest
+// of the rendering path branches off this flag.
+const isCategorical = computed(() => props.layerData?.direction === 'categorical');
+const isSa2Grain    = computed(() => props.layerData?.grain === 'sa2');
+
+function featureCode(feature) {
+  return feature.properties.sa2_code || feature.properties.lga_code || '';
+}
+function featureName(feature) {
+  return feature.properties.sa2_name || feature.properties.lga_name || '';
+}
 
 const mapEl = ref(null);
 let map = null;
@@ -91,10 +125,20 @@ const PALETTE = ['#8E1C14', '#CC5025', '#C49010', '#2D9280', '#1A5748'];
 // Safety uses a no-red ramp (amber to teal). AC3.2.5 rules out
 // stigmatising red on the crime map.
 const SAFETY_PALETTE = ['#C49010', '#A89A4D', '#7AA88A', '#3F9985', '#1A5748'];
+// k=5 categorical clusters (Epic 3.4). Distinct, on-brand hues - no
+// red. Indexed by (cluster_id - 1).
+const CLUSTER_PALETTE = ['#2D4B8E', '#2B5420', '#A05010', '#7A2C1E', '#5C4030'];
 const NO_DATA_FILL = '#E0DAD4';
 
 function paletteForLayer(layer) {
   return layer === 'safety' ? SAFETY_PALETTE : PALETTE;
+}
+
+function clusterColor(clusterId) {
+  if (clusterId == null) return NO_DATA_FILL;
+  const i = parseInt(clusterId, 10);
+  if (!Number.isFinite(i) || i < 1) return NO_DATA_FILL;
+  return CLUSTER_PALETTE[(i - 1) % CLUSTER_PALETTE.length];
 }
 
 // Facility marker palette. Soft, on-brand, and visually distinct
@@ -190,15 +234,40 @@ function colorFor(value, breaks, direction, palette) {
 }
 
 function getValueMap() {
-  if (!props.layerData?.values) return new Map();
-  return new Map(props.layerData.values.map(v => [v.lga_code, v.value]));
+  const values = props.layerData?.values;
+  if (!values?.length) return new Map();
+  return new Map(values.map(v => {
+    const code = v.sa2_code || v.lga_code;
+    // For categorical layers the rest of the row (cluster_id,
+    // cluster_label) is the payload; for sequential it's the numeric
+    // value. Tooltips read from the same map.
+    return [code, v];
+  }));
 }
 
 function styleFor(feature, valueMap, breaks) {
-  const code  = feature.properties.lga_code;
-  const value = valueMap.get(code);
+  const code   = featureCode(feature);
+  const entry  = valueMap.get(code);
   const dimmed = props.dimmedCodes?.has?.(code);
+
+  if (isCategorical.value) {
+    // Categorical SA2 polygons - colour by cluster_id, no breaks needed.
+    const fill = entry?.cluster_id != null
+      ? clusterColor(entry.cluster_id)
+      : NO_DATA_FILL;
+    return {
+      fillColor:   fill,
+      weight:      0.6,
+      // SA2 polygons get a hairline edge - 525 features would look
+      // like a brick wall with a 1px white border on every edge.
+      color:       '#FFFFFF',
+      opacity:     0.7,
+      fillOpacity: entry?.cluster_id != null ? 0.78 : 0.4,
+    };
+  }
+
   const palette = paletteForLayer(props.activeLayer);
+  const value   = entry?.value;
   return {
     fillColor:   dimmed ? '#D8D2CC' : colorFor(value, breaks, props.layerData?.direction || 'high', palette),
     weight:      1,
@@ -217,16 +286,18 @@ function renderGeo() {
   }
 
   const valueMap = getValueMap();
-  const values   = [...valueMap.values()];
-  const breaks   = quintileBreaks(values);
+  const breaks   = isCategorical.value
+    ? []
+    : quintileBreaks([...valueMap.values()].map(v => v?.value));
 
   geoLayer = L.geoJSON(props.boundaries, {
     style: (f) => styleFor(f, valueMap, breaks),
     onEachFeature: (feature, layer) => {
-      const lgaName = feature.properties.lga_name;
-      const value   = valueMap.get(feature.properties.lga_code);
+      const name  = featureName(feature);
+      const code  = featureCode(feature);
+      const entry = valueMap.get(code);
 
-      layer.bindTooltip(buildTooltip(lgaName, value), {
+      layer.bindTooltip(buildTooltip(name, entry, code), {
         sticky:    true,
         direction: 'top',
         className: 'sw-tooltip',
@@ -241,11 +312,17 @@ function renderGeo() {
         mouseout: (e) => {
           geoLayer.resetStyle(e.target);
         },
-        click: () => emit('select-lga', {
-          lga_code: feature.properties.lga_code,
-          lga_name: feature.properties.lga_name,
-          value,
-        }),
+        click: () => {
+          if (isSa2Grain.value) {
+            emit('select-sa2', { sa2_code: code, ...entry });
+          } else {
+            emit('select-lga', {
+              lga_code: feature.properties.lga_code,
+              lga_name: feature.properties.lga_name,
+              value: entry?.value,
+            });
+          }
+        },
       });
     },
   }).addTo(map);
@@ -254,17 +331,31 @@ function renderGeo() {
 function restyleGeo() {
   if (!geoLayer) return renderGeo();
   const valueMap = getValueMap();
-  const values   = [...valueMap.values()];
-  const breaks   = quintileBreaks(values);
+  const breaks   = isCategorical.value
+    ? []
+    : quintileBreaks([...valueMap.values()].map(v => v?.value));
   geoLayer.eachLayer(layer => {
-    const value = valueMap.get(layer.feature.properties.lga_code);
+    const code  = featureCode(layer.feature);
+    const entry = valueMap.get(code);
     layer.setStyle(styleFor(layer.feature, valueMap, breaks));
-    layer.setTooltipContent(buildTooltip(layer.feature.properties.lga_name, value));
+    layer.setTooltipContent(buildTooltip(featureName(layer.feature), entry, code));
   });
 }
 
-function buildTooltip(name, value) {
+function buildTooltip(name, entry, code) {
+  if (isCategorical.value) {
+    const label = entry?.cluster_label || 'Unassigned';
+    const heading = name || (code ? `SA2 ${code}` : 'Area');
+    return `
+      <div class="sw-tip">
+        <p class="t-name">${escapeHtml(heading)}</p>
+        <p class="t-value">${escapeHtml(label)}</p>
+        <p class="t-unit">Click to open the area dashboard</p>
+      </div>
+    `;
+  }
   const unit  = props.layerData?.unit || '';
+  const value = entry?.value;
   const valueStr = value == null
     ? '<em>no data</em>'
     : `<strong>${formatValue(value)}</strong> <span class="t-unit">${unit}</span>`;
@@ -478,6 +569,34 @@ defineExpose({
   font-size: 0.72rem;
   color: #706B67;
   font-variant-numeric: tabular-nums;
+}
+
+/* Categorical legend (clusters) - one row per cluster with a swatch
+   and the plain-English label. */
+.legend-cats {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.legend-cat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend-chip {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  border: 1px solid rgba(24,20,16,0.18);
+  flex-shrink: 0;
+}
+.legend-cat-label {
+  font-size: 0.78rem;
+  color: #181410;
+  line-height: 1.35;
 }
 
 /* Mobile - smaller controls and legend */

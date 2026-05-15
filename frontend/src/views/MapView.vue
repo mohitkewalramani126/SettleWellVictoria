@@ -109,6 +109,7 @@
           :active-layer="activeLayer"
           :dimmed-codes="dimmedCodes"
           @select-lga="onSelectLga"
+          @select-sa2="onSelectSa2"
           @viewport-change="onViewportChange"
         />
       </div>
@@ -175,9 +176,13 @@ function goBack() {
   else router.push('/');
 }
 
-const activeLayer = ref('isolation');
-const boundaries  = ref(null);
-const layerData   = ref(null);
+const activeLayer    = ref('isolation');
+const lgaBoundaries  = ref(null);
+const sa2Boundaries  = ref(null);
+const layerData      = ref(null);
+const boundaries     = computed(() =>
+  layerData.value?.grain === 'sa2' ? sa2Boundaries.value : lgaBoundaries.value
+);
 // Facilities are cached by id so pins seen on earlier pans are not dropped
 // when the user moves to a new viewport. The /api/map/facilities endpoint
 // returns at most 200 points per call, so without this merge a single pan
@@ -265,10 +270,12 @@ const hasFilter = computed(() =>
 // Set of LGA codes that DO NOT meet the filter. Empty when no filter
 // is active OR when the supporting data hasn't loaded yet (avoids the
 // brief "everything is dimmed" flash on hard refresh while ccsByLga
-// is still loading). AC2.4.6.
+// is still loading). AC2.4.6. Only meaningful on LGA-grain layers; the
+// filter doesn't make sense on the SA2 cluster layer so it's skipped.
 const dimmedCodes = computed(() => {
   if (!hasFilter.value || !boundaries.value) return new Set();
   if (!filterDataLoaded.value) return new Set();
+  if (layerData.value?.grain === 'sa2') return new Set();
   const out = new Set();
   for (const f of boundaries.value.features) {
     const code  = f.properties.lga_code;
@@ -293,7 +300,7 @@ const qualifyingCount = computed(() =>
 const activeLayerLabel = computed(() => layerData.value?.label || activeLayer.value);
 
 onMounted(async () => {
-  await Promise.all([loadBoundaries(), loadLayer(), loadFilterData()]);
+  await Promise.all([loadLgaBoundaries(), loadLayer(), loadFilterData()]);
   // Load facilities for the initial viewport without waiting for a
   // pan/zoom event. The LeafletMap also emits its initial viewport
   // after mount, but calling here guarantees facilities load even if
@@ -317,25 +324,40 @@ watch(selectedFacilityTypes, () => {
 
 const facilities = computed(() => Array.from(facilityCache.value.values()));
 
-async function loadBoundaries() {
+async function loadLgaBoundaries() {
   loading.value = true;
   loadError.value = null;
   try {
-    boundaries.value = await api.getLgaBoundaries();
+    lgaBoundaries.value = await api.getLgaBoundaries();
   } catch (err) {
     loadError.value = err.message?.includes('not loaded')
       ? `${err.message} The map will look empty until then.`
       : `Could not load boundaries: ${err.message}`;
-    boundaries.value = null;
+    lgaBoundaries.value = null;
   } finally {
     loading.value = false;
   }
 }
 
+// SA2 boundaries are heavier (~525 polygons) than the 79 LGAs, so we
+// only fetch them when an SA2-grain layer is activated. Cached after
+// the first load.
+async function ensureSa2Boundaries() {
+  if (sa2Boundaries.value) return;
+  try {
+    sa2Boundaries.value = await api.getSa2Boundaries();
+  } catch (err) {
+    loadError.value = `Could not load SA2 boundaries: ${err.message}`;
+    sa2Boundaries.value = null;
+  }
+}
+
 async function loadLayer() {
   try {
-    layerData.value = await api.getMapLayer(activeLayer.value);
-  } catch (err) {
+    const next = await api.getMapLayer(activeLayer.value);
+    if (next?.grain === 'sa2') await ensureSa2Boundaries();
+    layerData.value = next;
+  } catch {
     layerData.value = null;
   }
 }
@@ -407,6 +429,14 @@ async function onSelectLga(payload) {
 function clearSelection() {
   selectedLga.value = null;
   sa2List.value = [];
+}
+
+// SA2-grain layers (clusters, forecast) - clicking a single SA2 polygon
+// drops the user straight into that area's dashboard. No side panel
+// needed since there's nothing further to drill into.
+function onSelectSa2({ sa2_code }) {
+  if (!sa2_code) return;
+  router.push({ name: 'area', params: { sa2_code } });
 }
 
 function clearFilter() {

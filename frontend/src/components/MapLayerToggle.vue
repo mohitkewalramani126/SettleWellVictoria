@@ -34,6 +34,8 @@ const options = [
   // Iter 3 (Epic 3.2). Safety uses an amber-to-teal ramp on the map -
   // no red, no traffic-light coding (AC3.2.5).
   { key: 'safety',        label: 'Safety' },
+  // Iter 3 (Epic 3.4). Clusters is SA2-grain and categorical (k=5).
+  { key: 'clusters',      label: 'Communities' },
 ];
 </script>
 

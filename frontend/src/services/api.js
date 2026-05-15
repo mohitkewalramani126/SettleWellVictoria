@@ -32,6 +32,7 @@ const api = {
 
   // Epic 2.4 - Interactive Map
   getLgaBoundaries: () => client.get('/map/lga-boundaries'),
+  getSa2Boundaries: () => client.get('/map/sa2-boundaries'),
   getMapLayer: (layer) => client.get(`/map/layer/${layer}`),
   getMapFacilities: (params) => client.get('/map/facilities', { params }),
 
