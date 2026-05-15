@@ -41,6 +41,17 @@ const router = createRouter({
       name: 'care-navigator',
       component: () => import('../views/CareNavigatorView.vue'),
     },
+    // Iteration 3 routes.
+    {
+      path: '/compare',
+      name: 'compare',
+      component: () => import('../views/ComparisonView.vue'),
+    },
+    {
+      path: '/renter-support',
+      name: 'renter-support',
+      component: () => import('../views/RenterSupportView.vue'),
+    },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',

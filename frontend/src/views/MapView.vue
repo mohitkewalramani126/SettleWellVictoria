@@ -36,6 +36,17 @@
       <div class="controls" role="toolbar" aria-label="Map controls">
         <MapLayerToggle v-model="activeLayer" />
 
+        <a
+          v-if="activeLayer === 'forecast-pressure'"
+          class="csv-btn"
+          :href="forecastCsvUrl"
+          download
+          aria-label="Download the 2026 health-service pressure forecast as CSV"
+        >
+          <span class="csv-icon" aria-hidden="true">↓</span>
+          Export forecast CSV
+        </a>
+
         <fieldset v-if="facilityOptions.length" class="facility-toggle">
           <legend>Show facilities</legend>
           <label v-for="opt in facilityOptions" :key="opt.key">
@@ -109,6 +120,7 @@
           :active-layer="activeLayer"
           :dimmed-codes="dimmedCodes"
           @select-lga="onSelectLga"
+          @select-sa2="onSelectSa2"
           @viewport-change="onViewportChange"
         />
       </div>
@@ -175,9 +187,13 @@ function goBack() {
   else router.push('/');
 }
 
-const activeLayer = ref('isolation');
-const boundaries  = ref(null);
-const layerData   = ref(null);
+const activeLayer    = ref('isolation');
+const lgaBoundaries  = ref(null);
+const sa2Boundaries  = ref(null);
+const layerData      = ref(null);
+const boundaries     = computed(() =>
+  layerData.value?.grain === 'sa2' ? sa2Boundaries.value : lgaBoundaries.value
+);
 // Facilities are cached by id so pins seen on earlier pans are not dropped
 // when the user moves to a new viewport. The /api/map/facilities endpoint
 // returns at most 200 points per call, so without this merge a single pan
@@ -265,10 +281,12 @@ const hasFilter = computed(() =>
 // Set of LGA codes that DO NOT meet the filter. Empty when no filter
 // is active OR when the supporting data hasn't loaded yet (avoids the
 // brief "everything is dimmed" flash on hard refresh while ccsByLga
-// is still loading). AC2.4.6.
+// is still loading). AC2.4.6. Only meaningful on LGA-grain layers; the
+// filter doesn't make sense on the SA2 cluster layer so it's skipped.
 const dimmedCodes = computed(() => {
   if (!hasFilter.value || !boundaries.value) return new Set();
   if (!filterDataLoaded.value) return new Set();
+  if (layerData.value?.grain === 'sa2') return new Set();
   const out = new Set();
   for (const f of boundaries.value.features) {
     const code  = f.properties.lga_code;
@@ -292,8 +310,16 @@ const qualifyingCount = computed(() =>
 
 const activeLayerLabel = computed(() => layerData.value?.label || activeLayer.value);
 
+// CSV export endpoint for the 2026 forecast layer (AC3.4.8).
+// Uses the same base URL the axios client points at so a relative
+// proxy in dev and the absolute VM URL in prod both work.
+const forecastCsvUrl = computed(() => {
+  const base = import.meta.env.VITE_API_URL || '/api';
+  return `${base.replace(/\/+$/, '')}/forecast/export.csv`;
+});
+
 onMounted(async () => {
-  await Promise.all([loadBoundaries(), loadLayer(), loadFilterData()]);
+  await Promise.all([loadLgaBoundaries(), loadLayer(), loadFilterData()]);
   // Load facilities for the initial viewport without waiting for a
   // pan/zoom event. The LeafletMap also emits its initial viewport
   // after mount, but calling here guarantees facilities load even if
@@ -317,25 +343,40 @@ watch(selectedFacilityTypes, () => {
 
 const facilities = computed(() => Array.from(facilityCache.value.values()));
 
-async function loadBoundaries() {
+async function loadLgaBoundaries() {
   loading.value = true;
   loadError.value = null;
   try {
-    boundaries.value = await api.getLgaBoundaries();
+    lgaBoundaries.value = await api.getLgaBoundaries();
   } catch (err) {
     loadError.value = err.message?.includes('not loaded')
       ? `${err.message} The map will look empty until then.`
       : `Could not load boundaries: ${err.message}`;
-    boundaries.value = null;
+    lgaBoundaries.value = null;
   } finally {
     loading.value = false;
   }
 }
 
+// SA2 boundaries are heavier (~525 polygons) than the 79 LGAs, so we
+// only fetch them when an SA2-grain layer is activated. Cached after
+// the first load.
+async function ensureSa2Boundaries() {
+  if (sa2Boundaries.value) return;
+  try {
+    sa2Boundaries.value = await api.getSa2Boundaries();
+  } catch (err) {
+    loadError.value = `Could not load SA2 boundaries: ${err.message}`;
+    sa2Boundaries.value = null;
+  }
+}
+
 async function loadLayer() {
   try {
-    layerData.value = await api.getMapLayer(activeLayer.value);
-  } catch (err) {
+    const next = await api.getMapLayer(activeLayer.value);
+    if (next?.grain === 'sa2') await ensureSa2Boundaries();
+    layerData.value = next;
+  } catch {
     layerData.value = null;
   }
 }
@@ -407,6 +448,14 @@ async function onSelectLga(payload) {
 function clearSelection() {
   selectedLga.value = null;
   sa2List.value = [];
+}
+
+// SA2-grain layers (clusters, forecast) - clicking a single SA2 polygon
+// drops the user straight into that area's dashboard. No side panel
+// needed since there's nothing further to drill into.
+function onSelectSa2({ sa2_code }) {
+  if (!sa2_code) return;
+  router.push({ name: 'area', params: { sa2_code } });
 }
 
 function clearFilter() {
@@ -515,6 +564,38 @@ h1 {
   flex-wrap: wrap;
   align-items: flex-start;
   margin-bottom: 14px;
+}
+
+.csv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  background: #1A5748;
+  color: #FFFFFF;
+  border: 2px solid #1A5748;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 4px;
+  min-height: 44px;
+  letter-spacing: 0.02em;
+}
+.csv-btn:hover { background: #143F35; border-color: #143F35; }
+.csv-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.csv-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: rgba(255,255,255,0.18);
+  border-radius: 3px;
+  font-weight: 700;
 }
 
 .facility-toggle {
