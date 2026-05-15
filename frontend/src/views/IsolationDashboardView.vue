@@ -215,13 +215,18 @@ import ComparePanel from '../components/ComparePanel.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';
+import { useAreaStore } from '../stores/area';
 
 useScrollReveal();
 
 const route   = useRoute();
 const router  = useRouter();
+const store   = useAreaStore();
 
-const sa2Code = computed(() => route.params.sa2_code || '');
+// Falls back to the last SA2 the user viewed (from /area or another
+// dashboard) so navigating into Isolation without a URL param keeps
+// context instead of forcing a fresh search.
+const sa2Code = computed(() => route.params.sa2_code || store.lastViewedSa2 || '');
 const features = computed(() => useFeatures(sa2Code.value));
 
 function goBack() {
@@ -255,6 +260,7 @@ async function loadAll() {
   error.value = null;
   try {
     primary.value = await api.getIsolation(sa2Code.value);
+    store.setLastViewedSa2(sa2Code.value);
     if (compareCodes.value.length > 0) {
       const res = await api.compareIsolation(compareCodes.value);
       compareAreas.value = res.areas || [];
