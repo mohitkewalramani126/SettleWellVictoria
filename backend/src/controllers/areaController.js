@@ -1,4 +1,5 @@
 const db = require('../db');
+const clusterService = require('../services/clusterService');
 
 // Chronic condition keys from health_indicators.
 const CONDITION_KEYS = [
@@ -161,6 +162,7 @@ async function getAreaProfile(req, res, next) {
       safetyResult,
       facilitiesResult,
       postcodesResult,
+      clusterBlock,
     ] = await Promise.all([
 
       // Core profile - required. 404 if missing.
@@ -254,6 +256,14 @@ async function getAreaProfile(req, res, next) {
          WHERE sa2_code = $1`,
         [sa2_code]
       ),
+
+      // Iter 3 (Epic 3.4) - cluster assignment + plain-language description.
+      // Returns null gracefully if migration 012 has not been applied (clusters
+      // stub) - the frontend hides the section when cluster is null.
+      clusterService.getAreaCluster(sa2_code).catch(err => {
+        console.warn(`[area] cluster lookup failed: ${err.message}`);
+        return null;
+      }),
     ]);
 
     if (profileResult.rows.length === 0) {
@@ -381,6 +391,7 @@ async function getAreaProfile(req, res, next) {
         crime_data_period:       s.crime_data_period       ?? null,
       },
       facilities,
+      cluster: clusterBlock,
     });
   } catch (err) {
     next(err);
