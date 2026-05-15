@@ -111,30 +111,15 @@
       </div>
     </fieldset>
 
-    <fieldset class="share-set">
-      <legend>Maximum rent as a share of income</legend>
-      <div class="slider-row">
-        <input
-          id="share"
-          v-model.number="shareInt"
-          type="range"
-          min="20"
-          max="60"
-          step="5"
-          aria-labelledby="share-label share-value"
-        />
-        <span id="share-value" class="share-value">{{ shareInt }}%</span>
-      </div>
-      <p id="share-label" class="muted small">
-        The 30% rule treats anything above as "rental stress".
-        Whatever you set becomes the budget cap for results.
-      </p>
-    </fieldset>
-
     <div class="actions">
       <button type="submit" class="primary" :disabled="loading || !resolvedIncome">
-        {{ loading ? 'Calculating' : 'Find areas in budget' }}
+        {{ loading ? 'Updating' : 'Show areas sorted by fit' }}
       </button>
+      <p class="muted small actions-hint">
+        Every Victorian area is included by default, sorted with the
+        cheapest rent share first. Use the rent-share filter below the
+        results to narrow down.
+      </p>
     </div>
   </form>
 </template>
@@ -171,7 +156,6 @@ const source            = ref('pension');
 const customIncome      = ref(props.defaultIncome);
 const partPensionWeekly = ref(300);
 const superWeekly       = ref(200);
-const shareInt          = ref(30);
 
 // Keep the custom field aligned with the latest pension default until
 // the user actually changes it themselves.
@@ -199,8 +183,10 @@ function onSubmit() {
   if (!resolvedIncome.value) return;
   // For the pension preset, omit weekly_income so the backend resolves
   // it from pension_rate_config and labels the source correctly. For
-  // 'part' and 'custom' we send the value the user supplied.
-  const payload = { max_rent_share: shareInt.value / 100 };
+  // 'part' and 'custom' we send the value the user supplied. Rent-share
+  // is no longer a primary input - the view layer handles that as an
+  // optional toolbar filter so the default landing isn't pre-filtered.
+  const payload = {};
   if (source.value !== 'pension') {
     payload.weekly_income = resolvedIncome.value;
   }

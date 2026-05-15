@@ -21,11 +21,12 @@
 
       <header class="hero">
         <span class="hero-rule anim-rule" aria-hidden="true"></span>
-        <h1 class="anim-h1">Rental Affordability Calculator</h1>
+        <h1 class="anim-h1">Best fits for your income</h1>
         <p class="lede anim-lede">
-          Enter a weekly income or use the Age Pension default. The
-          calculator lists every Victorian SA2, sorted to suit how you
-          want to compare them. The Age Pension default is sourced from
+          Enter a weekly income or use the Age Pension default. Every
+          Victorian area appears in the list, ordered so the cheapest
+          rent share lands first. Use the rent-share filter under the
+          results to narrow down. Age Pension default is sourced from
           <a
             href="https://www.servicesaustralia.gov.au/how-much-age-pension-you-can-get"
             target="_blank"
@@ -57,7 +58,7 @@
               <span class="meta-val">{{ formatCurrency(lastResult.max_weekly_rent) }}</span>
             </p>
             <p class="meta-row">
-              <span class="meta-key">{{ lastResult.include_over_budget === false ? 'Areas in budget' : 'Total areas with rent data' }}</span>
+              <span class="meta-key">{{ lastResult.include_over_budget === false ? 'Areas under the share cap' : 'Total areas with rent data' }}</span>
               <span class="meta-val">{{ lastResult.total_results ?? lastResult.results.length }}</span>
             </p>
           </div>
@@ -100,11 +101,19 @@
           </div>
 
           <div v-else-if="lastResult.results.length === 0" class="state">
-            <p class="state-head">No SA2s match</p>
+            <p class="state-head">No areas at that rent share.</p>
             <p class="state-body">
-              No areas to show under the current filter. Turn off "in
-              budget only" to see every area with rent data.
+              Rents from the September 2025 DFFH release are higher
+              than the older 2021 numbers, so {{ thresholdPct }}% of
+              your income doesn't fit many Victorian towns. Move the
+              slider up, or drop the filter to see every area sorted
+              by best fit.
             </p>
+            <div class="state-actions">
+              <button type="button" class="state-btn" @click="showAllAreas">
+                Show all areas sorted by best fit
+              </button>
+            </div>
           </div>
 
           <template v-else>
@@ -128,11 +137,26 @@
               <label class="toolbar-toggle">
                 <input
                   type="checkbox"
-                  v-model="inBudgetOnly"
-                  @change="onBudgetToggle"
+                  v-model="filterByShare"
+                  @change="onShareFilterToggle"
                 />
-                <span>Only show areas in budget</span>
+                <span>Filter by rent share</span>
               </label>
+
+              <div v-if="filterByShare" class="toolbar-share">
+                <label for="share-slider" class="toolbar-share-label">
+                  Max rent share: <strong>{{ shareInt }}%</strong>
+                </label>
+                <input
+                  id="share-slider"
+                  v-model.number="shareInt"
+                  type="range"
+                  min="25"
+                  max="60"
+                  step="5"
+                  @change="onShareChange"
+                />
+              </div>
 
               <p class="toolbar-count" aria-live="polite">
                 Showing <strong>{{ resultRange.start }} to {{ resultRange.end }}</strong>
@@ -273,15 +297,18 @@ const lastResult    = ref(null);
 const loading       = ref(false);
 const error         = ref(null);
 
-// State that drives the API request. formInputs holds the income +
-// share from the form; sort, inBudgetOnly and page can change
+// State that drives the API request. formInputs holds the income
+// from the form; sort, the optional rent-share filter and page change
 // independently via the toolbar / pagination without re-submitting
-// the form.
-const formInputs   = ref({});
-const sortKey      = ref('score');
-const inBudgetOnly = ref(false);
-const page         = ref(1);
-const pageSize     = 25;
+// the form. The default landing leaves the share filter OFF so every
+// SA2 with rent data shows up sorted by best fit - new DFFH rents are
+// high enough that a 30% cap would filter out almost everything.
+const formInputs    = ref({});
+const sortKey       = ref('score');
+const filterByShare = ref(false);
+const shareInt      = ref(40);    // 25-60% in 5% steps
+const page          = ref(1);
+const pageSize      = 25;
 
 onMounted(async () => {
   // Run a default calculation so the page is useful on first load.
@@ -295,8 +322,14 @@ async function onFormSubmit(payload) {
   await runQuery();
 }
 
-function onSortChange()    { page.value = 1; runQuery(); }
-function onBudgetToggle()  { page.value = 1; runQuery(); }
+function onSortChange()        { page.value = 1; runQuery(); }
+function onShareFilterToggle() { page.value = 1; runQuery(); }
+function onShareChange()       { page.value = 1; runQuery(); }
+function showAllAreas() {
+  filterByShare.value = false;
+  page.value = 1;
+  runQuery();
+}
 function goToPage(n) {
   if (!lastResult.value) return;
   const max = lastResult.value.total_pages || 1;
@@ -316,10 +349,13 @@ async function runQuery() {
   const payload = {
     ...formInputs.value,
     sort: sortKey.value,
-    include_over_budget: !inBudgetOnly.value,
+    include_over_budget: !filterByShare.value,
     page: page.value,
     page_size: pageSize,
   };
+  if (filterByShare.value) {
+    payload.max_rent_share = shareInt.value / 100;
+  }
   try {
     const res = await api.calculateAffordability(payload);
     lastResult.value = res;
@@ -386,12 +422,13 @@ function formatVacancy(v) {
   return `${n.toFixed(1)}%`;
 }
 
-// Threshold that was used for the current results. Defaults to 30
-// (rental-stress rule) when no form has been submitted yet.
+// Threshold that drives the visual marker on each result's stripe.
+// When the rent-share filter is on, this is the slider value. When
+// off, it stays at the rental-stress rule (30%) so the marker is a
+// neutral reference, not a budget cap.
 const thresholdPct = computed(() => {
-  const share = formInputs.value?.max_rent_share;
-  if (!Number.isFinite(share)) return 30;
-  return Math.round(share * 100);
+  if (filterByShare.value) return shareInt.value;
+  return 30;
 });
 
 // Position of the threshold marker expressed as a percentage of the
@@ -688,6 +725,59 @@ h1 {
   outline: 3px solid var(--rust);
   outline-offset: 2px;
 }
+
+.toolbar-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+  min-height: 44px;
+}
+.toolbar-share-label {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.toolbar-share-label strong {
+  color: var(--black);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.toolbar-share input[type="range"] {
+  width: 140px;
+  accent-color: var(--rust);
+  cursor: pointer;
+}
+.toolbar-share input[type="range"]:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 4px;
+}
+
+.state-actions {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.state-btn {
+  background: var(--black);
+  color: #FFFFFF;
+  border: 2px solid var(--black);
+  border-radius: 4px;
+  padding: 10px 18px;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+}
+.state-btn:hover { background: var(--rust); border-color: var(--rust); }
+.state-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+
 .toolbar-count {
   margin: 0 0 0 auto;
   font-size: 0.9rem;
