@@ -15,20 +15,10 @@
       <h1 id="gate-title" class="gate-app-name">SettleWell Victoria</h1>
       <p class="gate-subtitle">Enter the access password to continue</p>
 
-      <!-- Project tag -->
-      <div class="gate-project-tag" aria-label="Project identifier">
-        FIT5120 TeamIEProject
+      <!-- Team tag -->
+      <div class="gate-project-tag" aria-label="Team and project identifier">
+        Team Poplytics · FIT5120 · TP-22
       </div>
-
-      <!-- Team table -->
-      <table class="gate-team" aria-label="Project team members">
-        <tbody>
-          <tr v-for="member in team" :key="member.name">
-            <td class="gate-member-name">{{ member.name }}</td>
-            <td class="gate-member-id">{{ member.id }}</td>
-          </tr>
-        </tbody>
-      </table>
 
       <!-- Password form -->
       <form class="gate-form" @submit.prevent="attemptUnlock" novalidate>
@@ -89,15 +79,6 @@ const authenticated = ref(false);
 const password      = ref('');
 const wrongPassword = ref(false);
 const passwordInput = ref(null);
-
-const team = [
-  { name: 'Anmol Salwan',        id: '34560203' },
-  { name: 'Leticia Liao',        id: '34578544' },
-  { name: 'Mohit Kewalramani',     id: '34460810' },
-  { name: 'Sheng Lai',           id: '35208856' },
-  { name: 'Shunda Song',         id: '34665226' },
-  { name: 'Yash Doshi',          id: '35202580' },
-];
 
 onMounted(() => {
   // Check if this session has already authenticated
@@ -187,51 +168,16 @@ function attemptUnlock() {
   line-height: 1.5;
 }
 
-/* ── Project tag ──────────────────────────────────────────────────────────── */
+/* ── Team tag ─────────────────────────────────────────────────────────────── */
 .gate-project-tag {
   font-family: 'Source Sans 3', system-ui, sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: #BE3B1C;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  margin-bottom: 14px;
-  text-align: center;
-}
-
-/* ── Team table ───────────────────────────────────────────────────────────── */
-.gate-team {
-  width: 100%;
-  border-collapse: collapse;
   margin-bottom: 24px;
-  font-family: 'Source Sans 3', system-ui, sans-serif;
-}
-
-.gate-member-name,
-.gate-member-id {
-  padding: 6px 4px;
-  font-size: 0.82rem;
-  border-bottom: 1px solid #F0EDE9;
-  line-height: 1.3;
-}
-
-.gate-member-name {
-  color: #3A3330;
-  font-weight: 500;
-  text-align: left;
-}
-
-.gate-member-id {
-  color: #9A948E;
-  font-weight: 400;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-}
-
-.gate-team tr:last-child .gate-member-name,
-.gate-team tr:last-child .gate-member-id {
-  border-bottom: none;
+  text-align: center;
 }
 
 /* ── Form ─────────────────────────────────────────────────────────────────── */
