@@ -96,8 +96,15 @@
       </section>
 
       <section v-else-if="error" class="state error" role="alert">
-        <p class="state-head">Could not load</p>
-        <p class="state-body">{{ error }}</p>
+        <p class="state-head">We couldn't load healthcare data</p>
+        <p class="state-body">
+          The data server didn't respond. Refresh in a moment, or pick
+          a different town.
+        </p>
+        <div class="state-actions">
+          <button class="state-btn" type="button" @click="loadGap">Try again</button>
+          <RouterLink :to="{ name: 'home' }" class="state-btn secondary">Search another town</RouterLink>
+        </div>
       </section>
 
       <section
@@ -105,11 +112,11 @@
         class="state empty"
         aria-label="Pick an area to see a comparison"
       >
-        <p class="state-head">Pick an area above</p>
+        <p class="state-head">Start with a town</p>
         <p class="state-body">
-          Search for a suburb or postcode to see GP, hospital, pharmacy
-          and aged-care coverage compared against the Greater Melbourne
-          baseline.
+          Type a suburb or 4-digit postcode below and we'll show GP,
+          hospital, pharmacy and aged-care coverage compared against
+          the Greater Melbourne baseline.
         </p>
       </section>
 
@@ -556,7 +563,43 @@ h1 {
   font-size: 1.1rem; font-weight: 700;
   margin: 0 0 6px;
 }
-.state-body { color: var(--muted); margin: 0; }
+.state-body { color: var(--muted); margin: 0 0 14px; }
+
+.state-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.state-btn {
+  display: inline-flex;
+  align-items: center;
+  background: var(--black);
+  color: #FFF;
+  border: 1.5px solid var(--black);
+  border-radius: 4px;
+  padding: 11px 18px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: none;
+}
+.state-btn:hover { background: var(--rust); border-color: var(--rust); }
+.state-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.state-btn.secondary {
+  background: transparent;
+  color: var(--black);
+}
+.state-btn.secondary:hover {
+  background: var(--surface);
+  color: var(--rust);
+  border-color: var(--rust);
+}
 
 .filter-fieldset {
   border: 1px solid var(--border);
