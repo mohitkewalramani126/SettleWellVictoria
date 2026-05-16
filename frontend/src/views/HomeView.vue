@@ -20,15 +20,16 @@
 
         <div class="hero-left">
 
-          <p class="hero-eyebrow anim-1">Victorian regional area explorer</p>
+          <p class="hero-eyebrow anim-1">For older Victorians planning a regional move</p>
 
           <h1 class="hero-h1 anim-2">
             Know before<br />you <span class="h1-accent">move.</span>
           </h1>
 
           <p class="hero-sub anim-3">
-            Look up any Victorian town before you commit. Healthcare access, weekly rent,
-            and community life - all from public data, all in one place.
+            If you're 60 or older and thinking about leaving Melbourne for
+            a regional town, look the area up first. Rent, healthcare, community
+            life and safety - all from public data, no account needed.
           </p>
 
           <div
@@ -83,6 +84,10 @@
               Try &#8220;Ballarat&#8221;, &#8220;Geelong North&#8221;, or a 4-digit postcode
             </p>
 
+            <RouterLink :to="{ name: 'map' }" class="map-cta-link">
+              Or browse every Victorian area on the map →
+            </RouterLink>
+
             <ul
               v-if="store.searchResults.length > 0"
               id="search-results"
@@ -122,23 +127,6 @@
             >
               No areas matched. Try a different suburb or postcode.
             </p>
-          </div>
-
-          <div class="quick-start anim-5" aria-label="Browse popular regional areas">
-            <span class="quick-label">Popular areas</span>
-            <div class="towns-row">
-              <button
-                v-for="town in featuredTowns"
-                :key="town.name"
-                class="town-chip"
-                :aria-label="'Explore ' + town.name"
-                style="touch-action: manipulation;"
-                @click="quickSearch(town.name)"
-              >
-                {{ town.name }}
-                <span class="town-region">{{ town.region }}</span>
-              </button>
-            </div>
           </div>
 
         </div>
@@ -453,17 +441,6 @@ watch(query, (val) => {
   }, 350);
 });
 
-const featuredTowns = [
-  { name: 'Ballarat',    region: 'Central' },
-  { name: 'Bendigo',     region: 'Central' },
-  { name: 'Geelong',     region: 'South West' },
-  { name: 'Shepparton',  region: 'Hume' },
-  { name: 'Wangaratta',  region: 'Hume' },
-  { name: 'Warrnambool', region: 'South West' },
-  { name: 'Mildura',     region: 'Loddon Mallee' },
-  { name: 'Wodonga',     region: 'Hume' },
-];
-
 const coverageStats = [
   { number: '525+', desc: 'Victorian SA2 regions' },
   { number: '6',    desc: 'data categories per area' },
@@ -662,11 +639,6 @@ async function handleSearch() {
   if (store.searchResults.length === 1) {
     goToArea(store.searchResults[0].sa2_code);
   }
-}
-
-function quickSearch(townName) {
-  query.value = townName;
-  handleSearch();
 }
 
 function goToArea(sa2Code) {
@@ -1039,65 +1011,24 @@ function postcodeLabel(area) {
 .search-msg.error { background: #FBEAEA; color: #9B2323; }
 .search-msg.empty { background: var(--surface); color: var(--muted); }
 
-/* ── Quick-start chips ────────────────────────────────────────────────────── */
-.quick-start {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.quick-label {
-  font-size: 0.75rem;
+/* ── Secondary CTA: jump straight to the map ──────────────────────────────── */
+.map-cta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 0.92rem;
   font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.towns-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.town-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  background: var(--white);
-  border: 1.5px solid var(--border);
-  border-radius: 4px;
-  padding: 8px 14px 6px;
-  font-family: var(--font-body);
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--black);
-  cursor: pointer;
-  min-height: 44px;
-  line-height: 1.2;
-  transition: border-color 0.14s, background 0.14s, color 0.14s;
-}
-
-.town-chip:hover {
-  border-color: var(--rust);
-  background: #FDF3F0;
   color: var(--rust);
+  text-decoration: none;
+  letter-spacing: 0.01em;
 }
-
-.town-chip:focus-visible {
+.map-cta-link:hover { text-decoration: underline; color: var(--rust-dk); }
+.map-cta-link:focus-visible {
   outline: 2px solid var(--rust);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  border-radius: 2px;
 }
-
-.town-region {
-  font-size: 0.7rem;
-  font-weight: 300;
-  color: var(--muted);
-  display: block;
-  margin-top: 1px;
-}
-
-.town-chip:hover .town-region { color: var(--rust-dk); opacity: 0.7; }
 
 /* ── What card (hero right) ───────────────────────────────────────────────── */
 .hero-right {
