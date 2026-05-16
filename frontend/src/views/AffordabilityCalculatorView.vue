@@ -117,6 +117,45 @@
           </div>
 
           <template v-else>
+            <!-- Jump straight to a specific area without scrolling
+                 through the list. Closes iter2 issue I.6. -->
+            <div class="area-picker" role="search" aria-label="Jump to an area">
+              <label for="affordability-area-search" class="picker-label">
+                Looking for a specific town?
+              </label>
+              <div class="picker-field">
+                <input
+                  id="affordability-area-search"
+                  v-model="areaQuery"
+                  type="search"
+                  placeholder="Suburb or postcode"
+                  autocomplete="off"
+                  :aria-expanded="areaResults.length > 0 ? 'true' : 'false'"
+                  aria-controls="affordability-area-results"
+                />
+              </div>
+              <ul
+                v-if="areaResults.length > 0"
+                id="affordability-area-results"
+                class="picker-list"
+                role="listbox"
+              >
+                <li
+                  v-for="r in areaResults"
+                  :key="r.sa2_code"
+                  class="picker-item"
+                  role="option"
+                  tabindex="0"
+                  @click="goToArea(r.sa2_code)"
+                  @keyup.enter="goToArea(r.sa2_code)"
+                >
+                  <span class="picker-name">{{ r.sa2_name }}</span>
+                  <span v-if="r.lga_name" class="picker-lga">{{ r.lga_name }}</span>
+                  <span class="picker-arrow" aria-hidden="true">→</span>
+                </li>
+              </ul>
+            </div>
+
             <!-- Results toolbar: sort dropdown, in-budget toggle, and
                  a live "showing X to Y of Z" count for context. -->
             <div class="results-toolbar" role="toolbar" aria-label="Sort and filter results">
@@ -275,7 +314,7 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue';
+import { computed, ref, onMounted, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
@@ -314,6 +353,37 @@ onMounted(async () => {
   // Run a default calculation so the page is useful on first load.
   await runQuery();
 });
+
+// Inline area picker so the user can jump directly to an SA2 from the
+// affordability results without having to remember the home page. Same
+// pattern as IsolationDashboardView and HealthGapView. Closes iter2
+// issue I.6.
+const areaQuery   = ref('');
+const areaResults = ref([]);
+let areaTimer = null;
+
+watch(areaQuery, (val) => {
+  clearTimeout(areaTimer);
+  const trimmed = val.trim();
+  if (trimmed.length < 2) {
+    areaResults.value = [];
+    return;
+  }
+  areaTimer = setTimeout(async () => {
+    try {
+      const rows = await api.searchAreas(trimmed);
+      areaResults.value = rows.slice(0, 6);
+    } catch {
+      areaResults.value = [];
+    }
+  }, 300);
+});
+
+function goToArea(code) {
+  areaQuery.value = '';
+  areaResults.value = [];
+  router.push({ name: 'area', params: { sa2_code: code } });
+}
 
 async function onFormSubmit(payload) {
   // Form submit resets to page 1 with the new income/share.
@@ -670,6 +740,87 @@ h1 {
   border-radius: 2px;
 }
 .ext-icon { font-size: 0.85em; margin-left: 2px; }
+
+/* Area picker - jump straight to a specific town from the result list. */
+.area-picker {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  align-items: center;
+}
+.picker-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.picker-field {
+  display: flex;
+  align-items: center;
+}
+.picker-field input {
+  flex: 1;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 9px 12px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  min-height: 44px;
+  background: #FAFAF8;
+}
+.picker-field input:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+  border-color: var(--rust);
+  background: #FFFFFF;
+}
+.picker-list {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 4px;
+  border: 2px solid var(--black);
+  border-radius: 4px;
+  background: #FFFFFF;
+  box-shadow: 3px 3px 0 var(--black);
+}
+.picker-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-radius: 3px;
+  min-height: 44px;
+}
+.picker-item:hover,
+.picker-item:focus-visible {
+  background: var(--surface);
+  outline: none;
+}
+.picker-name { font-weight: 600; flex: 1; }
+.picker-lga {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.picker-arrow {
+  color: var(--muted);
+  font-size: 1rem;
+  transition: transform 0.14s ease;
+}
+.picker-item:hover .picker-arrow,
+.picker-item:focus-visible .picker-arrow {
+  color: var(--rust);
+  transform: translateX(3px);
+}
+
+@media (max-width: 640px) {
+  .area-picker { grid-template-columns: 1fr; }
+}
 
 /* Results toolbar - sort + in-budget toggle + count. */
 .results-toolbar {
