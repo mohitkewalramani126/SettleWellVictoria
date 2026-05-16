@@ -54,6 +54,8 @@
             class="feature-link"
             :class="{ active: isActive(f) }"
             :aria-current="isActive(f) ? 'page' : null"
+            :aria-label="f.description ? `${f.label}: ${f.description}` : f.label"
+            :title="f.description || null"
           >{{ f.label }}</RouterLink>
         </li>
       </ul>
@@ -96,9 +98,13 @@
               :to="f.to"
               class="mobile-menu-link"
               :class="{ active: isActive(f) }"
+              :aria-label="f.description ? `${f.label}: ${f.description}` : f.label"
               @click="closeMenu"
             >
-              <span>{{ f.label }}</span>
+              <span class="mobile-link-text">
+                <span class="mobile-link-title">{{ f.label }}</span>
+                <span v-if="f.description" class="mobile-link-desc">{{ f.description }}</span>
+              </span>
               <span class="mobile-arrow" aria-hidden="true">→</span>
             </RouterLink>
           </li>
@@ -480,6 +486,25 @@ function isActive(feature) {
 .mobile-arrow {
   color: #706B67;
   font-size: 0.9rem;
+}
+
+.mobile-link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mobile-link-title {
+  font-weight: 700;
+}
+.mobile-link-desc {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: #706B67;
+  line-height: 1.4;
+}
+.mobile-menu-link.active .mobile-link-desc {
+  color: rgba(255,255,255,0.7);
 }
 
 /* ── Backdrop ─────────────────────────────────────────────────────────────── */
