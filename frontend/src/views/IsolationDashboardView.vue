@@ -198,6 +198,15 @@
           class="scroll-reveal"
         />
       </template>
+
+      <NextStepsRow
+        v-if="sa2Code"
+        :links="[
+          { label: 'See healthcare access here', body: 'GP, hospital, pharmacy and aged care nearby', icon: '+', accent: 'green', to: { name: 'health-gap', params: { sa2_code: sa2Code } } },
+          { label: 'Check rent affordability', body: 'How far the Age Pension stretches in each area', icon: '$', accent: 'amber', to: { name: 'affordability' } },
+          { label: 'Compare areas side by side', body: 'Put up to four towns next to each other', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+        ]"
+      />
     </main>
 
     <AppFooter />
@@ -212,6 +221,7 @@ import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import IsolationScorePanel from '../components/IsolationScorePanel.vue';
 import ComparePanel from '../components/ComparePanel.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';

@@ -214,6 +214,15 @@
         </div>
       </section>
 
+      <NextStepsRow
+        v-if="sa2Code"
+        :links="[
+          { label: 'Community life here', body: 'Connectedness, volunteering and isolation risk', icon: '◇', accent: 'brown', to: { name: 'isolation', params: { sa2_code: sa2Code } } },
+          { label: '2026 service pressure forecast', body: 'See which areas will be stretched in five years', icon: '⏱', accent: 'teal', to: { name: 'map' } },
+          { label: 'Compare areas side by side', body: 'Add this area to a shortlist and compare', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+        ]"
+      />
+
     </main>
 
     <AppFooter />
@@ -227,6 +236,7 @@ import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import HealthGapPanel from '../components/HealthGapPanel.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';
