@@ -20,15 +20,16 @@
 
         <div class="hero-left">
 
-          <p class="hero-eyebrow anim-1">Victorian regional area explorer</p>
+          <p class="hero-eyebrow anim-1">For older Victorians planning a regional move</p>
 
           <h1 class="hero-h1 anim-2">
             Know before<br />you <span class="h1-accent">move.</span>
           </h1>
 
           <p class="hero-sub anim-3">
-            Look up any Victorian town before you commit. Healthcare access, weekly rent,
-            and community life - all from public data, all in one place.
+            If you're 60 or older and thinking about leaving Melbourne for
+            a regional town, look the area up first. Rent, healthcare, community
+            life and safety - all from public data, no account needed.
           </p>
 
           <div
@@ -83,6 +84,10 @@
               Try &#8220;Ballarat&#8221;, &#8220;Geelong North&#8221;, or a 4-digit postcode
             </p>
 
+            <RouterLink :to="{ name: 'map' }" class="map-cta-link">
+              Or browse every Victorian area on the map →
+            </RouterLink>
+
             <ul
               v-if="store.searchResults.length > 0"
               id="search-results"
@@ -122,23 +127,6 @@
             >
               No areas matched. Try a different suburb or postcode.
             </p>
-          </div>
-
-          <div class="quick-start anim-5" aria-label="Browse popular regional areas">
-            <span class="quick-label">Popular areas</span>
-            <div class="towns-row">
-              <button
-                v-for="town in featuredTowns"
-                :key="town.name"
-                class="town-chip"
-                :aria-label="'Explore ' + town.name"
-                style="touch-action: manipulation;"
-                @click="quickSearch(town.name)"
-              >
-                {{ town.name }}
-                <span class="town-region">{{ town.region }}</span>
-              </button>
-            </div>
           </div>
 
         </div>
@@ -205,6 +193,29 @@
       </section>
 
       <!-- ─────────────────────────────────────────────────────────────────
+           Tool explainer strip - directly under the hero so a first-time
+           visitor sees every tool the platform offers without scrolling.
+           One catchy word + one-sentence description per tool.
+           ───────────────────────────────────────────────────────────────── -->
+      <section class="quick-tools" aria-labelledby="quick-tools-h">
+        <h2 id="quick-tools-h" class="quick-tools-h">What you can do here</h2>
+        <ul class="quick-tools-grid">
+          <li v-for="t in quickTools" :key="t.key">
+            <RouterLink
+              :to="t.to"
+              class="quick-tool"
+              :data-tool="t.key"
+              :aria-label="`${t.title}: ${t.body}`"
+            >
+              <span class="quick-tool-title">{{ t.title }}</span>
+              <span class="quick-tool-body">{{ t.body }}</span>
+              <span class="quick-tool-arrow" aria-hidden="true">→</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
            Scope band - four facts about the dataset, horizontal row.
            Uses a left border on each number instead of a dark background.
            ───────────────────────────────────────────────────────────────── -->
@@ -225,10 +236,6 @@
           <div class="reassure-badge">
             <span class="reassure-icon" aria-hidden="true">✓</span>
             <span>No account needed</span>
-          </div>
-          <div class="reassure-badge">
-            <span class="reassure-icon" aria-hidden="true">✓</span>
-            <span>Free to use, always</span>
           </div>
           <div class="reassure-badge">
             <span class="reassure-icon" aria-hidden="true">✓</span>
@@ -302,39 +309,6 @@
       </section>
 
       <!-- ─────────────────────────────────────────────────────────────────
-           What you can check - 2x2 grid, sharp corners, per-category
-           accent colour on hover. No generic rounded white cards.
-           ───────────────────────────────────────────────────────────────── -->
-      <section class="categories-section" aria-labelledby="cat-h2">
-        <div class="section-inner">
-          <h2 id="cat-h2" class="section-h2 scroll-reveal">What you can check</h2>
-          <p class="section-lead scroll-reveal">Real data. Practical questions.</p>
-          <div class="cat-grid">
-            <RouterLink
-              class="cat-cell scroll-reveal"
-              v-for="(cat, i) in categories"
-              :key="cat.title"
-              :to="cat.to"
-              :data-cat="cat.key"
-              :style="{ '--reveal-delay': (i * 0.1) + 's' }"
-              :aria-label="cat.title + ' - opens the ' + cat.toolLabel"
-            >
-              <p class="cat-num" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</p>
-              <p class="cat-title">{{ cat.title }}</p>
-              <p class="cat-body">{{ cat.body }}</p>
-              <ul class="cat-list" aria-label="Examples">
-                <li v-for="item in cat.items" :key="item">{{ item }}</li>
-              </ul>
-              <span class="cat-cta">
-                {{ cat.toolLabel }}
-                <span class="cta-arrow" aria-hidden="true">→</span>
-              </span>
-            </RouterLink>
-          </div>
-        </div>
-      </section>
-
-      <!-- ─────────────────────────────────────────────────────────────────
            About the data - simple ruled rows, not cards.
            Source names as bold inline labels.
            ───────────────────────────────────────────────────────────────── -->
@@ -381,7 +355,7 @@
             <span class="trust-desc">data categories</span>
           </div>
           <div class="trust-stat">
-            <span class="trust-num">Free</span>
+            <span class="trust-num">Open</span>
             <span class="trust-desc">no account needed</span>
           </div>
         </div>
@@ -453,22 +427,24 @@ watch(query, (val) => {
   }, 350);
 });
 
-const featuredTowns = [
-  { name: 'Ballarat',    region: 'Central' },
-  { name: 'Bendigo',     region: 'Central' },
-  { name: 'Geelong',     region: 'South West' },
-  { name: 'Shepparton',  region: 'Hume' },
-  { name: 'Wangaratta',  region: 'Hume' },
-  { name: 'Warrnambool', region: 'South West' },
-  { name: 'Mildura',     region: 'Loddon Mallee' },
-  { name: 'Wodonga',     region: 'Hume' },
+// Tool explainer strip: one catchy word + one-line summary per tool.
+// Sits directly under the hero so the WHO+WHAT promise is immediately
+// followed by a scannable WHAT-YOU-CAN-DO answer.
+const quickTools = [
+  { key: 'explore',  title: 'Explore',  body: 'Browse every Victorian area on the map.',           to: { name: 'map' } },
+  { key: 'compare',  title: 'Compare',  body: 'Put 2-4 areas side by side.',                        to: { name: 'compare' } },
+  { key: 'budget',   title: 'Budget',   body: 'See how far the Age Pension stretches.',             to: { name: 'affordability' } },
+  { key: 'connect',  title: 'Connect',  body: 'Community life and isolation risk by area.',         to: { name: 'isolation' } },
+  { key: 'coverage', title: 'Coverage', body: 'GP, hospital, pharmacy and aged care nearby.',       to: { name: 'health-gap' } },
+  { key: 'guide',    title: 'Guide',    body: 'A short quiz that points to the right care service.', to: { name: 'care-navigator' } },
+  { key: 'support',  title: 'Support',  body: 'Rent rebates and help for older Australians.',       to: { name: 'renter-support' } },
 ];
 
 const coverageStats = [
   { number: '525+', desc: 'Victorian SA2 regions' },
   { number: '6',    desc: 'data categories per area' },
   { number: '2021', desc: 'ABS Census - most recent' },
-  { number: 'Free', desc: 'no account required' },
+  { number: 'Open', desc: 'no account required' },
 ];
 
 const steps = [
@@ -489,41 +465,6 @@ const steps = [
     icon: '📊',
     title: 'Read the data',
     body: 'Healthcare access, rent affordability, community activity, and safety - all in one view.',
-  },
-];
-
-const categories = [
-  {
-    key: 'healthcare',
-    title: 'Healthcare',
-    body: 'How many GPs, hospitals, and pharmacies are nearby.',
-    items: ['GP clinics within the SA2', 'Hospital count', 'Pharmacy access', 'Aged care availability'],
-    to: { name: 'health-gap' },
-    toolLabel: 'Health gap finder',
-  },
-  {
-    key: 'affordability',
-    title: 'Affordability',
-    body: 'How far the Age Pension stretches in each town.',
-    items: ['Median weekly rent', 'Rent-to-pension ratio', 'Rental stress rate', 'Vacancy rate'],
-    to: { name: 'affordability' },
-    toolLabel: 'Affordability calculator',
-  },
-  {
-    key: 'community',
-    title: 'Community',
-    body: 'Are people in this area connected, or is isolation a real risk?',
-    items: ['Volunteering rate', 'Lone-person households', 'Libraries and community centres', 'Transport frequency'],
-    to: { name: 'isolation' },
-    toolLabel: 'Community connectedness',
-  },
-  {
-    key: 'safety',
-    title: 'Safety',
-    body: 'Recorded crime rates by local government area.',
-    items: ['Total offences per 100,000', 'Family violence rate', 'Property crime rate', 'Violent crime rate'],
-    to: { name: 'map' },
-    toolLabel: 'Open the map',
   },
 ];
 
@@ -662,11 +603,6 @@ async function handleSearch() {
   if (store.searchResults.length === 1) {
     goToArea(store.searchResults[0].sa2_code);
   }
-}
-
-function quickSearch(townName) {
-  query.value = townName;
-  handleSearch();
 }
 
 function goToArea(sa2Code) {
@@ -1039,65 +975,24 @@ function postcodeLabel(area) {
 .search-msg.error { background: #FBEAEA; color: #9B2323; }
 .search-msg.empty { background: var(--surface); color: var(--muted); }
 
-/* ── Quick-start chips ────────────────────────────────────────────────────── */
-.quick-start {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.quick-label {
-  font-size: 0.75rem;
+/* ── Secondary CTA: jump straight to the map ──────────────────────────────── */
+.map-cta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 0.92rem;
   font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.towns-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.town-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  background: var(--white);
-  border: 1.5px solid var(--border);
-  border-radius: 4px;
-  padding: 8px 14px 6px;
-  font-family: var(--font-body);
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--black);
-  cursor: pointer;
-  min-height: 44px;
-  line-height: 1.2;
-  transition: border-color 0.14s, background 0.14s, color 0.14s;
-}
-
-.town-chip:hover {
-  border-color: var(--rust);
-  background: #FDF3F0;
   color: var(--rust);
+  text-decoration: none;
+  letter-spacing: 0.01em;
 }
-
-.town-chip:focus-visible {
+.map-cta-link:hover { text-decoration: underline; color: var(--rust-dk); }
+.map-cta-link:focus-visible {
   outline: 2px solid var(--rust);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  border-radius: 2px;
 }
-
-.town-region {
-  font-size: 0.7rem;
-  font-weight: 300;
-  color: var(--muted);
-  display: block;
-  margin-top: 1px;
-}
-
-.town-chip:hover .town-region { color: var(--rust-dk); opacity: 0.7; }
 
 /* ── What card (hero right) ───────────────────────────────────────────────── */
 .hero-right {
@@ -1205,6 +1100,95 @@ function postcodeLabel(area) {
   border-top: 1px solid var(--border);
   padding-top: 14px;
 }
+
+/* ── Quick tools strip ────────────────────────────────────────────────────── */
+.quick-tools {
+  background: var(--white);
+  border-top: 2px solid var(--black);
+  border-bottom: 2px solid var(--black);
+  padding: 36px 48px;
+}
+.quick-tools-h {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin: 0 0 18px;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 0.12em;
+}
+.quick-tools-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.quick-tool {
+  --accent: var(--rust);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg);
+  border: 2px solid var(--black);
+  border-radius: 4px;
+  padding: 14px 16px 12px;
+  text-decoration: none;
+  color: var(--black);
+  position: relative;
+  min-height: 96px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s;
+}
+.quick-tool[data-tool="explore"]  { --accent: #2D4B8E; }
+.quick-tool[data-tool="compare"]  { --accent: #BE3B1C; }
+.quick-tool[data-tool="budget"]   { --accent: #A05010; }
+.quick-tool[data-tool="connect"]  { --accent: #5C4030; }
+.quick-tool[data-tool="coverage"] { --accent: #256840; }
+.quick-tool[data-tool="guide"]    { --accent: #7A2C1E; }
+.quick-tool[data-tool="support"]  { --accent: #2B5420; }
+.quick-tool::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 4px;
+  background: var(--accent);
+}
+.quick-tool:hover {
+  background: var(--white);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--black);
+}
+.quick-tool:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.quick-tool-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
+.quick-tool-body {
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.45;
+  flex: 1;
+}
+.quick-tool-arrow {
+  align-self: flex-end;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 700;
+  transition: transform 0.14s ease;
+}
+.quick-tool:hover .quick-tool-arrow { transform: translateX(3px); }
 
 /* ── Scope band ───────────────────────────────────────────────────────────── */
 .scope-band {
@@ -1465,129 +1449,6 @@ function postcodeLabel(area) {
 }
 .tool-card:hover .cta-arrow,
 .tool-card:focus-visible .cta-arrow {
-  transform: translateX(4px);
-}
-
-/* ── Categories ───────────────────────────────────────────────────────────── */
-.categories-section {
-  padding: 88px 0;
-  background: var(--bg);
-}
-
-.cat-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0;
-  border: 2px solid var(--black);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-/* Per-category accent colours */
-[data-cat="healthcare"]    { --cat-color: #256840; }
-[data-cat="affordability"] { --cat-color: #A05010; }
-[data-cat="community"]     { --cat-color: #2D4B8E; }
-[data-cat="safety"]        { --cat-color: #7A2C1E; }
-
-.cat-cell {
-  background: var(--white);
-  padding: 32px 30px 26px;
-  border-right: 1px solid var(--black);
-  border-bottom: 1px solid var(--black);
-  position: relative;
-  transition: background 0.18s;
-  text-decoration: none;
-  color: inherit;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Right column cells have no right border */
-.cat-cell:nth-child(2n) { border-right: none; }
-/* Bottom row cells have no bottom border */
-.cat-cell:nth-child(3),
-.cat-cell:nth-child(4)  { border-bottom: none; }
-
-.cat-cell:hover { background: var(--surface); }
-.cat-cell:focus-visible {
-  outline: 3px solid var(--rust);
-  outline-offset: -3px;
-  z-index: 1;
-}
-
-/* Large muted category number - smaller and positioned, not a full-bleed
-   decorative element. Acts as an index, not decoration. */
-.cat-num {
-  font-family: var(--font-display);
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--cat-color, var(--rust));
-  margin: 0 0 14px;
-  letter-spacing: 0.06em;
-}
-
-.cat-title {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--black);
-  margin: 0 0 10px;
-  letter-spacing: -0.01em;
-}
-
-.cat-body {
-  font-size: 0.88rem;
-  color: var(--muted);
-  line-height: 1.65;
-  margin: 0 0 18px;
-  font-weight: 300;
-}
-
-.cat-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-top: 1px solid var(--border);
-  padding-top: 16px;
-}
-
-.cat-list li {
-  font-size: 0.82rem;
-  color: var(--muted);
-  padding-left: 16px;
-  position: relative;
-  line-height: 1.5;
-  font-weight: 300;
-}
-
-/* Dash prefix - editorial, not a bullet dot */
-.cat-list li::before {
-  content: '-';
-  position: absolute;
-  left: 0;
-  color: var(--cat-color, var(--rust));
-  font-weight: 600;
-}
-
-/* CTA at the bottom of each category cell - links the descriptive
-   block to its action-oriented tool. */
-.cat-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--cat-color, var(--rust));
-}
-.cat-cell:hover .cat-cta .cta-arrow {
   transform: translateX(4px);
 }
 
@@ -1932,6 +1793,7 @@ function postcodeLabel(area) {
   .reassure-strip { padding: 20px 32px; }
   .trust-strip    { padding: 48px 32px; }
   .trust-inner    { gap: 40px; }
+  .quick-tools    { padding: 32px 32px; }
 }
 
 @media (max-width: 860px) {
@@ -1939,9 +1801,6 @@ function postcodeLabel(area) {
   .hero-right    { position: static; }
   .scope-band    { grid-template-columns: repeat(2, 1fr); }
   .scope-item:nth-child(2) { border-right: none; }
-  .cat-grid      { grid-template-columns: 1fr; }
-  .cat-cell      { border-right: none; border-bottom: 1px solid var(--black); }
-  .cat-cell:last-child { border-bottom: none; }
   .source-row    { grid-template-columns: 1fr; gap: 6px; }
   .trust-inner   { grid-template-columns: 1fr; gap: 32px; }
   .trust-stats   { justify-content: flex-start; gap: 32px; }
@@ -1955,13 +1814,16 @@ function postcodeLabel(area) {
   .hero-h1      { font-size: 2.6rem; }
   .hero-sub     { font-size: 1rem; }
 
+  .quick-tools      { padding: 24px 20px; }
+  .quick-tools-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .quick-tool       { min-height: 80px; padding: 12px 14px 10px; }
+
   .scope-band   { grid-template-columns: 1fr 1fr; }
   .scope-item   { padding: 24px 18px; }
 
   .section-inner { padding: 0 20px; }
   .steps-section,
   .tools-section,
-  .categories-section,
   .sources-section { padding: 64px 0; }
 
   .tools-grid { gap: 12px; margin-top: 28px; }
