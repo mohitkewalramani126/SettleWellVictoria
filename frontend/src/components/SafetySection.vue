@@ -9,7 +9,7 @@
 <template>
   <section class="safety" aria-labelledby="safety-heading">
     <header class="head">
-      <h3 id="safety-heading" class="heading">Safety</h3>
+      <h2 id="safety-heading" class="heading">Safety</h2>
       <p v-if="data" class="caption">
         Recorded offences in {{ data.lga_name || 'this area' }} for
         {{ data.crime_data_period || 'the most recent reporting period' }}.

@@ -52,7 +52,7 @@
       <section v-else-if="error" class="banner error" role="alert">
         <p class="banner-head">We couldn't load the comparison.</p>
         <p class="banner-body">{{ error }}</p>
-        <button class="btn-secondary" @click="loadComparison">Try again</button>
+        <button type="button" class="btn-secondary" @click="loadComparison">Try again</button>
       </section>
 
       <!-- Result -->
