@@ -169,6 +169,17 @@ const FILTER_KEYS = {
   min_aged_care_per_1000: 'aged_care',
 };
 
+// Iter 3 (handover §6.1): sa2_profile now carries pre-computed
+// nearest-facility distances via PostGIS KNN. The filter accepts an
+// upper-bound on each distance so a carer can ask "areas where the
+// nearest hospital is within 10 km" alongside the per-1000 thresholds.
+const DISTANCE_KEYS = {
+  max_km_to_gp:        'km_to_nearest_gp',
+  max_km_to_hospital:  'km_to_nearest_hospital',
+  max_km_to_aged_care: 'km_to_nearest_aged_care',
+  max_km_to_pharmacy:  'km_to_nearest_pharmacy',
+};
+
 async function filterHealthGap(req, res, next) {
   try {
     // Parse health thresholds. Anything that isn't a positive number is dropped.
@@ -186,9 +197,21 @@ async function filterHealthGap(req, res, next) {
     if (Number.isFinite(minCcs)       && minCcs       > 0) wellbeingFilters.min_ccs = minCcs;
     if (Number.isFinite(maxRentRatio) && maxRentRatio > 0) wellbeingFilters.max_rent_ratio = maxRentRatio;
 
-    if (Object.keys(thresholds).length === 0 && Object.keys(wellbeingFilters).length === 0) {
+    // Iter 3 distance caps (km). Each accepts a positive number; absent
+    // or zero means no upper bound on that distance.
+    const distanceFilters = {};
+    for (const [param, column] of Object.entries(DISTANCE_KEYS)) {
+      const v = parseFloat(req.query[param]);
+      if (Number.isFinite(v) && v > 0) distanceFilters[column] = v;
+    }
+
+    if (
+      Object.keys(thresholds).length === 0
+      && Object.keys(wellbeingFilters).length === 0
+      && Object.keys(distanceFilters).length === 0
+    ) {
       return res.status(400).json({
-        error: 'Provide at least one threshold (health, CCS, or rent ratio).',
+        error: 'Provide at least one threshold (health, distance, CCS, or rent ratio).',
       });
     }
 
@@ -227,7 +250,11 @@ async function filterHealthGap(req, res, next) {
                     ELSE 0 END AS aged_care_per_1000,
                cs.community_connectedness_score AS ccs,
                am.rent_to_pension_ratio         AS rent_to_pension_ratio,
-               am.median_weekly_rent            AS median_weekly_rent
+               am.median_weekly_rent            AS median_weekly_rent,
+               p.km_to_nearest_gp,
+               p.km_to_nearest_hospital,
+               p.km_to_nearest_aged_care,
+               p.km_to_nearest_pharmacy
         FROM sa2_profile p
         LEFT JOIN facility_counts fc ON fc.sa2_code = p.sa2_code
         LEFT JOIN aged_care_metrics ac ON ac.sa2_code = p.sa2_code
@@ -242,8 +269,12 @@ async function filterHealthGap(req, res, next) {
         AND aged_care_per_1000 >= $4
         AND ($5::numeric IS NULL OR ccs >= $5)
         AND ($6::numeric IS NULL OR rent_to_pension_ratio <= $6)
+        AND ($7::numeric  IS NULL OR km_to_nearest_gp        <= $7)
+        AND ($8::numeric  IS NULL OR km_to_nearest_hospital  <= $8)
+        AND ($9::numeric  IS NULL OR km_to_nearest_aged_care <= $9)
+        AND ($10::numeric IS NULL OR km_to_nearest_pharmacy  <= $10)
       ORDER BY gp_per_1000 DESC
-      LIMIT $7
+      LIMIT $11
     `;
 
     const params = [
@@ -251,8 +282,12 @@ async function filterHealthGap(req, res, next) {
       thresholds.pharmacy  ?? 0,
       thresholds.hospital  ?? 0,
       thresholds.aged_care ?? 0,
-      wellbeingFilters.min_ccs       ?? null,
-      wellbeingFilters.max_rent_ratio ?? null,
+      wellbeingFilters.min_ccs        ?? null,
+      wellbeingFilters.max_rent_ratio  ?? null,
+      distanceFilters.km_to_nearest_gp        ?? null,
+      distanceFilters.km_to_nearest_hospital  ?? null,
+      distanceFilters.km_to_nearest_aged_care ?? null,
+      distanceFilters.km_to_nearest_pharmacy  ?? null,
       limit,
     ];
     const result = await db.query(sql, params);
@@ -262,17 +297,17 @@ async function filterHealthGap(req, res, next) {
       sa2_code:           r.sa2_code,
       sa2_name:           r.sa2_name,
       population_65_plus: r.population_65_plus,
-      gp:        { count: r.gp_count,        per_1000: round(r.gp_per_1000) },
-      pharmacy:  { count: r.pharmacy_count,  per_1000: round(r.pharmacy_per_1000) },
-      hospital:  { count: r.hospital_count,  per_1000: round(r.hospital_per_1000) },
-      aged_care: { count: r.aged_care_count, per_1000: round(r.aged_care_per_1000) },
+      gp:        { count: r.gp_count,        per_1000: round(r.gp_per_1000),        km: round(r.km_to_nearest_gp) },
+      pharmacy:  { count: r.pharmacy_count,  per_1000: round(r.pharmacy_per_1000),  km: round(r.km_to_nearest_pharmacy) },
+      hospital:  { count: r.hospital_count,  per_1000: round(r.hospital_per_1000),  km: round(r.km_to_nearest_hospital) },
+      aged_care: { count: r.aged_care_count, per_1000: round(r.aged_care_per_1000), km: round(r.km_to_nearest_aged_care) },
       ccs:       r.ccs == null ? null : Math.round(parseFloat(r.ccs)),
       rent_to_pension_ratio: round(r.rent_to_pension_ratio),
       median_weekly_rent:    round(r.median_weekly_rent),
     }));
 
     res.json({
-      thresholds: { ...thresholds, ...wellbeingFilters },
+      thresholds: { ...thresholds, ...wellbeingFilters, ...distanceFilters },
       total_returned: areas.length,
       areas,
     });

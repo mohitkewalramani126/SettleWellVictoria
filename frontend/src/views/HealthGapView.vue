@@ -96,8 +96,15 @@
       </section>
 
       <section v-else-if="error" class="state error" role="alert">
-        <p class="state-head">Could not load</p>
-        <p class="state-body">{{ error }}</p>
+        <p class="state-head">We couldn't load healthcare data</p>
+        <p class="state-body">
+          The data server didn't respond. Refresh in a moment, or pick
+          a different town.
+        </p>
+        <div class="state-actions">
+          <button class="state-btn" type="button" @click="loadGap">Try again</button>
+          <RouterLink :to="{ name: 'home' }" class="state-btn secondary">Search another town</RouterLink>
+        </div>
       </section>
 
       <section
@@ -105,11 +112,11 @@
         class="state empty"
         aria-label="Pick an area to see a comparison"
       >
-        <p class="state-head">Pick an area above</p>
+        <p class="state-head">Start with a town</p>
         <p class="state-body">
-          Search for a suburb or postcode to see GP, hospital, pharmacy
-          and aged-care coverage compared against the Greater Melbourne
-          baseline.
+          Type a suburb or 4-digit postcode below and we'll show GP,
+          hospital, pharmacy and aged-care coverage compared against
+          the Greater Melbourne baseline.
         </p>
       </section>
 
@@ -150,6 +157,32 @@
           </fieldset>
 
           <fieldset class="filter-fieldset">
+            <legend>How close services need to be (km)</legend>
+            <p class="muted small">
+              Distance is from the SA2 centre to the nearest facility.
+              Leave blank to ignore that limit.
+            </p>
+            <div class="filter-grid">
+              <div class="filter-row">
+                <label for="t-km-gp">Nearest GP <span class="unit-hint">within km</span></label>
+                <input id="t-km-gp" v-model.number="filters.km_to_gp" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 5">
+              </div>
+              <div class="filter-row">
+                <label for="t-km-hospital">Nearest hospital <span class="unit-hint">within km</span></label>
+                <input id="t-km-hospital" v-model.number="filters.km_to_hospital" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 20">
+              </div>
+              <div class="filter-row">
+                <label for="t-km-aged">Nearest aged care <span class="unit-hint">within km</span></label>
+                <input id="t-km-aged" v-model.number="filters.km_to_aged_care" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 15">
+              </div>
+              <div class="filter-row">
+                <label for="t-km-pharm">Nearest pharmacy <span class="unit-hint">within km</span></label>
+                <input id="t-km-pharm" v-model.number="filters.km_to_pharmacy" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 5">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-fieldset">
             <legend>Wellbeing and budget</legend>
             <div class="filter-grid">
               <div class="filter-row">
@@ -182,7 +215,20 @@
             higher means better access. Rent % is rent as a share of
             the single Age Pension.
           </p>
-          <div v-if="filterResult.areas.length" class="result-table" role="table">
+          <div v-if="filterResult.areas.length === 0" class="state empty filter-empty">
+            <p class="state-head">No areas hit every threshold.</p>
+            <p class="state-body">
+              The combination is strict. Try loosening one of the
+              minimums (or relaxing a distance cap), or compare a few
+              hand-picked areas instead.
+            </p>
+            <div class="state-actions">
+              <button type="button" class="state-btn" @click="resetFilters">Clear filters</button>
+              <RouterLink :to="{ name: 'compare' }" class="state-btn secondary">Compare areas</RouterLink>
+            </div>
+          </div>
+
+          <div v-else class="result-table" role="table">
             <div class="row row-head" role="row">
               <span role="columnheader">Area</span>
               <span role="columnheader" class="cell-num" title="GPs per 1,000 over-65s">GP</span>
@@ -214,6 +260,15 @@
         </div>
       </section>
 
+      <NextStepsRow
+        v-if="sa2Code"
+        :links="[
+          { label: 'Community life here', body: 'Connectedness, volunteering and isolation risk', icon: '◇', accent: 'brown', to: { name: 'isolation', params: { sa2_code: sa2Code } } },
+          { label: '2026 service pressure forecast', body: 'See which areas will be stretched in five years', icon: '⏱', accent: 'teal', to: { name: 'map' } },
+          { label: 'Compare areas side by side', body: 'Add this area to a shortlist and compare', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+        ]"
+      />
+
     </main>
 
     <AppFooter />
@@ -227,6 +282,7 @@ import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import HealthGapPanel from '../components/HealthGapPanel.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';
@@ -313,6 +369,7 @@ function postcodeChip(r) {
 // AND rent below Y% of pension" in one go.
 const filters = ref({
   gp: null, pharmacy: null, hospital: null, aged_care: null,
+  km_to_gp: null, km_to_hospital: null, km_to_aged_care: null, km_to_pharmacy: null,
   min_ccs: null, max_rent_ratio: null,
 });
 const filterResult  = ref(null);
@@ -322,12 +379,16 @@ const filterError   = ref(null);
 async function runFilter() {
   filterError.value = null;
   const params = {};
-  if (filters.value.gp             > 0) params.min_gp_per_1000        = filters.value.gp;
-  if (filters.value.pharmacy       > 0) params.min_pharmacy_per_1000  = filters.value.pharmacy;
-  if (filters.value.hospital       > 0) params.min_hospital_per_1000  = filters.value.hospital;
-  if (filters.value.aged_care      > 0) params.min_aged_care_per_1000 = filters.value.aged_care;
-  if (filters.value.min_ccs        > 0) params.min_ccs                = filters.value.min_ccs;
-  if (filters.value.max_rent_ratio > 0) params.max_rent_ratio         = filters.value.max_rent_ratio;
+  if (filters.value.gp              > 0) params.min_gp_per_1000        = filters.value.gp;
+  if (filters.value.pharmacy        > 0) params.min_pharmacy_per_1000  = filters.value.pharmacy;
+  if (filters.value.hospital        > 0) params.min_hospital_per_1000  = filters.value.hospital;
+  if (filters.value.aged_care       > 0) params.min_aged_care_per_1000 = filters.value.aged_care;
+  if (filters.value.km_to_gp        > 0) params.max_km_to_gp           = filters.value.km_to_gp;
+  if (filters.value.km_to_hospital  > 0) params.max_km_to_hospital     = filters.value.km_to_hospital;
+  if (filters.value.km_to_aged_care > 0) params.max_km_to_aged_care    = filters.value.km_to_aged_care;
+  if (filters.value.km_to_pharmacy  > 0) params.max_km_to_pharmacy     = filters.value.km_to_pharmacy;
+  if (filters.value.min_ccs         > 0) params.min_ccs                = filters.value.min_ccs;
+  if (filters.value.max_rent_ratio  > 0) params.max_rent_ratio         = filters.value.max_rent_ratio;
 
   if (Object.keys(params).length === 0) {
     filterError.value = 'Set at least one threshold above zero.';
@@ -348,6 +409,7 @@ async function runFilter() {
 function resetFilters() {
   filters.value = {
     gp: null, pharmacy: null, hospital: null, aged_care: null,
+    km_to_gp: null, km_to_hospital: null, km_to_aged_care: null, km_to_pharmacy: null,
     min_ccs: null, max_rent_ratio: null,
   };
   filterResult.value = null;
@@ -546,7 +608,43 @@ h1 {
   font-size: 1.1rem; font-weight: 700;
   margin: 0 0 6px;
 }
-.state-body { color: var(--muted); margin: 0; }
+.state-body { color: var(--muted); margin: 0 0 14px; }
+
+.state-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.state-btn {
+  display: inline-flex;
+  align-items: center;
+  background: var(--black);
+  color: #FFF;
+  border: 1.5px solid var(--black);
+  border-radius: 4px;
+  padding: 11px 18px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: none;
+}
+.state-btn:hover { background: var(--rust); border-color: var(--rust); }
+.state-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.state-btn.secondary {
+  background: transparent;
+  color: var(--black);
+}
+.state-btn.secondary:hover {
+  background: var(--surface);
+  color: var(--rust);
+  border-color: var(--rust);
+}
 
 .filter-fieldset {
   border: 1px solid var(--border);

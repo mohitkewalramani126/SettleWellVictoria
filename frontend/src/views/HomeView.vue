@@ -117,16 +117,26 @@
               </li>
             </ul>
 
-            <p v-if="store.error" class="search-msg error" role="alert">
-              Could not reach the server. Check your connection and try again.
-            </p>
-            <p
+            <div v-if="store.error" class="search-msg error" role="alert">
+              <p class="search-msg-head">We can't reach the data right now.</p>
+              <p class="search-msg-body">
+                The server might be busy. Refresh in a moment, or browse
+                the map instead.
+              </p>
+              <RouterLink :to="{ name: 'map' }" class="search-msg-btn">Open the map →</RouterLink>
+            </div>
+            <div
               v-else-if="searched && !store.loading && store.searchResults.length === 0"
               class="search-msg empty"
               role="status"
             >
-              No areas matched. Try a different suburb or postcode.
-            </p>
+              <p class="search-msg-head">Couldn't find that one.</p>
+              <p class="search-msg-body">
+                Try a 4-digit postcode, or a nearby town name like
+                Ballarat, Geelong or Shepparton.
+              </p>
+              <RouterLink :to="{ name: 'map' }" class="search-msg-btn">Browse the map →</RouterLink>
+            </div>
           </div>
 
         </div>
@@ -974,6 +984,34 @@ function postcodeLabel(area) {
 
 .search-msg.error { background: #FBEAEA; color: #9B2323; }
 .search-msg.empty { background: var(--surface); color: var(--muted); }
+.search-msg-head {
+  margin: 0 0 4px;
+  font-weight: 700;
+  color: inherit;
+  font-family: var(--font-display);
+}
+.search-msg-body {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: inherit;
+  font-weight: 400;
+}
+.search-msg-btn {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--rust);
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+.search-msg-btn:hover { text-decoration: underline; }
+.search-msg-btn:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
 
 /* ── Secondary CTA: jump straight to the map ──────────────────────────────── */
 .map-cta-link {

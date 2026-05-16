@@ -164,6 +164,14 @@
           </ul>
         </div>
       </aside>
+
+      <NextStepsRow
+        :links="[
+          { label: 'Search a specific town', body: 'Type a suburb or 4-digit postcode', icon: '🔍', accent: 'rust', to: { name: 'home' } },
+          { label: 'Compare areas side by side', body: 'Pick a handful and weigh up the trade-offs', icon: '⇆', accent: 'blue', to: { name: 'compare' } },
+          { label: 'Find rent help', body: 'Programs for older Victorian renters', icon: '$', accent: 'green', to: { name: 'renter-support' } },
+        ]"
+      />
     </main>
 
     <AppFooter />
@@ -177,6 +185,7 @@ import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import LeafletMap from '../components/LeafletMap.vue';
 import MapLayerToggle from '../components/MapLayerToggle.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
 import api from '../services/api';
 
 const STORAGE_KEY = 'sw-map-filter';

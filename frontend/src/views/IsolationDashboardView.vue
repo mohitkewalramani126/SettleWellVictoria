@@ -75,9 +75,16 @@
 
       <!-- Error -->
       <section v-else-if="error" class="error" role="alert">
-        <p class="empty-head">Could not load scores</p>
-        <p class="empty-body">{{ error }}</p>
-        <button class="primary-link" type="button" @click="loadAll">Try again</button>
+        <p class="empty-head">We couldn't load community scores</p>
+        <p class="empty-body">
+          The data server didn't respond. Refresh in a moment, or pick
+          a different town.
+        </p>
+        <p class="empty-tech">{{ error }}</p>
+        <div class="empty-actions">
+          <button class="primary-link" type="button" @click="loadAll">Try again</button>
+          <RouterLink :to="{ name: 'home' }" class="primary-link secondary">Search another town</RouterLink>
+        </div>
       </section>
 
       <!-- Main content -->
@@ -198,6 +205,15 @@
           class="scroll-reveal"
         />
       </template>
+
+      <NextStepsRow
+        v-if="sa2Code"
+        :links="[
+          { label: 'See healthcare access here', body: 'GP, hospital, pharmacy and aged care nearby', icon: '+', accent: 'green', to: { name: 'health-gap', params: { sa2_code: sa2Code } } },
+          { label: 'Check rent affordability', body: 'How far the Age Pension stretches in each area', icon: '$', accent: 'amber', to: { name: 'affordability' } },
+          { label: 'Compare areas side by side', body: 'Put up to four towns next to each other', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+        ]"
+      />
     </main>
 
     <AppFooter />
@@ -212,6 +228,7 @@ import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import IsolationScorePanel from '../components/IsolationScorePanel.vue';
 import ComparePanel from '../components/ComparePanel.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';
@@ -511,6 +528,34 @@ h1 {
   min-height: 44px;
 }
 .primary-link:hover { background: var(--rust); }
+.primary-link:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+.primary-link.secondary {
+  background: transparent;
+  color: var(--black);
+  border: 1.5px solid var(--black);
+}
+.primary-link.secondary:hover {
+  background: var(--surface);
+  color: var(--rust);
+  border-color: var(--rust);
+}
+
+.empty-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.empty-tech {
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 4px 10px;
+  border-radius: 3px;
+  margin: 0 0 14px;
+  font-family: monospace, 'Source Sans 3';
+  display: inline-block;
+}
 
 /* Methodology accordion - collapsed by default, opens on click.
    Patterned button + region for screen readers. */

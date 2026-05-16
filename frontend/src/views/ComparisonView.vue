@@ -52,7 +52,7 @@
       <section v-else-if="error" class="banner error" role="alert">
         <p class="banner-head">We couldn't load the comparison.</p>
         <p class="banner-body">{{ error }}</p>
-        <button class="btn-secondary" @click="loadComparison">Try again</button>
+        <button type="button" class="btn-secondary" @click="loadComparison">Try again</button>
       </section>
 
       <!-- Result -->
@@ -122,6 +122,15 @@
           </div>
         </div>
       </section>
+
+      <NextStepsRow
+        v-if="enoughCodes && data"
+        :links="[
+          { label: 'See programs for older renters', body: 'Rent assistance, bond loans, tenancy support', icon: '$', accent: 'green', to: { name: 'renter-support' } },
+          { label: 'Open the map', body: 'Browse every Victorian area visually', icon: '◎', accent: 'blue', to: { name: 'map' } },
+          { label: 'Search another town', body: 'Add more areas to your shortlist', icon: '🔍', accent: 'rust', to: { name: 'home' } },
+        ]"
+      />
     </main>
 
     <AppFooter />
@@ -134,6 +143,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import ComparisonRow from '../components/ComparisonRow.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
 import { useShortlist } from '../composables/useShortlist';
 import api from '../services/api';
 

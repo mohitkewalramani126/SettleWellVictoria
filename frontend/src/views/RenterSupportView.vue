@@ -304,6 +304,14 @@
           />
         </div>
       </section>
+
+      <NextStepsRow
+        :links="[
+          { label: 'Compare areas by affordability', body: 'Find towns where the rent share is lowest', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Open the budget calculator', body: 'See every Victorian area ranked by best fit', icon: '$', accent: 'amber', to: { name: 'affordability' } },
+          { label: 'Search a specific town', body: 'Look up rent, healthcare and safety for an area', icon: '🔍', accent: 'blue', to: { name: 'home' } },
+        ]"
+      />
     </main>
 
     <AppFooter />
@@ -316,6 +324,7 @@ import { useRoute, useRouter } from 'vue-router';
 import AppNavbar   from '../components/AppNavbar.vue';
 import AppFooter   from '../components/AppFooter.vue';
 import ProgramCard from '../components/ProgramCard.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
 import { useAreaStore } from '../stores/area';
 import api from '../services/api';
 

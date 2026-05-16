@@ -42,9 +42,17 @@
       </template>
     </AppNavbar>
     <main class="dashboard centered-state">
-      <p class="state-heading">Something went wrong</p>
-      <p class="state-detail">{{ store.error }}</p>
-      <button class="retry-btn" @click="store.fetchArea(route.params.sa2_code)">Try again</button>
+      <p class="state-heading">We couldn't load this area</p>
+      <p class="state-detail">
+        The data server didn't respond. Refresh in a moment, or pick
+        a different way in.
+      </p>
+      <p class="state-tech" v-if="store.error">{{ store.error }}</p>
+      <div class="state-actions">
+        <button class="retry-btn" @click="store.fetchArea(route.params.sa2_code)">Try again</button>
+        <RouterLink :to="{ name: 'home' }" class="retry-btn secondary">Back to search</RouterLink>
+        <RouterLink :to="{ name: 'map' }" class="retry-btn secondary">Open the map</RouterLink>
+      </div>
     </main>
   </div>
 
@@ -252,6 +260,14 @@
         ABS Census 2021 · AIHW 2024 · GEN Aged Care · OpenStreetMap contributors
       </p>
 
+      <NextStepsRow
+        :links="[
+          { label: 'Compare this area', body: 'Add another town and see them side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'See programs you may qualify for', body: 'Rent rebates, bond loans and support services', icon: '$', accent: 'green', to: { name: 'renter-support' } },
+          { label: 'Open the map', body: 'Browse every Victorian area visually', icon: '◎', accent: 'blue', to: { name: 'map' } },
+        ]"
+      />
+
     </main>
   </div>
 
@@ -268,11 +284,15 @@
       </template>
     </AppNavbar>
     <main class="dashboard centered-state">
-      <p class="state-heading">Area not found</p>
+      <p class="state-heading">We don't have data for that area</p>
       <p class="state-detail">
-        We could not find data for this location. Try searching for a different suburb or postcode.
+        That SA2 code didn't match anything in the dataset. It might be
+        outside Victoria, or the link you followed might be out of date.
       </p>
-      <button class="retry-btn" @click="router.push('/')">Search again</button>
+      <div class="state-actions">
+        <RouterLink :to="{ name: 'home' }" class="retry-btn">Search a town</RouterLink>
+        <RouterLink :to="{ name: 'map' }" class="retry-btn secondary">Open the map</RouterLink>
+      </div>
     </main>
   </div>
 
@@ -287,6 +307,7 @@ import MetricCard      from '../components/MetricCard.vue';
 import ServiceCard     from '../components/ServiceCard.vue';
 import ShortlistButton from '../components/ShortlistButton.vue';
 import SafetySection   from '../components/SafetySection.vue';
+import NextStepsRow    from '../components/NextStepsRow.vue';
 import { useFeatures } from '../composables/useFeatures';
 
 const store  = useAreaStore();
@@ -884,6 +905,42 @@ function pharmacyStatusLabel(count) {
 }
 
 .retry-btn:hover { background: var(--rust); }
+.retry-btn:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+
+/* Plain text-link variant for secondary actions in the same row. */
+.retry-btn.secondary {
+  background: transparent;
+  color: var(--black);
+  border: 1.5px solid var(--black);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.retry-btn.secondary:hover {
+  background: var(--surface);
+  color: var(--rust);
+  border-color: var(--rust);
+}
+
+.state-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.state-tech {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  background: var(--surface);
+  padding: 4px 10px;
+  border-radius: 3px;
+  margin: 0 0 16px;
+  font-variant-numeric: tabular-nums;
+  font-family: monospace, 'Source Sans 3';
+  max-width: 440px;
+}
 
 /* ── Reduced motion extras ────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {

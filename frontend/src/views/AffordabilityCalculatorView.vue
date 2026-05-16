@@ -307,6 +307,14 @@
           </p>
         </section>
       </div>
+
+      <NextStepsRow
+        :links="[
+          { label: 'See rent help programs', body: 'Rent assistance, bond loans, tenancy support', icon: '$', accent: 'green', to: { name: 'renter-support' } },
+          { label: 'Compare areas side by side', body: 'Pick a handful and compare across every score', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Open the map', body: 'See affordability by colour across Victoria', icon: '◎', accent: 'blue', to: { name: 'map' } },
+        ]"
+      />
     </main>
 
     <AppFooter />
@@ -320,6 +328,7 @@ import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import AffordabilityForm from '../components/AffordabilityForm.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
 
