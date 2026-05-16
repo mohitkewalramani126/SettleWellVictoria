@@ -252,6 +252,14 @@
         ABS Census 2021 · AIHW 2024 · GEN Aged Care · OpenStreetMap contributors
       </p>
 
+      <NextStepsRow
+        :links="[
+          { label: 'Compare this area', body: 'Add another town and see them side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'See programs you may qualify for', body: 'Rent rebates, bond loans and support services', icon: '$', accent: 'green', to: { name: 'renter-support' } },
+          { label: 'Open the map', body: 'Browse every Victorian area visually', icon: '◎', accent: 'blue', to: { name: 'map' } },
+        ]"
+      />
+
     </main>
   </div>
 
@@ -287,6 +295,7 @@ import MetricCard      from '../components/MetricCard.vue';
 import ServiceCard     from '../components/ServiceCard.vue';
 import ShortlistButton from '../components/ShortlistButton.vue';
 import SafetySection   from '../components/SafetySection.vue';
+import NextStepsRow    from '../components/NextStepsRow.vue';
 import { useFeatures } from '../composables/useFeatures';
 
 const store  = useAreaStore();
