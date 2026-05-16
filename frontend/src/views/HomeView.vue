@@ -239,10 +239,6 @@
           </div>
           <div class="reassure-badge">
             <span class="reassure-icon" aria-hidden="true">✓</span>
-            <span>Free to use, always</span>
-          </div>
-          <div class="reassure-badge">
-            <span class="reassure-icon" aria-hidden="true">✓</span>
             <span>Government data only</span>
           </div>
         </div>
@@ -313,39 +309,6 @@
       </section>
 
       <!-- ─────────────────────────────────────────────────────────────────
-           What you can check - 2x2 grid, sharp corners, per-category
-           accent colour on hover. No generic rounded white cards.
-           ───────────────────────────────────────────────────────────────── -->
-      <section class="categories-section" aria-labelledby="cat-h2">
-        <div class="section-inner">
-          <h2 id="cat-h2" class="section-h2 scroll-reveal">What you can check</h2>
-          <p class="section-lead scroll-reveal">Real data. Practical questions.</p>
-          <div class="cat-grid">
-            <RouterLink
-              class="cat-cell scroll-reveal"
-              v-for="(cat, i) in categories"
-              :key="cat.title"
-              :to="cat.to"
-              :data-cat="cat.key"
-              :style="{ '--reveal-delay': (i * 0.1) + 's' }"
-              :aria-label="cat.title + ' - opens the ' + cat.toolLabel"
-            >
-              <p class="cat-num" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</p>
-              <p class="cat-title">{{ cat.title }}</p>
-              <p class="cat-body">{{ cat.body }}</p>
-              <ul class="cat-list" aria-label="Examples">
-                <li v-for="item in cat.items" :key="item">{{ item }}</li>
-              </ul>
-              <span class="cat-cta">
-                {{ cat.toolLabel }}
-                <span class="cta-arrow" aria-hidden="true">→</span>
-              </span>
-            </RouterLink>
-          </div>
-        </div>
-      </section>
-
-      <!-- ─────────────────────────────────────────────────────────────────
            About the data - simple ruled rows, not cards.
            Source names as bold inline labels.
            ───────────────────────────────────────────────────────────────── -->
@@ -392,7 +355,7 @@
             <span class="trust-desc">data categories</span>
           </div>
           <div class="trust-stat">
-            <span class="trust-num">Free</span>
+            <span class="trust-num">Open</span>
             <span class="trust-desc">no account needed</span>
           </div>
         </div>
@@ -481,7 +444,7 @@ const coverageStats = [
   { number: '525+', desc: 'Victorian SA2 regions' },
   { number: '6',    desc: 'data categories per area' },
   { number: '2021', desc: 'ABS Census - most recent' },
-  { number: 'Free', desc: 'no account required' },
+  { number: 'Open', desc: 'no account required' },
 ];
 
 const steps = [
@@ -502,41 +465,6 @@ const steps = [
     icon: '📊',
     title: 'Read the data',
     body: 'Healthcare access, rent affordability, community activity, and safety - all in one view.',
-  },
-];
-
-const categories = [
-  {
-    key: 'healthcare',
-    title: 'Healthcare',
-    body: 'How many GPs, hospitals, and pharmacies are nearby.',
-    items: ['GP clinics within the SA2', 'Hospital count', 'Pharmacy access', 'Aged care availability'],
-    to: { name: 'health-gap' },
-    toolLabel: 'Health gap finder',
-  },
-  {
-    key: 'affordability',
-    title: 'Affordability',
-    body: 'How far the Age Pension stretches in each town.',
-    items: ['Median weekly rent', 'Rent-to-pension ratio', 'Rental stress rate', 'Vacancy rate'],
-    to: { name: 'affordability' },
-    toolLabel: 'Affordability calculator',
-  },
-  {
-    key: 'community',
-    title: 'Community',
-    body: 'Are people in this area connected, or is isolation a real risk?',
-    items: ['Volunteering rate', 'Lone-person households', 'Libraries and community centres', 'Transport frequency'],
-    to: { name: 'isolation' },
-    toolLabel: 'Community connectedness',
-  },
-  {
-    key: 'safety',
-    title: 'Safety',
-    body: 'Recorded crime rates by local government area.',
-    items: ['Total offences per 100,000', 'Family violence rate', 'Property crime rate', 'Violent crime rate'],
-    to: { name: 'map' },
-    toolLabel: 'Open the map',
   },
 ];
 
@@ -1524,129 +1452,6 @@ function postcodeLabel(area) {
   transform: translateX(4px);
 }
 
-/* ── Categories ───────────────────────────────────────────────────────────── */
-.categories-section {
-  padding: 88px 0;
-  background: var(--bg);
-}
-
-.cat-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0;
-  border: 2px solid var(--black);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-/* Per-category accent colours */
-[data-cat="healthcare"]    { --cat-color: #256840; }
-[data-cat="affordability"] { --cat-color: #A05010; }
-[data-cat="community"]     { --cat-color: #2D4B8E; }
-[data-cat="safety"]        { --cat-color: #7A2C1E; }
-
-.cat-cell {
-  background: var(--white);
-  padding: 32px 30px 26px;
-  border-right: 1px solid var(--black);
-  border-bottom: 1px solid var(--black);
-  position: relative;
-  transition: background 0.18s;
-  text-decoration: none;
-  color: inherit;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Right column cells have no right border */
-.cat-cell:nth-child(2n) { border-right: none; }
-/* Bottom row cells have no bottom border */
-.cat-cell:nth-child(3),
-.cat-cell:nth-child(4)  { border-bottom: none; }
-
-.cat-cell:hover { background: var(--surface); }
-.cat-cell:focus-visible {
-  outline: 3px solid var(--rust);
-  outline-offset: -3px;
-  z-index: 1;
-}
-
-/* Large muted category number - smaller and positioned, not a full-bleed
-   decorative element. Acts as an index, not decoration. */
-.cat-num {
-  font-family: var(--font-display);
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--cat-color, var(--rust));
-  margin: 0 0 14px;
-  letter-spacing: 0.06em;
-}
-
-.cat-title {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--black);
-  margin: 0 0 10px;
-  letter-spacing: -0.01em;
-}
-
-.cat-body {
-  font-size: 0.88rem;
-  color: var(--muted);
-  line-height: 1.65;
-  margin: 0 0 18px;
-  font-weight: 300;
-}
-
-.cat-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-top: 1px solid var(--border);
-  padding-top: 16px;
-}
-
-.cat-list li {
-  font-size: 0.82rem;
-  color: var(--muted);
-  padding-left: 16px;
-  position: relative;
-  line-height: 1.5;
-  font-weight: 300;
-}
-
-/* Dash prefix - editorial, not a bullet dot */
-.cat-list li::before {
-  content: '-';
-  position: absolute;
-  left: 0;
-  color: var(--cat-color, var(--rust));
-  font-weight: 600;
-}
-
-/* CTA at the bottom of each category cell - links the descriptive
-   block to its action-oriented tool. */
-.cat-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--cat-color, var(--rust));
-}
-.cat-cell:hover .cat-cta .cta-arrow {
-  transform: translateX(4px);
-}
-
 /* ── About the data ───────────────────────────────────────────────────────── */
 .sources-section {
   background: var(--white);
@@ -1996,9 +1801,6 @@ function postcodeLabel(area) {
   .hero-right    { position: static; }
   .scope-band    { grid-template-columns: repeat(2, 1fr); }
   .scope-item:nth-child(2) { border-right: none; }
-  .cat-grid      { grid-template-columns: 1fr; }
-  .cat-cell      { border-right: none; border-bottom: 1px solid var(--black); }
-  .cat-cell:last-child { border-bottom: none; }
   .source-row    { grid-template-columns: 1fr; gap: 6px; }
   .trust-inner   { grid-template-columns: 1fr; gap: 32px; }
   .trust-stats   { justify-content: flex-start; gap: 32px; }
@@ -2022,7 +1824,6 @@ function postcodeLabel(area) {
   .section-inner { padding: 0 20px; }
   .steps-section,
   .tools-section,
-  .categories-section,
   .sources-section { padding: 64px 0; }
 
   .tools-grid { gap: 12px; margin-top: 28px; }
