@@ -193,6 +193,29 @@
       </section>
 
       <!-- ─────────────────────────────────────────────────────────────────
+           Tool explainer strip - directly under the hero so a first-time
+           visitor sees every tool the platform offers without scrolling.
+           One catchy word + one-sentence description per tool.
+           ───────────────────────────────────────────────────────────────── -->
+      <section class="quick-tools" aria-labelledby="quick-tools-h">
+        <h2 id="quick-tools-h" class="quick-tools-h">What you can do here</h2>
+        <ul class="quick-tools-grid">
+          <li v-for="t in quickTools" :key="t.key">
+            <RouterLink
+              :to="t.to"
+              class="quick-tool"
+              :data-tool="t.key"
+              :aria-label="`${t.title}: ${t.body}`"
+            >
+              <span class="quick-tool-title">{{ t.title }}</span>
+              <span class="quick-tool-body">{{ t.body }}</span>
+              <span class="quick-tool-arrow" aria-hidden="true">→</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
            Scope band - four facts about the dataset, horizontal row.
            Uses a left border on each number instead of a dark background.
            ───────────────────────────────────────────────────────────────── -->
@@ -440,6 +463,19 @@ watch(query, (val) => {
     store.search(trimmed);
   }, 350);
 });
+
+// Tool explainer strip: one catchy word + one-line summary per tool.
+// Sits directly under the hero so the WHO+WHAT promise is immediately
+// followed by a scannable WHAT-YOU-CAN-DO answer.
+const quickTools = [
+  { key: 'explore',  title: 'Explore',  body: 'Browse every Victorian area on the map.',           to: { name: 'map' } },
+  { key: 'compare',  title: 'Compare',  body: 'Put 2-4 areas side by side.',                        to: { name: 'compare' } },
+  { key: 'budget',   title: 'Budget',   body: 'See how far the Age Pension stretches.',             to: { name: 'affordability' } },
+  { key: 'connect',  title: 'Connect',  body: 'Community life and isolation risk by area.',         to: { name: 'isolation' } },
+  { key: 'coverage', title: 'Coverage', body: 'GP, hospital, pharmacy and aged care nearby.',       to: { name: 'health-gap' } },
+  { key: 'guide',    title: 'Guide',    body: 'A short quiz that points to the right care service.', to: { name: 'care-navigator' } },
+  { key: 'support',  title: 'Support',  body: 'Rent rebates and help for older Australians.',       to: { name: 'renter-support' } },
+];
 
 const coverageStats = [
   { number: '525+', desc: 'Victorian SA2 regions' },
@@ -1136,6 +1172,95 @@ function postcodeLabel(area) {
   border-top: 1px solid var(--border);
   padding-top: 14px;
 }
+
+/* ── Quick tools strip ────────────────────────────────────────────────────── */
+.quick-tools {
+  background: var(--white);
+  border-top: 2px solid var(--black);
+  border-bottom: 2px solid var(--black);
+  padding: 36px 48px;
+}
+.quick-tools-h {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin: 0 0 18px;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 0.12em;
+}
+.quick-tools-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.quick-tool {
+  --accent: var(--rust);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg);
+  border: 2px solid var(--black);
+  border-radius: 4px;
+  padding: 14px 16px 12px;
+  text-decoration: none;
+  color: var(--black);
+  position: relative;
+  min-height: 96px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s;
+}
+.quick-tool[data-tool="explore"]  { --accent: #2D4B8E; }
+.quick-tool[data-tool="compare"]  { --accent: #BE3B1C; }
+.quick-tool[data-tool="budget"]   { --accent: #A05010; }
+.quick-tool[data-tool="connect"]  { --accent: #5C4030; }
+.quick-tool[data-tool="coverage"] { --accent: #256840; }
+.quick-tool[data-tool="guide"]    { --accent: #7A2C1E; }
+.quick-tool[data-tool="support"]  { --accent: #2B5420; }
+.quick-tool::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 4px;
+  background: var(--accent);
+}
+.quick-tool:hover {
+  background: var(--white);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--black);
+}
+.quick-tool:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.quick-tool-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
+.quick-tool-body {
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.45;
+  flex: 1;
+}
+.quick-tool-arrow {
+  align-self: flex-end;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 700;
+  transition: transform 0.14s ease;
+}
+.quick-tool:hover .quick-tool-arrow { transform: translateX(3px); }
 
 /* ── Scope band ───────────────────────────────────────────────────────────── */
 .scope-band {
@@ -1863,6 +1988,7 @@ function postcodeLabel(area) {
   .reassure-strip { padding: 20px 32px; }
   .trust-strip    { padding: 48px 32px; }
   .trust-inner    { gap: 40px; }
+  .quick-tools    { padding: 32px 32px; }
 }
 
 @media (max-width: 860px) {
@@ -1885,6 +2011,10 @@ function postcodeLabel(area) {
   .hero         { padding: 40px 20px 52px; }
   .hero-h1      { font-size: 2.6rem; }
   .hero-sub     { font-size: 1rem; }
+
+  .quick-tools      { padding: 24px 20px; }
+  .quick-tools-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .quick-tool       { min-height: 80px; padding: 12px 14px 10px; }
 
   .scope-band   { grid-template-columns: 1fr 1fr; }
   .scope-item   { padding: 24px 18px; }
