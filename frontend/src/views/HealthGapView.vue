@@ -157,6 +157,32 @@
           </fieldset>
 
           <fieldset class="filter-fieldset">
+            <legend>How close services need to be (km)</legend>
+            <p class="muted small">
+              Distance is from the SA2 centre to the nearest facility.
+              Leave blank to ignore that limit.
+            </p>
+            <div class="filter-grid">
+              <div class="filter-row">
+                <label for="t-km-gp">Nearest GP <span class="unit-hint">within km</span></label>
+                <input id="t-km-gp" v-model.number="filters.km_to_gp" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 5">
+              </div>
+              <div class="filter-row">
+                <label for="t-km-hospital">Nearest hospital <span class="unit-hint">within km</span></label>
+                <input id="t-km-hospital" v-model.number="filters.km_to_hospital" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 20">
+              </div>
+              <div class="filter-row">
+                <label for="t-km-aged">Nearest aged care <span class="unit-hint">within km</span></label>
+                <input id="t-km-aged" v-model.number="filters.km_to_aged_care" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 15">
+              </div>
+              <div class="filter-row">
+                <label for="t-km-pharm">Nearest pharmacy <span class="unit-hint">within km</span></label>
+                <input id="t-km-pharm" v-model.number="filters.km_to_pharmacy" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 5">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-fieldset">
             <legend>Wellbeing and budget</legend>
             <div class="filter-grid">
               <div class="filter-row">
@@ -189,7 +215,20 @@
             higher means better access. Rent % is rent as a share of
             the single Age Pension.
           </p>
-          <div v-if="filterResult.areas.length" class="result-table" role="table">
+          <div v-if="filterResult.areas.length === 0" class="state empty filter-empty">
+            <p class="state-head">No areas hit every threshold.</p>
+            <p class="state-body">
+              The combination is strict. Try loosening one of the
+              minimums (or relaxing a distance cap), or compare a few
+              hand-picked areas instead.
+            </p>
+            <div class="state-actions">
+              <button type="button" class="state-btn" @click="resetFilters">Clear filters</button>
+              <RouterLink :to="{ name: 'compare' }" class="state-btn secondary">Compare areas</RouterLink>
+            </div>
+          </div>
+
+          <div v-else class="result-table" role="table">
             <div class="row row-head" role="row">
               <span role="columnheader">Area</span>
               <span role="columnheader" class="cell-num" title="GPs per 1,000 over-65s">GP</span>
@@ -330,6 +369,7 @@ function postcodeChip(r) {
 // AND rent below Y% of pension" in one go.
 const filters = ref({
   gp: null, pharmacy: null, hospital: null, aged_care: null,
+  km_to_gp: null, km_to_hospital: null, km_to_aged_care: null, km_to_pharmacy: null,
   min_ccs: null, max_rent_ratio: null,
 });
 const filterResult  = ref(null);
@@ -339,12 +379,16 @@ const filterError   = ref(null);
 async function runFilter() {
   filterError.value = null;
   const params = {};
-  if (filters.value.gp             > 0) params.min_gp_per_1000        = filters.value.gp;
-  if (filters.value.pharmacy       > 0) params.min_pharmacy_per_1000  = filters.value.pharmacy;
-  if (filters.value.hospital       > 0) params.min_hospital_per_1000  = filters.value.hospital;
-  if (filters.value.aged_care      > 0) params.min_aged_care_per_1000 = filters.value.aged_care;
-  if (filters.value.min_ccs        > 0) params.min_ccs                = filters.value.min_ccs;
-  if (filters.value.max_rent_ratio > 0) params.max_rent_ratio         = filters.value.max_rent_ratio;
+  if (filters.value.gp              > 0) params.min_gp_per_1000        = filters.value.gp;
+  if (filters.value.pharmacy        > 0) params.min_pharmacy_per_1000  = filters.value.pharmacy;
+  if (filters.value.hospital        > 0) params.min_hospital_per_1000  = filters.value.hospital;
+  if (filters.value.aged_care       > 0) params.min_aged_care_per_1000 = filters.value.aged_care;
+  if (filters.value.km_to_gp        > 0) params.max_km_to_gp           = filters.value.km_to_gp;
+  if (filters.value.km_to_hospital  > 0) params.max_km_to_hospital     = filters.value.km_to_hospital;
+  if (filters.value.km_to_aged_care > 0) params.max_km_to_aged_care    = filters.value.km_to_aged_care;
+  if (filters.value.km_to_pharmacy  > 0) params.max_km_to_pharmacy     = filters.value.km_to_pharmacy;
+  if (filters.value.min_ccs         > 0) params.min_ccs                = filters.value.min_ccs;
+  if (filters.value.max_rent_ratio  > 0) params.max_rent_ratio         = filters.value.max_rent_ratio;
 
   if (Object.keys(params).length === 0) {
     filterError.value = 'Set at least one threshold above zero.';
@@ -365,6 +409,7 @@ async function runFilter() {
 function resetFilters() {
   filters.value = {
     gp: null, pharmacy: null, hospital: null, aged_care: null,
+    km_to_gp: null, km_to_hospital: null, km_to_aged_care: null, km_to_pharmacy: null,
     min_ccs: null, max_rent_ratio: null,
   };
   filterResult.value = null;
