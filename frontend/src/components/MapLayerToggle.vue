@@ -36,8 +36,10 @@ const options = [
   { key: 'safety',        label: 'Safety' },
   // Iter 3 (Epic 3.4). Clusters is SA2-grain and categorical (k=5).
   { key: 'clusters',          label: 'Communities' },
-  // Iter 3 (Epic 3.4). 2026 health service pressure forecast.
-  { key: 'forecast-pressure', label: 'Pressure 2026' },
+  // Iter 3 (Epic 3.4). 2026 health service demand forecast. Button
+  // reads "Future Demand" since first-time visitors find that clearer
+  // than the technical "pressure" framing in the underlying data.
+  { key: 'forecast-pressure', label: 'Future Demand' },
 ];
 </script>
 

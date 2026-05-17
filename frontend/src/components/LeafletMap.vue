@@ -132,12 +132,15 @@ const SAFETY_PALETTE = ['#C49010', '#A89A4D', '#7AA88A', '#3F9985', '#1A5748'];
 // k=5 categorical clusters (Epic 3.4). Distinct, on-brand hues - no
 // red. Indexed by (cluster_id - 1).
 const CLUSTER_PALETTE = ['#2D4B8E', '#2B5420', '#A05010', '#7A2C1E', '#5C4030'];
-// 2026 health service pressure forecast - ordered categories from
-// worst (critical) to best (minimal). Warm-to-cool ramp, no pure red.
+// Future Demand (2026 health service pressure forecast). Ordered from
+// worst (critical) to best (minimal). Mirrors the main brand PALETTE
+// brick-to-teal sweep so "critical" actually reads as critical against
+// the cream map backdrop. Earlier burnt-orange-to-olive-to-teal ramp
+// flattened the worst end into the same warm band as "high".
 const PRESSURE_COLORS = {
-  critical: '#A05010',
-  high:     '#C49010',
-  moderate: '#8C9460',
+  critical: '#8E1C14',
+  high:     '#CC5025',
+  moderate: '#C49010',
   low:      '#5BA68A',
   minimal:  '#1A5748',
 };

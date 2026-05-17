@@ -127,8 +127,8 @@
           councils, like Ballarat or Yarra Ranges).
           <strong>SA2</strong> = Statistical Area Level 2 (smaller ABS
           geographies inside each LGA, roughly suburb-sized).
-          The Cluster and 2026 Pressure layers use SA2. Everything else
-          is at LGA level.
+          The Communities and Future Demand layers use SA2. Everything
+          else is at LGA level.
         </p>
       </div>
 
