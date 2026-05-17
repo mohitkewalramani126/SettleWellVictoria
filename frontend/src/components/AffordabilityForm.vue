@@ -60,7 +60,7 @@
                 type="number"
                 min="0"
                 max="5000"
-                step="0.01"
+                step="1"
                 inputmode="decimal"
               />
             </div>
@@ -75,7 +75,7 @@
                 type="number"
                 min="0"
                 max="5000"
-                step="0.01"
+                step="1"
                 inputmode="decimal"
               />
             </div>
@@ -98,7 +98,7 @@
             type="number"
             min="100"
             max="5000"
-            step="0.01"
+            step="1"
             inputmode="decimal"
             required
           />
@@ -113,7 +113,7 @@
 
     <div class="actions">
       <button type="submit" class="primary" :disabled="loading || !resolvedIncome">
-        {{ loading ? 'Updating' : 'See areas ranked by affordability' }}
+        {{ loading ? 'Updating…' : 'Find affordable areas' }}
       </button>
       <p class="muted small actions-hint">
         Every Victorian area is included by default. The list is ordered
@@ -394,9 +394,15 @@ legend {
   font-variant-numeric: tabular-nums;
 }
 
+/* Actions row: stack vertically so the button gets a full-width
+   primary surface and the hint sits beneath it as helper copy. The
+   earlier flex-row layout squeezed the button against the hint and
+   broke the label across four lines in the narrow Budget column. */
 .actions {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
 .primary {
   background: #181410;
@@ -405,13 +411,23 @@ legend {
   border-radius: 4px;
   padding: 12px 24px;
   font-family: 'Source Sans 3', sans-serif;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 0.98rem;
+  font-weight: 700;
   cursor: pointer;
-  min-height: 46px;
+  min-height: 48px;
   letter-spacing: 0.02em;
-  transition: background 0.16s;
+  white-space: nowrap;
+  transition: background 0.16s, transform 0.16s;
 }
-.primary:hover:not(:disabled) { background: #BE3B1C; }
-.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.primary:hover:not(:disabled) {
+  background: #BE3B1C;
+  transform: translateY(-1px);
+}
+.primary:active:not(:disabled) { transform: translateY(0); }
+.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.primary:focus-visible {
+  outline: 3px solid #BE3B1C;
+  outline-offset: 2px;
+}
+.actions-hint { margin: 0; }
 </style>
