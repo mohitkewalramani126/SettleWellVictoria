@@ -47,8 +47,14 @@
           ></span>
         </div>
         <div class="legend-ends">
-          <span>{{ layerData.direction === 'low' ? 'Best' : formatRange(layerData.min) }}</span>
-          <span>{{ layerData.direction === 'low' ? 'Costliest' : formatRange(layerData.max) }}</span>
+          <span class="legend-end">
+            <strong>{{ legendEnds.worst }}</strong>
+            <span v-if="legendExtremes.worst" class="legend-end-num">{{ legendExtremes.worst }}</span>
+          </span>
+          <span class="legend-end legend-end-right">
+            <strong>{{ legendEnds.best }}</strong>
+            <span v-if="legendExtremes.best" class="legend-end-num">{{ legendExtremes.best }}</span>
+          </span>
         </div>
       </template>
 
@@ -207,6 +213,38 @@ const FACILITY_COLORS = {
 };
 
 const legendColors = computed(() => paletteForLayer(props.activeLayer));
+
+// Per-layer plain-English labels for the worst and best ends of the
+// ramp. Without these the legend showed raw min/max numbers (or the
+// generic "Best" / "Costliest" pair only on the affordability layer),
+// which left users guessing what the colours meant. Worst is always
+// the left swatch on the rendered ramp; best is always the right.
+const LAYER_LEGEND_ENDS = {
+  isolation:     { worst: 'Less connected',       best: 'Most connected' },
+  affordability: { worst: 'Most expensive',       best: 'Most affordable' },
+  'health-gap':  { worst: 'Fewer GPs',            best: 'More GPs' },
+  'aged-care':   { worst: 'Fewer aged-care places', best: 'More aged-care places' },
+  seifa:         { worst: 'More disadvantage',    best: 'Less disadvantage' },
+  safety:        { worst: 'More recorded crime',  best: 'Less recorded crime' },
+};
+
+const legendEnds = computed(() =>
+  LAYER_LEGEND_ENDS[props.activeLayer] || { worst: 'Lower', best: 'Higher' }
+);
+
+// Numeric extremes shown alongside the labels. For high-is-better
+// layers the worst value is the min and best is the max; for low-is-
+// better (affordability) the worst is the max value and best is the
+// min. Both shown as the supplemental small text under the end labels.
+const legendExtremes = computed(() => {
+  if (!props.layerData) return { worst: '', best: '' };
+  const min = props.layerData.min;
+  const max = props.layerData.max;
+  if (props.layerData.direction === 'low') {
+    return { worst: formatRange(max), best: formatRange(min) };
+  }
+  return { worst: formatRange(min), best: formatRange(max) };
+});
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 onMounted(() => {
@@ -701,7 +739,7 @@ defineExpose({
   border-radius: 4px;
   padding: 12px 14px;
   box-shadow: 2px 2px 0 #181410;
-  max-width: 240px;
+  max-width: 280px;
 }
 .legend-title {
   font-family: 'Bitter', Georgia, serif;
@@ -726,10 +764,29 @@ defineExpose({
 .legend-ends {
   display: flex;
   justify-content: space-between;
-  margin-top: 4px;
-  font-size: 0.72rem;
+  margin-top: 6px;
+  gap: 12px;
+}
+.legend-end {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.74rem;
+  color: #181410;
+  line-height: 1.3;
+  max-width: 50%;
+}
+.legend-end strong {
+  font-weight: 700;
+}
+.legend-end-num {
   color: #706B67;
+  font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+.legend-end-right {
+  text-align: right;
+  align-items: flex-end;
 }
 
 /* Categorical legend (clusters) - one row per cluster with a swatch
