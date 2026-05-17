@@ -199,10 +199,6 @@
                   <option value="couple">Couple</option>
                 </select>
               </div>
-              <label class="checkbox">
-                <input type="checkbox" v-model="isAboriginal" />
-                <span>I identify as Aboriginal or Torres Strait Islander</span>
-              </label>
             </div>
           </details>
 
@@ -362,7 +358,6 @@ const tenancyType   = ref('private_rental');
 const sa2Code       = ref(store.lastViewedSa2 || '');
 const selectedAreaName = ref('');
 const userAge       = ref(null);
-const isAboriginal  = ref(false);
 const householdType = ref('single');
 
 const result   = ref(null);
@@ -433,7 +428,6 @@ async function submit() {
       tenancy_type:   tenancyType.value,
       sa2_code:       sa2Code.value,
       user_age:       userAge.value ?? undefined,
-      is_aboriginal:  isAboriginal.value || undefined,
       household_type: householdType.value,
     });
   } catch (err) {
