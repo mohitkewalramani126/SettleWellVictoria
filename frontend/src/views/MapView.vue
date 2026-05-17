@@ -273,6 +273,9 @@ const facilityOptions = computed(() =>
 );
 
 const selectedFacilityTypes = ref([...facilityCfg(activeLayer.value).defaults]);
+// Track the prior selection so we can diff and drop cached pins for
+// types the user just deselected, without refetching everything.
+let prevSelectedTypes = [...selectedFacilityTypes.value];
 let viewportBbox = null;
 
 // Filter state - rehydrate from sessionStorage so the filter survives
@@ -353,16 +356,29 @@ onMounted(async () => {
 });
 
 watch(activeLayer, (next) => {
-  // Pins from the previous layer's types may be irrelevant under the new
-  // layer's choropleth, and the type list itself shifts - so reset both.
+  // Layer changes invalidate every cached pin: the new layer's
+  // facility cfg likely differs, and the previous layer's pin types
+  // may not be in the new option list at all.
   facilityCache.value = new Map();
   selectedFacilityTypes.value = [...facilityCfg(next).defaults];
+  prevSelectedTypes = [...selectedFacilityTypes.value];
   loadLayer();
 });
-// Reset the cache before reloading when the user changes the facility-type
-// selection - otherwise a deselected type would stay pinned on the map.
-watch(selectedFacilityTypes, () => {
-  facilityCache.value = new Map();
+// On facility-type selection change, only remove pins for the types
+// the user actually deselected. Newly-added types get fetched in
+// loadFacilities() and merged. This avoids the iter3 bug where every
+// type change wiped the cache and the per-call 200-row cap on the
+// combined fetch silently dropped pins for less-numerous types.
+watch(selectedFacilityTypes, (next) => {
+  const dropped = new Set(prevSelectedTypes.filter(t => !next.includes(t)));
+  if (dropped.size) {
+    const kept = new Map();
+    for (const [id, f] of facilityCache.value.entries()) {
+      if (!dropped.has(f.type)) kept.set(id, f);
+    }
+    facilityCache.value = kept;
+  }
+  prevSelectedTypes = [...next];
   loadFacilities();
 }, { deep: true });
 
@@ -436,20 +452,23 @@ async function loadFacilities() {
     facilityCache.value = new Map();
     return;
   }
-  try {
-    const params = { types: selectedFacilityTypes.value.join(',') };
+  // One request per selected type so the API's 200-row cap applies
+  // per type instead of being shared across the whole selection.
+  // Combined fetches would silently drop pins for the types whose
+  // facility_id range the DB happens to scan last.
+  const requests = selectedFacilityTypes.value.map(type => {
+    const params = { types: type };
     if (viewportBbox) params.bbox = viewportBbox.join(',');
-    const res = await api.getMapFacilities(params);
-    // Merge into the cache so earlier pins survive subsequent pans.
-    const next = new Map(facilityCache.value);
+    return api.getMapFacilities(params).catch(() => ({ facilities: [] }));
+  });
+  const responses = await Promise.all(requests);
+  const next = new Map(facilityCache.value);
+  for (const res of responses) {
     for (const f of (res.facilities || [])) {
       if (f.id != null) next.set(f.id, f);
     }
-    facilityCache.value = next;
-  } catch {
-    // Keep whatever pins are already cached; failure on a single pan
-    // shouldn't blank the map.
   }
+  facilityCache.value = next;
 }
 
 async function onSelectLga(payload) {
