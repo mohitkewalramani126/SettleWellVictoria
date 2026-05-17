@@ -1,8 +1,8 @@
 <!--
-  Shared footer for the iter 2 views. Mirrors the home-page footer's
-  dark editorial aesthetic with a 3px rust top border, plus a row of
-  links to the five tools so users can hop between them without going
-  back to the home page.
+  Shared footer for every inner view. Lists every feature alongside the
+  brand mark so users have a second persistent path to the same set of
+  tools the navbar already exposes. Labels match the two-word nav
+  labels from useFeatures.js for consistency.
 -->
 <template>
   <footer class="footer" role="contentinfo">
@@ -25,11 +25,13 @@
       </RouterLink>
 
       <nav class="footer-tools" aria-label="Tools">
-        <RouterLink :to="{ name: 'map' }"            class="footer-tool">Map</RouterLink>
-        <RouterLink :to="{ name: 'isolation' }"      class="footer-tool">Isolation</RouterLink>
-        <RouterLink :to="{ name: 'affordability' }"  class="footer-tool">Affordability</RouterLink>
-        <RouterLink :to="{ name: 'health-gap' }"     class="footer-tool">Health gap</RouterLink>
-        <RouterLink :to="{ name: 'care-navigator' }" class="footer-tool">Care</RouterLink>
+        <RouterLink :to="{ name: 'map' }"            class="footer-tool">Explore Map</RouterLink>
+        <RouterLink :to="{ name: 'compare' }"        class="footer-tool">Compare Areas</RouterLink>
+        <RouterLink :to="{ name: 'affordability' }"  class="footer-tool">Rent &amp; Budget</RouterLink>
+        <RouterLink :to="{ name: 'isolation' }"      class="footer-tool">Community Life</RouterLink>
+        <RouterLink :to="{ name: 'health-gap' }"     class="footer-tool">Healthcare Access</RouterLink>
+        <RouterLink :to="{ name: 'care-navigator' }" class="footer-tool">Care Advisor</RouterLink>
+        <RouterLink :to="{ name: 'renter-support' }" class="footer-tool">Renter Support</RouterLink>
       </nav>
 
       <p class="footer-copy">

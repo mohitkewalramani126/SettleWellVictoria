@@ -264,7 +264,7 @@
         v-if="sa2Code"
         :links="[
           { label: 'Community life here', body: 'Connectedness, volunteering and isolation risk', icon: '◇', accent: 'brown', to: { name: 'isolation', params: { sa2_code: sa2Code } } },
-          { label: '2026 service pressure forecast', body: 'See which areas will be stretched in five years', icon: '⏱', accent: 'teal', to: { name: 'map' } },
+          { label: 'Future demand on the map', body: 'See which areas will be stretched by 2026', icon: '⏱', accent: 'teal', to: { name: 'map' } },
           { label: 'Compare areas side by side', body: 'Add this area to a shortlist and compare', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
         ]"
       />

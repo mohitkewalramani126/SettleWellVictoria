@@ -280,8 +280,8 @@
       <NextStepsRow
         :links="[
           { label: 'Compare this area', body: 'Add another suburb and see them side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
-          { label: 'See programs you may qualify for', body: 'Rent rebates, bond loans and support services', icon: '$', accent: 'green', to: { name: 'renter-support' } },
-          { label: 'Open the map', body: 'Browse every Victorian area visually', icon: '◎', accent: 'blue', to: { name: 'map' } },
+          { label: 'Community life here', body: 'Connectedness, volunteering and places to gather', icon: '◇', accent: 'brown', to: { name: 'isolation', params: { sa2_code: area.sa2_code } } },
+          { label: 'Healthcare access here', body: 'GP, hospital, pharmacy and aged care nearby', icon: '+', accent: 'green', to: { name: 'health-gap', params: { sa2_code: area.sa2_code } } },
         ]"
       />
 
