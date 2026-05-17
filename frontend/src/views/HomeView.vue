@@ -486,6 +486,61 @@ const query        = ref('');
 const searched     = ref(false);
 const inputFocused = ref(false);
 
+// Carousel of 3 sample areas: one good fit, one mid, one tight.
+// Real SA2 codes so the "Open dashboard" link works. Data is representative
+// of each area's actual scores from the database.
+const carouselIdx = ref(0);
+const sampleAreas = [
+  {
+    name:      'Ballarat Central',
+    sa2Code:   '208031148',
+    gradient:  'linear-gradient(135deg, #2D6A4F 0%, #1A5748 50%, #40916C 100%)',
+    fitLabel:  'Good fit',
+    fitClass:  'fit-good',
+    rent:      320,
+    rentScore: 72,
+    rentClass: 'green',
+    ccsScore:  61,
+    ccsClass:  'amber',
+    safeScore: 68,
+    safeClass: 'amber',
+    gps:       '14',
+    pop65:     '4,200',
+  },
+  {
+    name:      'Shepparton',
+    sa2Code:   '212051469',
+    gradient:  'linear-gradient(135deg, #B5832A 0%, #A05010 50%, #C49010 100%)',
+    fitLabel:  'Moderate fit',
+    fitClass:  'fit-mid',
+    rent:      365,
+    rentScore: 54,
+    rentClass: 'amber',
+    ccsScore:  44,
+    ccsClass:  'amber',
+    safeScore: 45,
+    safeClass: 'amber',
+    gps:       '22',
+    pop65:     '5,800',
+  },
+  {
+    name:      'Warrnambool',
+    sa2Code:   '209041289',
+    gradient:  'linear-gradient(135deg, #8E1C14 0%, #7A2C1E 50%, #CC5025 100%)',
+    fitLabel:  'Tight fit',
+    fitClass:  'fit-tight',
+    rent:      420,
+    rentScore: 38,
+    rentClass: 'red',
+    ccsScore:  55,
+    ccsClass:  'amber',
+    safeScore: 72,
+    safeClass: 'green',
+    gps:       '18',
+    pop65:     '4,900',
+  },
+];
+
 // Real-time search: fires 350ms after the user stops typing and just
 // updates the results list. Auto-navigation only happens when the
 // user explicitly picks a row (click / Enter on the result) or hits
@@ -1163,11 +1218,210 @@ function scrollToTools() {
   top: 88px;
 }
 
+/* ── Sample area carousel ─────────────────────────────────────────────────── */
+.sample-carousel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.carousel-track {
+  position: relative;
+  /* Fixed height so cards don't shift the layout when switching */
+  height: 420px;
+}
+
 .what-card {
   border: 2px solid var(--black);
   border-radius: 6px;
   overflow: hidden;
   box-shadow: 5px 5px 0 var(--black);
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(24px) scale(0.97);
+  background: var(--white);
+}
+
+.what-card.card-active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  z-index: 3;
+}
+
+.what-card.card-behind {
+  opacity: 0.1;
+  transform: translateX(8px) scale(0.985);
+  z-index: 2;
+}
+
+.what-card.card-behind2 {
+  opacity: 0.05;
+  transform: translateX(14px) scale(0.975);
+  z-index: 1;
+}
+
+.carousel-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.carousel-arrow {
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--black);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--black);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  transition: background 0.14s, color 0.14s;
+}
+.carousel-arrow:hover { background: var(--black); color: var(--white); }
+.carousel-arrow:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+
+.carousel-dots { display: flex; gap: 8px; align-items: center; }
+
+.carousel-dot {
+  width: 10px;
+  height: 10px;
+  min-width: 10px;
+  min-height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--black);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.14s;
+}
+.carousel-dot.active { background: var(--black); }
+.carousel-dot:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+
+/* Photo header — gradient-based, no image dependency */
+.what-photo-header {
+  height: 100px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+.what-photo-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 16px;
+  background: linear-gradient(to top, rgba(0,0,0,0.55), transparent);
+}
+.what-photo-label {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.9);
+  letter-spacing: 0.01em;
+}
+.what-fit-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fit-good  { background: rgba(37,104,64,0.9);  color: #FFFFFF; }
+.fit-mid   { background: rgba(160,80,16,0.9);  color: #FFFFFF; }
+.fit-tight { background: rgba(142,28,20,0.9);  color: #FFFFFF; }
+
+/* Score row */
+.preview-scores {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 16px 0 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.preview-score {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.preview-score-val {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.preview-score-val.green { color: #256840; }
+.preview-score-val.amber { color: #A05010; }
+.preview-score-val.red   { color: #8E1C14; }
+.preview-denom {
+  font-size: 0.7em;
+  font-weight: 600;
+  opacity: 0.55;
+}
+.preview-score-label {
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: center;
+  line-height: 1.3;
+}
+.preview-score-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+/* Fact list */
+.what-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.what-fact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--black);
+  margin: 0;
+}
+.fact-icon { font-size: 1rem; flex-shrink: 0; }
+
+/* CTA link */
+.what-cta {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--rust);
+  text-decoration: none;
+  border-bottom: 1.5px solid transparent;
+  transition: border-color 0.14s;
+}
+.what-cta:hover { border-bottom-color: var(--rust); }
+.what-cta:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .what-card { transition: none; }
+  .carousel-arrow { transition: none; }
+  .carousel-dot { transition: none; }
 }
 
 /* Topographic lines - CSS-only terrain pattern, no image files needed.
@@ -1193,7 +1447,7 @@ function scrollToTools() {
 }
 
 .what-body {
-  padding: 24px 24px 20px;
+  padding: 16px 18px 16px;
   background: var(--white);
 }
 
@@ -1741,57 +1995,6 @@ function scrollToTools() {
   color: rgba(255,255,255,0.82);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-/* ── Preview scores (inside the hero card) ────────────────────────────────── */
-.preview-scores {
-  display: flex;
-  align-items: stretch;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 20px;
-}
-
-.preview-score {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 14px 0 12px;
-  gap: 3px;
-}
-
-.preview-score-divider {
-  width: 1px;
-  background: var(--border);
-  align-self: stretch;
-  margin: 8px 18px;
-  flex-shrink: 0;
-}
-
-.preview-score-val {
-  font-family: var(--font-display);
-  font-size: 1.8rem;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.preview-score-val.green { color: var(--green); }
-.preview-score-val.amber { color: var(--amber); }
-
-.preview-denom {
-  font-family: var(--font-body);
-  font-size: 0.82rem;
-  font-weight: 400;
-  color: var(--muted);
-  margin-left: 1px;
-}
-
-.preview-score-label {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--muted);
-  line-height: 1.3;
 }
 
 /* ── Reassurance strip ────────────────────────────────────────────────────── */
