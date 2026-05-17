@@ -136,7 +136,7 @@
         </li>
         <li class="count-cell">
           <span class="count-num">{{ data.counts?.churches ?? 0 }}</span>
-          <span class="count-label">churches</span>
+          <span class="count-label">places of worship</span>
         </li>
       </ul>
     </div>
