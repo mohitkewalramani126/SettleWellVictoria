@@ -143,6 +143,24 @@ function paletteForLayer(layer) {
   return layer === 'safety' ? SAFETY_PALETTE : PALETTE;
 }
 
+// Per-layer ramp floors. Values below the floor are pinned to the floor
+// before bucketing so the visible quintiles spread across the meaningful
+// range instead of being squashed by a few low outliers. Tooltips still
+// read the raw score (the floor only affects polygon fill colour).
+//
+// isolation (Community Connectedness): most Victorian LGAs sit in 60-90.
+// Without a floor, an outlier at 15 stretches the bottom break and most
+// areas end up looking identical in the middle of the ramp.
+const LAYER_FLOORS = {
+  isolation: 60,
+};
+
+function applyFloor(value, layer) {
+  const floor = LAYER_FLOORS[layer];
+  if (floor == null || value == null || !Number.isFinite(value)) return value;
+  return Math.max(value, floor);
+}
+
 function clusterColor(clusterId) {
   if (clusterId == null) return NO_DATA_FILL;
   const i = parseInt(clusterId, 10);
@@ -305,8 +323,9 @@ function styleFor(feature, valueMap, breaks) {
 
   const palette = paletteForLayer(props.activeLayer);
   const value   = entry?.value;
+  const fillValue = applyFloor(value, props.activeLayer);
   return {
-    fillColor:   dimmed ? '#D8D2CC' : colorFor(value, breaks, props.layerData?.direction || 'high', palette),
+    fillColor:   dimmed ? '#D8D2CC' : colorFor(fillValue, breaks, props.layerData?.direction || 'high', palette),
     weight:      1,
     // White borders give clean LGA separation on a tile-less background.
     color:       dimmed ? '#D0CAC4' : '#FFFFFF',
@@ -325,7 +344,9 @@ function renderGeo() {
   const valueMap = getValueMap();
   const breaks   = isCategorical.value
     ? []
-    : quintileBreaks([...valueMap.values()].map(v => v?.value));
+    : quintileBreaks(
+        [...valueMap.values()].map(v => applyFloor(v?.value, props.activeLayer))
+      );
 
   geoLayer = L.geoJSON(props.boundaries, {
     style: (f) => styleFor(f, valueMap, breaks),
@@ -370,7 +391,9 @@ function restyleGeo() {
   const valueMap = getValueMap();
   const breaks   = isCategorical.value
     ? []
-    : quintileBreaks([...valueMap.values()].map(v => v?.value));
+    : quintileBreaks(
+        [...valueMap.values()].map(v => applyFloor(v?.value, props.activeLayer))
+      );
   geoLayer.eachLayer(layer => {
     const code  = featureCode(layer.feature);
     const entry = valueMap.get(code);
