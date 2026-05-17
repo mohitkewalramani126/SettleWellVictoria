@@ -648,7 +648,11 @@ h1 {
      before the left panel reacts" trap. With max-height + overflow,
      the form becomes its own scrollable strip, so the user can pan
      between inputs and results without first scrolling 25 suburbs. */
+  /* vh first as a fallback; dvh tracks the visible viewport on iOS
+     Safari so the sticky form column doesn't get cropped when the
+     URL bar collapses. */
   max-height: calc(100vh - 88px - 24px);
+  max-height: calc(100dvh - 88px - 24px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;

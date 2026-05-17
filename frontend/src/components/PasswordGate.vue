@@ -124,6 +124,9 @@ function attemptUnlock() {
 .gate {
   position: relative;
   min-height: 100vh;
+  /* iOS Safari: dvh tracks the visible viewport so the centered
+     card actually sits in the middle when the URL bar is showing. */
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
