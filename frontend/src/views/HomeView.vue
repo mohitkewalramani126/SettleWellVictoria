@@ -209,7 +209,7 @@
         <button
           type="button"
           class="scroll-cue"
-          aria-label="More below — scroll to the tools"
+          aria-label="Scroll to the tools section"
           @click="scrollToTools"
         >
           <span class="scroll-cue-label">More below</span>
@@ -585,13 +585,13 @@ const tools = [
 const dataSources = [
   { name: 'ABS Census 2021',                    desc: 'Population, income, household composition and chronic-condition data at SA2 level.' },
   { name: 'SEIFA 2021',                         desc: 'Socio-economic advantage and disadvantage indexes by area.' },
-  { name: 'DFFH Rental Report (Sep 2025)',      desc: 'Median weekly rent by suburb, the Victorian Department of Families, Fairness and Housing’s most recent release.' },
+  { name: 'DFFH Rental Report (Sep 2025)',      desc: 'Median weekly rent by suburb. Sep 2025 release from the Victorian Department of Families, Fairness and Housing.' },
   { name: 'AIHW 2024',                          desc: 'Health service usage and hospital activity.' },
   { name: 'GEN Aged Care',                      desc: 'Residential aged care places and home care packages at LGA level.' },
   { name: 'Crime Statistics Agency Victoria',   desc: 'Recorded offence rates and family violence data by LGA.' },
   { name: 'National Health Services Directory', desc: 'GP clinics, hospitals, pharmacies, community health centres and aged-care facilities.' },
   { name: 'Victorian Government open data',     desc: 'Libraries, community centres, sports clubs, places of worship, cultural venues, swimming pools and police stations.' },
-  { name: '2026 service pressure forecast',     desc: 'In-house ensemble model projecting GP, hospital, aged-care and pharmacy demand to 2026.' },
+  { name: '2026 service pressure forecast',     desc: 'Our 2026 demand forecast for GP, hospital, aged-care and pharmacy services. Built in-house.' },
 ];
 
 // Scroll-reveal using IntersectionObserver - triggers once per element

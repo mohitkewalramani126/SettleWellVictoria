@@ -27,9 +27,9 @@
         <p class="lede anim-lede">
           Switch between isolation, affordability, health access,
           aged-care capacity and SEIFA disadvantage across Victoria's
-          79 LGAs. Toggle facility pins to see what is on the ground,
-          and use the filter to grey out areas that do not meet your
-          minimums.
+          79 Local Government Areas (LGAs). Toggle facility pins to
+          see what is on the ground, and use the filter to grey out
+          areas that do not meet your minimums.
         </p>
       </header>
 
@@ -103,6 +103,22 @@
           >Clear filter</button>
         </div>
       </fieldset>
+
+      <!-- Geography legend - explains the two grains used on the map
+           (LGA = council, SA2 = smaller suburb-level ABS geography)
+           so first-time visitors aren't confused when polygons change
+           size between layers. Always visible above the map. -->
+      <div class="geo-hint" role="note" aria-label="What LGA and SA2 mean">
+        <span class="geo-hint-icon" aria-hidden="true">i</span>
+        <p class="geo-hint-text">
+          <strong>LGA</strong> = Local Government Area (Victoria's 79
+          councils, like Ballarat or Yarra Ranges).
+          <strong>SA2</strong> = Statistical Area Level 2 (smaller ABS
+          geographies inside each LGA, roughly suburb-sized).
+          The Cluster and 2026 Pressure layers use SA2. Everything else
+          is at LGA level.
+        </p>
+      </div>
 
       <div class="map-wrap" :class="{ loading: loading }">
         <p v-if="loadError" class="banner error" role="alert">
@@ -699,6 +715,51 @@ h1 {
   font-size: 1.15rem;
   color: var(--rust);
   font-variant-numeric: tabular-nums;
+}
+
+/* ── Geography hint (LGA + SA2 explainer) ────────────────────────────────── */
+.geo-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #FAFAF8;
+  border: 1px solid #E0DAD4;
+  border-left: 4px solid #2D4B8E;
+  border-radius: 4px;
+}
+.geo-hint-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  background: #2D4B8E;
+  color: #FFFFFF;
+  border-radius: 50%;
+  font-family: 'Bitter', Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 0.82rem;
+  line-height: 1;
+}
+.geo-hint-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #181410;
+}
+.geo-hint-text strong {
+  color: #2D4B8E;
+  font-weight: 800;
+}
+
+@media (max-width: 640px) {
+  .geo-hint        { padding: 10px 12px; gap: 10px; }
+  .geo-hint-text   { font-size: 0.84rem; }
 }
 
 .map-wrap {

@@ -7,12 +7,13 @@
     <div class="gate-topo" aria-hidden="true"></div>
     <div class="gate-vignette" aria-hidden="true"></div>
 
-    <!-- Top-left brand rule + region tag. Quiet, just a hint of place. -->
+    <!-- Top-left brand rule + region tag. -->
     <div class="gate-corner" aria-hidden="true">
       <span class="corner-rule"></span>
       <span class="corner-label">Victoria</span>
     </div>
 
+    <!-- Content sits directly on the backdrop. No card. -->
     <section class="gate-stage" role="dialog" aria-modal="true" aria-labelledby="gate-title">
 
       <!-- Logo on a soft halo so the JPEG edges read cleanly on the dark bg -->
