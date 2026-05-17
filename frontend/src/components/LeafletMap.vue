@@ -324,13 +324,36 @@ function styleFor(feature, valueMap, breaks) {
   const palette = paletteForLayer(props.activeLayer);
   const value   = entry?.value;
   const fillValue = applyFloor(value, props.activeLayer);
+  const noData = !dimmed && value == null;
+
+  // Ineligible (filter-failed) polygons get a darker, heavier outline so
+  // they are still findable as polygons against the cream backdrop. The
+  // older pale-grey border washed out completely on no-data + dimmed
+  // areas, which made the map look like Victoria was missing chunks.
+  // No-data polygons (the layer just doesn't have a value for them) get
+  // a dashed mid-grey border so they read as "unknown" rather than
+  // "filter failed".
+  let strokeColor   = '#FFFFFF';
+  let strokeWeight  = 1;
+  let strokeOpacity = 1;
+  let dashArray     = null;
+  if (dimmed) {
+    strokeColor  = '#7A746F';
+    strokeWeight = 1.4;
+    strokeOpacity = 0.9;
+  } else if (noData) {
+    strokeColor  = '#A8A29C';
+    strokeWeight = 1.2;
+    dashArray    = '4,4';
+  }
+
   return {
     fillColor:   dimmed ? '#D8D2CC' : colorFor(fillValue, breaks, props.layerData?.direction || 'high', palette),
-    weight:      1,
-    // White borders give clean LGA separation on a tile-less background.
-    color:       dimmed ? '#D0CAC4' : '#FFFFFF',
-    opacity:     1,
-    fillOpacity: dimmed ? 0.25 : (value == null ? 0.45 : 0.88),
+    weight:      strokeWeight,
+    color:       strokeColor,
+    opacity:     strokeOpacity,
+    ...(dashArray ? { dashArray } : {}),
+    fillOpacity: dimmed ? 0.22 : (noData ? 0.4 : 0.88),
   };
 }
 
