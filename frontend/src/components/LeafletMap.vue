@@ -133,16 +133,17 @@ const SAFETY_PALETTE = ['#C49010', '#A89A4D', '#7AA88A', '#3F9985', '#1A5748'];
 // red. Indexed by (cluster_id - 1).
 const CLUSTER_PALETTE = ['#2D4B8E', '#2B5420', '#A05010', '#7A2C1E', '#5C4030'];
 // Future Demand (2026 health service pressure forecast). Ordered from
-// worst (critical) to best (minimal). Mirrors the main brand PALETTE
-// brick-to-teal sweep so "critical" actually reads as critical against
-// the cream map backdrop. Earlier burnt-orange-to-olive-to-teal ramp
-// flattened the worst end into the same warm band as "high".
+// worst (Very High) to best (Minimal). Mirrors the main brand PALETTE
+// brick-to-teal sweep. Keys MUST match the priority_category strings
+// Mohit's pipeline writes to the DB ('Very High' / 'High' / 'Medium' /
+// 'Low' / 'Minimal') — case-sensitive lookup or the polygons fall
+// back to the no-data fill and the layer renders colour-less.
 const PRESSURE_COLORS = {
-  critical: '#8E1C14',
-  high:     '#CC5025',
-  moderate: '#C49010',
-  low:      '#5BA68A',
-  minimal:  '#1A5748',
+  'Very High': '#8E1C14',
+  High:        '#CC5025',
+  Medium:      '#C49010',
+  Low:         '#5BA68A',
+  Minimal:     '#1A5748',
 };
 const NO_DATA_FILL = '#E0DAD4';
 
@@ -195,11 +196,11 @@ function categoryLabel(meta) {
 }
 
 const PRESSURE_LABELS = {
-  critical: 'Critical pressure',
-  high:     'High pressure',
-  moderate: 'Moderate pressure',
-  low:      'Low pressure',
-  minimal:  'Minimal pressure',
+  'Very High': 'Very high pressure',
+  High:        'High pressure',
+  Medium:      'Medium pressure',
+  Low:         'Low pressure',
+  Minimal:     'Minimal pressure',
 };
 
 // Facility marker palette. Soft, on-brand, and visually distinct
