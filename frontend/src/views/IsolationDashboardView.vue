@@ -126,7 +126,7 @@
               <li>
                 <strong>Community POIs</strong> within the SA2:
                 libraries, community centres, sports clubs and places
-                of worship, sourced from OpenStreetMap (35% combined).
+                of worship, sourced from Victorian Government open data (35% combined).
               </li>
               <li>
                 <strong>Public transport frequency</strong> from PTV

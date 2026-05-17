@@ -252,12 +252,12 @@
         <p class="context-body">
           Scores run from 0 to 100 and compare this area against all other Victorian SA2 regions.
           A score of 70 means this area sits in the top 30% statewide for that measure.
-          All figures come from ABS Census 2021, AIHW 2024, and OpenStreetMap data.
+          All figures come from ABS Census 2021, AIHW 2024, DFFH 2025 and the National Health Services Directory.
         </p>
       </div>
 
       <p class="source-note">
-        ABS Census 2021 · AIHW 2024 · GEN Aged Care · OpenStreetMap contributors
+        ABS Census 2021 · AIHW 2024 · GEN Aged Care · DFFH Sep 2025 · National Health Services Directory
       </p>
 
       <NextStepsRow

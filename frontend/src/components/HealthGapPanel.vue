@@ -110,7 +110,7 @@
     <!-- Source + recency footer. AC2.3.5. -->
     <footer class="data-footer">
       <p class="data-source">
-        <strong>Sources.</strong> Facility counts: OpenStreetMap, current snapshot.
+        <strong>Sources.</strong> Facility counts: National Health Services Directory, current snapshot.
         Aged-care places: AIHW GEN data, 2024 release.
         Population aged 65+: ABS Census 2021.
       </p>
