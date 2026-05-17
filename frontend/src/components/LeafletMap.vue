@@ -147,7 +147,7 @@ const CLUSTER_PALETTE = ['#2D4B8E', '#2B5420', '#A05010', '#7A2C1E', '#5C4030'];
 const PRESSURE_COLORS = {
   'Very High': '#8E1C14',
   High:        '#CC5025',
-  Medium:      '#C49010',
+  Moderate:    '#C49010',
   Low:         '#5BA68A',
   Minimal:     '#1A5748',
 };
@@ -186,7 +186,7 @@ function categoryLabel(meta) {
 const PRESSURE_LABELS = {
   'Very High': 'Very high pressure',
   High:        'High pressure',
-  Medium:      'Medium pressure',
+  Moderate:    'Moderate pressure',
   Low:         'Low pressure',
   Minimal:     'Minimal pressure',
 };
@@ -339,19 +339,15 @@ function styleFor(feature, valueMap, breaks) {
   const dimmed = props.dimmedCodes?.has?.(code);
 
   if (isCategorical.value) {
-    // Categorical SA2 polygons - colour by category (cluster_id or
-    // priority_category depending on the layer). No quintile breaks.
     const fill   = categoryColor(entry);
-    const hasCat = entry?.cluster_id != null
-      || !!entry?.priority_category;
+    const hasCat = entry?.cluster_id != null || !!entry?.priority_category;
     return {
       fillColor:   fill,
-      weight:      0.6,
-      // SA2 polygons get a hairline edge - 525 features would look
-      // like a brick wall with a 1px white border on every edge.
-      color:       '#FFFFFF',
-      opacity:     0.7,
-      fillOpacity: hasCat ? 0.78 : 0.4,
+      weight:      hasCat ? 0.6 : 1,
+      color:       hasCat ? '#FFFFFF' : '#C8C4BE',
+      opacity:     hasCat ? 0.7 : 0.8,
+      dashArray:   hasCat ? undefined : '3,3',
+      fillOpacity: hasCat ? 0.82 : 0.15,
     };
   }
 

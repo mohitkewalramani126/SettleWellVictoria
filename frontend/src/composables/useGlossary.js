@@ -143,8 +143,8 @@ export const GLOSSARY_TERMS = {
     long:
       'The Future Demand layer is a 2026 forecast of pressure on health ' +
       'services. Built in-house from an ensemble model using Extra Trees, ' +
-      'Random Forest and Gradient Boosting. Categories range from Very High ' +
-      'down to Minimal, based on projected over-65 ' +
+      'Random Forest and Gradient Boosting. Categories are Very High, High, ' +
+      'Moderate and Low, based on projected over-65 ' +
       'population growth and current service capacity per 1,000 elderly ' +
       'residents.',
   },
