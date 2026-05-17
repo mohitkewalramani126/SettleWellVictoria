@@ -113,12 +113,12 @@
 
     <div class="actions">
       <button type="submit" class="primary" :disabled="loading || !resolvedIncome">
-        {{ loading ? 'Updating' : 'Show areas sorted by fit' }}
+        {{ loading ? 'Updating' : 'See areas ranked by affordability' }}
       </button>
       <p class="muted small actions-hint">
-        Every Victorian area is included by default, sorted with the
-        cheapest rent share first. Use the rent-share filter below the
-        results to narrow down.
+        Every Victorian area is included by default. The list is ordered
+        so the cheapest rent (as a share of your income) comes first.
+        Use the filter below the results to narrow down.
       </p>
     </div>
   </form>

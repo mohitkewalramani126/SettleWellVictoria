@@ -25,8 +25,8 @@
         <p class="lede anim-lede">
           Enter a weekly income or use the Age Pension default. Every
           Victorian area appears in the list, ordered so the cheapest
-          rent share lands first. Use the rent-share filter under the
-          results to narrow down. Age Pension default is sourced from
+          rent (as a share of your income) lands first. Use the filter
+          under the results to narrow down. Age Pension default is sourced from
           <a
             href="https://www.servicesaustralia.gov.au/how-much-age-pension-you-can-get"
             target="_blank"
@@ -101,17 +101,17 @@
           </div>
 
           <div v-else-if="lastResult.results.length === 0" class="state">
-            <p class="state-head">No areas at that rent share.</p>
+            <p class="state-head">No areas under that rent cap.</p>
             <p class="state-body">
               Rents from the September 2025 DFFH release are higher
               than the older 2021 numbers, so {{ thresholdPct }}% of
               your income doesn't fit many Victorian suburbs. Move the
-              slider up, or drop the filter to see every area sorted
-              by best fit.
+              slider up, or drop the filter to see every area ranked
+              by affordability.
             </p>
             <div class="state-actions">
               <button type="button" class="state-btn" @click="showAllAreas">
-                Show all areas sorted by best fit
+                Show every area, ranked by affordability
               </button>
             </div>
           </div>
@@ -179,12 +179,12 @@
                   v-model="filterByShare"
                   @change="onShareFilterToggle"
                 />
-                <span>Filter by rent share</span>
+                <span>Filter by rent vs income</span>
               </label>
 
               <div v-if="filterByShare" class="toolbar-share">
                 <label for="share-slider" class="toolbar-share-label">
-                  Max rent share: <strong>{{ shareInt }}%</strong>
+                  Max rent: <strong>{{ shareInt }}%</strong> of income
                 </label>
                 <input
                   id="share-slider"
