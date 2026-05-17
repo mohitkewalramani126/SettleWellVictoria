@@ -308,21 +308,34 @@ const gapData = ref(null);
 const loading = ref(false);
 const error   = ref(null);
 
+// Monotonic request id so a slow response for the previously-viewed
+// SA2 cannot overwrite the now-active one. Earlier behaviour: open
+// Health Gap with Clayton (via lastViewedSa2) → pick Clarinda in the
+// picker → if Clayton's onMount fetch returned after Clarinda's, the
+// panel kept showing "Clayton" even though the URL and sa2Code were
+// Clarinda.
+let gapRequestId = 0;
+
 async function loadGap() {
   if (!sa2Code.value) {
     gapData.value = null;
     return;
   }
+  const requestId = ++gapRequestId;
+  const target    = sa2Code.value;
   loading.value = true;
   error.value = null;
   try {
-    gapData.value = await api.getHealthGap(sa2Code.value);
-    store.setLastViewedSa2(sa2Code.value);
+    const data = await api.getHealthGap(target);
+    if (requestId !== gapRequestId) return;
+    gapData.value = data;
+    store.setLastViewedSa2(target);
   } catch (err) {
+    if (requestId !== gapRequestId) return;
     error.value = err.message;
     gapData.value = null;
   } finally {
-    loading.value = false;
+    if (requestId === gapRequestId) loading.value = false;
   }
 }
 
