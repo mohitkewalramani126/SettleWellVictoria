@@ -632,9 +632,10 @@ async function handleSearch() {
   clearTimeout(debounceTimer);
   searched.value = true;
   await store.search(q);
-  if (store.searchResults.length === 1) {
-    goToArea(store.searchResults[0].sa2_code);
-  }
+  // Single-match auto-navigate was removed: users want to type a few
+  // suburbs in a row to compare before committing to a dashboard.
+  // The user always has to click a result to open it now, even if
+  // there is only one.
 }
 
 function goToArea(sa2Code) {
