@@ -83,10 +83,15 @@
 
     <div class="subscores">
       <h3 class="sub-h3">What drives this score</h3>
+      <p class="sub-primer">
+        Each number is this area's rank against every other Victorian SA2.
+        100 means it's at the top of the state for that measure;
+        0 means the bottom.
+      </p>
       <ul class="sub-list" role="list">
         <li class="sub-row">
           <div class="sub-row-head">
-            <span class="sub-label">Volunteering rate (state percentile)</span>
+            <span class="sub-label">Volunteering rate vs Victoria</span>
             <span class="sub-value">{{ formatPct(data.subscores?.volunteering_rate_percentile) }}</span>
           </div>
           <p
@@ -96,7 +101,7 @@
         </li>
         <li class="sub-row">
           <div class="sub-row-head">
-            <span class="sub-label">Lone-person households (state percentile)</span>
+            <span class="sub-label">People living alone vs Victoria</span>
             <span class="sub-value">{{ formatPct(data.subscores?.lone_household_percentile) }}</span>
           </div>
           <p
@@ -106,7 +111,7 @@
         </li>
         <li class="sub-row">
           <div class="sub-row-head">
-            <span class="sub-label">Public transport frequency</span>
+            <span class="sub-label">Public transport access</span>
             <span class="sub-value">{{ formatPct(data.subscores?.transport_frequency_score) }}</span>
           </div>
           <p
@@ -326,8 +331,14 @@ const showLowAdvisory = computed(() => {
   font-family: 'Bitter', Georgia, serif;
   font-size: 1rem;
   font-weight: 700;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: #181410;
+}
+.sub-primer {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #706B67;
 }
 .sub-list, .counts-grid {
   list-style: none;
