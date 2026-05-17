@@ -114,12 +114,13 @@ async function calculateAffordability(req, res, next) {
     const includeOver = body.include_over_budget !== false;
 
     // Pull SA2s with rent data. vacancy_rate included for AC2.2.3.
-    // Iter 2 schema refactor: postcode + lga_name come from
-    // sa2_postcode_map / sa2_lga_map, not sa2_profile.
+    // Iter 3 schema refactor (migration 029): lga_name now lives in
+    // lga_dimension and is joined via sa2_lga_map.lga_code.
     const baseFrom = `
       FROM affordability_metrics am
       JOIN sa2_profile p ON p.sa2_code = am.sa2_code
       LEFT JOIN sa2_lga_map slm ON slm.sa2_code = p.sa2_code
+      LEFT JOIN lga_dimension ld ON ld.lga_code = slm.lga_code
       WHERE am.median_weekly_rent IS NOT NULL
         AND am.median_weekly_rent > 0
         ${includeOver ? '' : 'AND am.median_weekly_rent <= $1'}
@@ -137,7 +138,7 @@ async function calculateAffordability(req, res, next) {
              am.median_weekly_rent,
              am.vacancy_rate,
              am.rental_stress_pct,
-             slm.lga_code, slm.lga_name
+             slm.lga_code, ld.lga_name
       ${baseFrom}
       ORDER BY ${orderBy}
       LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}

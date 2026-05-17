@@ -175,9 +175,10 @@ async function getAreaProfile(req, res, next) {
                 p.median_household_income, p.seifa_irsd, p.seifa_irsad,
                 p.lone_person_household_pct, p.volunteering_rate,
                 p.centroid_lat, p.centroid_lng,
-                slm.lga_code, slm.lga_name
+                slm.lga_code, ld.lga_name
          FROM sa2_profile p
          LEFT JOIN sa2_lga_map slm ON slm.sa2_code = p.sa2_code
+         LEFT JOIN lga_dimension ld ON ld.lga_code = slm.lga_code
          WHERE p.sa2_code = $1`,
         [sa2_code]
       ),
