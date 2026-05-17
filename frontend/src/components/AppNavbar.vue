@@ -244,7 +244,7 @@ function isActive(feature) {
   background: #FFFFFF;
   border-top: 3px solid #BE3B1C;
   border-bottom: 2px solid #181410;
-  padding: 0 32px;
+  padding: 0 24px;
   min-height: 72px;
   display: flex;
   align-items: center;
@@ -252,7 +252,7 @@ function isActive(feature) {
   position: sticky;
   top: 0;
   z-index: 100;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -267,7 +267,7 @@ function isActive(feature) {
 .nav-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -359,10 +359,10 @@ function isActive(feature) {
 .features-nav {
   display: flex;
   align-items: stretch;
-  gap: 2px;
+  gap: 1px;
   list-style: none;
   margin: 0;
-  padding: 4px;
+  padding: 3px;
   background: #FAFAF8;
   border: 1px solid #E0DAD4;
   border-radius: 6px;
@@ -372,13 +372,14 @@ function isActive(feature) {
   align-items: center;
   text-decoration: none;
   font-family: 'Source Sans 3', system-ui, sans-serif;
-  font-size: 0.92rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: #181410;
-  padding: 8px 14px;
+  padding: 7px 11px;
   border-radius: 4px;
   min-height: 44px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
+  white-space: nowrap;
   transition: background 0.14s, color 0.14s;
 }
 .feature-link:hover { background: #F2EDE7; color: #BE3B1C; }
@@ -527,8 +528,10 @@ function isActive(feature) {
 .fade-bg-leave-to       { opacity: 0; }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
-@media (max-width: 960px) {
-  /* Below 960px the features row gets crowded - swap for hamburger. */
+/* Two-word labels need more horizontal room than the old one-word
+   row, so the hamburger threshold sits higher. Below this width the
+   feature buttons would wrap onto a second line. */
+@media (max-width: 1080px) {
   .features-nav { display: none; }
   .hamburger    { display: flex; }
   .mobile-menu, .mobile-backdrop { display: block; }
