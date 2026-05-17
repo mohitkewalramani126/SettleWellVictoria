@@ -139,6 +139,29 @@
             </div>
           </div>
 
+          <!-- Scroll cue lives directly under the search so it's visible
+               without scrolling past the hero. -->
+          <div class="scroll-cue-wrap" aria-hidden="false">
+            <button
+              type="button"
+              class="scroll-cue"
+              aria-label="Scroll to the tools section"
+              @click="scrollToTools"
+            >
+              <span class="scroll-cue-label">More below</span>
+              <span class="scroll-cue-arrow" aria-hidden="true">
+                <svg viewBox="0 0 18 18" width="18" height="18">
+                  <path d="M3 6 L9 12 L15 6"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+
         </div>
 
         <!-- Right column: a live-feel preview of what the dashboard shows -->
@@ -202,30 +225,6 @@
         </aside>
 
       </section>
-
-      <!-- Scroll cue - prompts the user that there's more below. Clicking
-           smooth-scrolls to the tool strip; sits between the hero and
-           the next section, centred. -->
-      <div class="scroll-cue-wrap" aria-hidden="false">
-        <button
-          type="button"
-          class="scroll-cue"
-          aria-label="Scroll to the tools section"
-          @click="scrollToTools"
-        >
-          <span class="scroll-cue-label">More below</span>
-          <span class="scroll-cue-arrow" aria-hidden="true">
-            <svg viewBox="0 0 18 18" width="18" height="18">
-              <path d="M3 6 L9 12 L15 6"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"/>
-            </svg>
-          </span>
-        </button>
-      </div>
 
       <!-- ─────────────────────────────────────────────────────────────────
            Scope band - four facts about the dataset, horizontal row.
@@ -1178,12 +1177,12 @@ function scrollToTools() {
   padding-top: 14px;
 }
 
-/* ── Scroll cue (between hero and quick-tools) ──────────────────────────── */
+/* ── Scroll cue (sits inside the hero, right under the search) ───────────── */
 .scroll-cue-wrap {
   display: flex;
-  justify-content: center;
-  padding: 18px 24px 14px;
-  background: var(--bg);
+  justify-content: flex-start;
+  padding: 18px 0 0;
+  background: transparent;
 }
 
 .scroll-cue {
@@ -1230,7 +1229,7 @@ function scrollToTools() {
 }
 
 @media (max-width: 560px) {
-  .scroll-cue-wrap { padding: 14px 16px 10px; }
+  .scroll-cue-wrap { padding: 14px 0 0; justify-content: center; }
   .scroll-cue       { padding: 9px 14px 9px 16px; font-size: 0.78rem; gap: 8px; }
 }
 
