@@ -125,8 +125,8 @@
               </li>
               <li>
                 <strong>Public transport frequency</strong> from PTV
-                schedules, lands in iteration 3. Treated as neutral
-                until then (20%).
+                schedules. Areas without published timetable data are
+                treated as neutral on this measure (20% of the score).
               </li>
             </ul>
             <p class="method-note">

@@ -118,7 +118,7 @@
           <p
             class="sub-interpretation"
             v-if="data.subscores?.transport_frequency_score == null"
-          >Transport data is being added in iteration 3.</p>
+          >No published transport timetable for this area, so this measure isn't counted.</p>
           <p
             v-else-if="transportSentence"
             class="sub-interpretation"

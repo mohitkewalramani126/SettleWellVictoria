@@ -106,11 +106,10 @@
           <div v-else-if="lastResult.results.length === 0" class="state">
             <p class="state-head">No areas under that rent cap.</p>
             <p class="state-body">
-              Rents from the September 2025 DFFH release are higher
-              than the older 2021 numbers, so {{ thresholdPct }}% of
-              your income doesn't fit many Victorian suburbs. Move the
-              slider up, or drop the filter to see every area ranked
-              by affordability.
+              Few Victorian suburbs have rent under
+              {{ thresholdPct }}% of your income at current market
+              levels. Move the slider up, or drop the filter to see
+              every area ranked by affordability.
             </p>
             <div class="state-actions">
               <button type="button" class="state-btn" @click="showAllAreas">
