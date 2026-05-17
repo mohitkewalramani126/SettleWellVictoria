@@ -33,12 +33,12 @@
       <section v-if="!enoughCodes" class="empty" role="status">
         <p class="empty-head">Add at least 2 areas to compare.</p>
         <p class="empty-body">
-          Open a town's dashboard and tap "Add to shortlist", or browse
+          Open a suburb's dashboard and tap "Add to shortlist", or browse
           the map and pick a couple of LGAs to drop into. You can compare
           up to 4 areas at a time.
         </p>
         <div class="empty-cta">
-          <RouterLink class="btn-primary" :to="{ name: 'home' }">Search for a town</RouterLink>
+          <RouterLink class="btn-primary" :to="{ name: 'home' }">Search for a suburb</RouterLink>
           <RouterLink class="btn-secondary" :to="{ name: 'map' }">Open the map</RouterLink>
         </div>
       </section>
@@ -72,6 +72,45 @@
             </button>
           </div>
         </div>
+
+        <!-- Overall verdict + per-theme breakdown. Verdict line is the
+             one-sentence answer; the grid below it underneath shows
+             the per-theme leaders so it's easy to see which area
+             takes which dimension. -->
+        <aside v-if="verdict" class="verdict" aria-label="Overall comparison summary">
+          <p class="verdict-head">Overall verdict</p>
+          <p class="verdict-body" v-if="verdict.leaders.length === 1">
+            <strong>{{ verdict.leaders[0].name }}</strong> wins on
+            <strong>{{ verdict.wins }} of {{ verdict.total }}</strong>
+            dimensions.
+            <span v-if="verdict.runnerUp" class="verdict-runner">
+              {{ verdict.runnerUp.name }} comes second with
+              {{ verdict.runnerUp.wins }}.
+            </span>
+          </p>
+          <p class="verdict-body" v-else>
+            <strong>{{ verdict.leaders.map(l => l.name).join(' and ') }}</strong>
+            are tied at <strong>{{ verdict.wins }} of {{ verdict.total }}</strong>
+            dimensions each.
+          </p>
+
+          <ul class="verdict-themes" aria-label="Wins by theme">
+            <li
+              v-for="cat in winsByCategory"
+              :key="cat.name"
+              class="verdict-theme"
+            >
+              <span class="theme-name">{{ cat.name }}</span>
+              <span class="theme-leader">
+                <strong v-if="cat.leader">{{ cat.leader.name }}</strong>
+                <em v-else class="theme-tie">No clear winner</em>
+                <span class="theme-count" v-if="cat.leader">
+                  ({{ cat.leader.wins }} of {{ cat.total }})
+                </span>
+              </span>
+            </li>
+          </ul>
+        </aside>
 
         <div class="grid" :style="{ '--cols': data.areas.length }">
 
@@ -128,7 +167,7 @@
         :links="[
           { label: 'See programs for older renters', body: 'Rent assistance, bond loans, tenancy support', icon: '$', accent: 'green', to: { name: 'renter-support' } },
           { label: 'Open the map', body: 'Browse every Victorian area visually', icon: '◎', accent: 'blue', to: { name: 'map' } },
-          { label: 'Search another town', body: 'Add more areas to your shortlist', icon: '🔍', accent: 'rust', to: { name: 'home' } },
+          { label: 'Search another suburb', body: 'Add more areas to your shortlist', icon: '🔍', accent: 'rust', to: { name: 'home' } },
         ]"
       />
     </main>
@@ -182,9 +221,70 @@ const METRICS = [
     format: 'int',      hint: 'Higher means less disadvantage' },
 ];
 
+// Buckets the per-metric wins into themes the user actually thinks
+// in. Drives the "Where each area wins" breakdown so a 3- or 4-way
+// comparison reads at a glance ("Bendigo on healthcare, Ballarat on
+// community") instead of forcing the reader to count pills.
+const METRIC_GROUPS = [
+  { name: 'Healthcare access', keys: ['wellbeing_access_score', 'gp_count', 'aged_care_places_per_1000', 'nearest_hospital_km'] },
+  { name: 'Affordability',     keys: ['median_weekly_rent', 'rent_to_pension_ratio'] },
+  { name: 'Community life',    keys: ['community_connectedness_score', 'volunteering_rate', 'transport_frequency_score'] },
+  { name: 'Safety',            keys: ['safety_score', 'total_offences_per_100k'] },
+  { name: 'Socioeconomic',     keys: ['seifa_irsd'] },
+];
+
 const data    = ref(null);
 const loading = ref(false);
 const error   = ref(null);
+
+// Overall verdict: tally each area's per-metric wins from the
+// view_sa2_comparison `winners` JSONB, then surface the leader (or
+// leaders if tied) and the runner-up so the user gets a one-line
+// answer at the top of the page.
+const verdict = computed(() => {
+  if (!data.value?.winners || !data.value?.areas?.length) return null;
+  const wins = {};
+  for (const m of METRICS) {
+    const sa2 = data.value.winners[m.key];
+    if (sa2) wins[sa2] = (wins[sa2] || 0) + 1;
+  }
+  const ranked = data.value.areas
+    .map(a => ({ name: a.sa2_name, wins: wins[a.sa2_code] || 0 }))
+    .sort((a, b) => b.wins - a.wins);
+  if (!ranked.length || ranked[0].wins === 0) return null;
+  const top    = ranked[0];
+  const tied   = ranked.filter(r => r.wins === top.wins);
+  const runner = ranked.find(r => r.wins < top.wins) || null;
+  return {
+    leaders: tied,
+    wins:    top.wins,
+    total:   METRICS.length,
+    runnerUp: runner,
+  };
+});
+
+// Per-theme breakdown: counts wins inside each METRIC_GROUP. The
+// leader of each group reads as "Bendigo wins healthcare 3 of 4",
+// which beats forcing the user to scan twelve pills in the grid.
+const winsByCategory = computed(() => {
+  if (!data.value?.winners || !data.value?.areas?.length) return [];
+  const nameByCode = new Map(data.value.areas.map(a => [a.sa2_code, a.sa2_name]));
+  return METRIC_GROUPS.map(group => {
+    const tally = {};
+    for (const key of group.keys) {
+      const sa2 = data.value.winners[key];
+      if (sa2) tally[sa2] = (tally[sa2] || 0) + 1;
+    }
+    const ranked = Object.entries(tally)
+      .map(([sa2, w]) => ({ name: nameByCode.get(sa2) || '—', wins: w }))
+      .sort((a, b) => b.wins - a.wins);
+    return {
+      name:   group.name,
+      total:  group.keys.length,
+      leader: ranked[0] || null,
+    };
+  });
+});
 
 // Code resolution priority: URL ?codes= wins so a shared link reproduces
 // the exact comparison; otherwise use the user's localStorage shortlist.
@@ -363,6 +463,77 @@ h1 {
   max-width: 60ch;
 }
 .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* Verdict summary - sits above the metric grid. Cream backdrop with a
+   rust left rule. Header line is the one-sentence answer; the theme
+   grid below it shows which area takes each bucket. */
+.verdict {
+  margin: 20px 0 18px;
+  padding: 18px 22px 16px;
+  background: #FAFAF8;
+  border: 1px solid #E0DAD4;
+  border-left: 4px solid #BE3B1C;
+  border-radius: 4px;
+}
+.verdict-head {
+  margin: 0 0 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #706B67;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.verdict-body {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: #181410;
+}
+.verdict-body strong { color: #BE3B1C; }
+.verdict-runner {
+  display: inline;
+  color: #706B67;
+  font-size: 0.94rem;
+}
+
+.verdict-themes {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px dashed #E0DAD4;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 18px;
+}
+.verdict-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+}
+.theme-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #706B67;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.theme-leader {
+  font-size: 0.94rem;
+  color: #181410;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.theme-leader strong { color: #181410; }
+.theme-count { color: #706B67; font-size: 0.84rem; }
+.theme-tie   { color: #706B67; font-style: italic; }
+
+@media (max-width: 640px) {
+  .verdict        { padding: 16px 16px 14px; }
+  .verdict-body   { font-size: 0.96rem; }
+  .verdict-themes { grid-template-columns: 1fr; gap: 4px; }
+}
 
 .grid {
   background: #FFFFFF;

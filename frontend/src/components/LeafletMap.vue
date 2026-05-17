@@ -86,6 +86,10 @@ const props = defineProps({
   // polygons render with a desaturated style so qualifying areas
   // stand out. AC2.4.6.
   dimmedCodes:   { type: Set, default: () => new Set() },
+  // When true, pins are grouped by a pixel grid at the current zoom
+  // and rendered as count bubbles. Click a bubble to fly in to its
+  // bounds. When false, every pin renders individually.
+  groupMarkers:  { type: Boolean, default: true },
 });
 
 const emit = defineEmits(['select-lga', 'select-sa2', 'viewport-change']);
@@ -128,12 +132,15 @@ const SAFETY_PALETTE = ['#C49010', '#A89A4D', '#7AA88A', '#3F9985', '#1A5748'];
 // k=5 categorical clusters (Epic 3.4). Distinct, on-brand hues - no
 // red. Indexed by (cluster_id - 1).
 const CLUSTER_PALETTE = ['#2D4B8E', '#2B5420', '#A05010', '#7A2C1E', '#5C4030'];
-// 2026 health service pressure forecast - ordered categories from
-// worst (critical) to best (minimal). Warm-to-cool ramp, no pure red.
+// Future Demand (2026 health service pressure forecast). Ordered from
+// worst (critical) to best (minimal). Mirrors the main brand PALETTE
+// brick-to-teal sweep so "critical" actually reads as critical against
+// the cream map backdrop. Earlier burnt-orange-to-olive-to-teal ramp
+// flattened the worst end into the same warm band as "high".
 const PRESSURE_COLORS = {
-  critical: '#A05010',
-  high:     '#C49010',
-  moderate: '#8C9460',
+  critical: '#8E1C14',
+  high:     '#CC5025',
+  moderate: '#C49010',
   low:      '#5BA68A',
   minimal:  '#1A5748',
 };
@@ -141,6 +148,24 @@ const NO_DATA_FILL = '#E0DAD4';
 
 function paletteForLayer(layer) {
   return layer === 'safety' ? SAFETY_PALETTE : PALETTE;
+}
+
+// Per-layer ramp floors. Values below the floor are pinned to the floor
+// before bucketing so the visible quintiles spread across the meaningful
+// range instead of being squashed by a few low outliers. Tooltips still
+// read the raw score (the floor only affects polygon fill colour).
+//
+// isolation (Community Connectedness): most Victorian LGAs sit in 60-90.
+// Without a floor, an outlier at 15 stretches the bottom break and most
+// areas end up looking identical in the middle of the ramp.
+const LAYER_FLOORS = {
+  isolation: 60,
+};
+
+function applyFloor(value, layer) {
+  const floor = LAYER_FLOORS[layer];
+  if (floor == null || value == null || !Number.isFinite(value)) return value;
+  return Math.max(value, floor);
 }
 
 function clusterColor(clusterId) {
@@ -186,16 +211,16 @@ const FACILITY_COLORS = {
   aged_care:        { color: '#A05010', glyph: 'A' },
   community_health: { color: '#256840', glyph: 'C' },
   library:          { color: '#8B6914', glyph: 'L' },
-  community_centre: { color: '#256840', glyph: 'M' },
+  community_centre: { color: '#256840', glyph: 'CC' },
   sports_club:      { color: '#2D4B8E', glyph: 'S' },
   // Iter 3 - FOI + SRV + NHSD pipeline added these types.
-  place_of_worship: { color: '#5C4030', glyph: 'F' },
+  place_of_worship: { color: '#5C4030', glyph: 'PW' },
   cultural_venue:   { color: '#7A2C1E', glyph: 'V' },
   swimming_pool:    { color: '#2D4B8E', glyph: 'W' },
   police_station:   { color: '#1A5748', glyph: 'P' },
   // Legacy alias - retained so any cached layer state from iter 2
   // still resolves without throwing.
-  church:           { color: '#5C4030', glyph: 'F' },
+  church:           { color: '#5C4030', glyph: 'PW' },
 };
 
 const legendColors = computed(() => paletteForLayer(props.activeLayer));
@@ -219,6 +244,9 @@ onMounted(() => {
   // Register moveend BEFORE fitBounds so the initial positioning
   // fires the event and triggers the parent's facility load.
   map.on('moveend', emitViewport);
+  // Cluster cells are computed in container pixels, so the buckets
+  // shift on every zoom level - re-render when zoom settles.
+  map.on('zoomend', () => { if (props.groupMarkers) renderFacilities(); });
   map.fitBounds(VIC_BOUNDS);
 
   // First-paint sizing fix.
@@ -248,6 +276,7 @@ watch(() => props.boundaries, renderGeo);
 // reset cleanly when the user switches between layer tabs.
 watch(() => props.layerData, renderGeo);
 watch(() => props.facilities, renderFacilities);
+watch(() => props.groupMarkers, renderFacilities);
 watch(() => props.dimmedCodes, () => geoLayer && restyleGeo(), { deep: true });
 
 // ── Choropleth ────────────────────────────────────────────────────────────
@@ -305,13 +334,37 @@ function styleFor(feature, valueMap, breaks) {
 
   const palette = paletteForLayer(props.activeLayer);
   const value   = entry?.value;
+  const fillValue = applyFloor(value, props.activeLayer);
+  const noData = !dimmed && value == null;
+
+  // Ineligible (filter-failed) polygons get a darker, heavier outline so
+  // they are still findable as polygons against the cream backdrop. The
+  // older pale-grey border washed out completely on no-data + dimmed
+  // areas, which made the map look like Victoria was missing chunks.
+  // No-data polygons (the layer just doesn't have a value for them) get
+  // a dashed mid-grey border so they read as "unknown" rather than
+  // "filter failed".
+  let strokeColor   = '#FFFFFF';
+  let strokeWeight  = 1;
+  let strokeOpacity = 1;
+  let dashArray     = null;
+  if (dimmed) {
+    strokeColor  = '#7A746F';
+    strokeWeight = 1.4;
+    strokeOpacity = 0.9;
+  } else if (noData) {
+    strokeColor  = '#A8A29C';
+    strokeWeight = 1.2;
+    dashArray    = '4,4';
+  }
+
   return {
-    fillColor:   dimmed ? '#D8D2CC' : colorFor(value, breaks, props.layerData?.direction || 'high', palette),
-    weight:      1,
-    // White borders give clean LGA separation on a tile-less background.
-    color:       dimmed ? '#D0CAC4' : '#FFFFFF',
-    opacity:     1,
-    fillOpacity: dimmed ? 0.25 : (value == null ? 0.45 : 0.88),
+    fillColor:   dimmed ? '#D8D2CC' : colorFor(fillValue, breaks, props.layerData?.direction || 'high', palette),
+    weight:      strokeWeight,
+    color:       strokeColor,
+    opacity:     strokeOpacity,
+    ...(dashArray ? { dashArray } : {}),
+    fillOpacity: dimmed ? 0.22 : (noData ? 0.4 : 0.88),
   };
 }
 
@@ -325,7 +378,9 @@ function renderGeo() {
   const valueMap = getValueMap();
   const breaks   = isCategorical.value
     ? []
-    : quintileBreaks([...valueMap.values()].map(v => v?.value));
+    : quintileBreaks(
+        [...valueMap.values()].map(v => applyFloor(v?.value, props.activeLayer))
+      );
 
   geoLayer = L.geoJSON(props.boundaries, {
     style: (f) => styleFor(f, valueMap, breaks),
@@ -370,7 +425,9 @@ function restyleGeo() {
   const valueMap = getValueMap();
   const breaks   = isCategorical.value
     ? []
-    : quintileBreaks([...valueMap.values()].map(v => v?.value));
+    : quintileBreaks(
+        [...valueMap.values()].map(v => applyFloor(v?.value, props.activeLayer))
+      );
   geoLayer.eachLayer(layer => {
     const code  = featureCode(layer.feature);
     const entry = valueMap.get(code);
@@ -432,11 +489,15 @@ function escapeHtml(s) {
 // ── Facility markers ──────────────────────────────────────────────────────
 function makeIcon(type) {
   const cfg = FACILITY_COLORS[type] || { color: '#706B67', glyph: '?' };
+  // Multi-character glyphs (e.g. "CC", "PW") need a smaller font so
+  // they fit inside the 11px radius circle without spilling the edges.
+  const fontSize = cfg.glyph.length >= 2 ? 10 : 13;
+  const baseline = cfg.glyph.length >= 2 ? 17.5 : 18;
   const html = `
     <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
       <circle cx="14" cy="14" r="11" fill="${cfg.color}" stroke="#FFFFFF" stroke-width="2.5"/>
-      <text x="14" y="18" text-anchor="middle" fill="#FFFFFF"
-            font-family="'Bitter', Georgia, serif" font-size="13" font-weight="700">${cfg.glyph}</text>
+      <text x="14" y="${baseline}" text-anchor="middle" fill="#FFFFFF"
+            font-family="'Bitter', Georgia, serif" font-size="${fontSize}" font-weight="700">${cfg.glyph}</text>
     </svg>
   `;
   return L.divIcon({
@@ -448,6 +509,85 @@ function makeIcon(type) {
   });
 }
 
+// Grid cell size (pixels) used to group nearby pins at the current
+// zoom. 70px keeps cluster bubbles from overlapping each other while
+// still letting a Melbourne-wide view collapse hundreds of pins into
+// a handful of readable counts.
+const CLUSTER_CELL_PX = 70;
+
+function buildClusters(facilities) {
+  const cells = new Map();
+  for (const f of facilities) {
+    if (f.lat == null || f.lng == null) continue;
+    const p = map.latLngToContainerPoint([f.lat, f.lng]);
+    const key = `${Math.floor(p.x / CLUSTER_CELL_PX)}:${Math.floor(p.y / CLUSTER_CELL_PX)}`;
+    let bucket = cells.get(key);
+    if (!bucket) {
+      bucket = [];
+      cells.set(key, bucket);
+    }
+    bucket.push(f);
+  }
+  const clusters = [];
+  const singles  = [];
+  for (const bucket of cells.values()) {
+    if (bucket.length === 1) {
+      singles.push(bucket[0]);
+    } else {
+      let lat = 0, lng = 0;
+      for (const f of bucket) { lat += f.lat; lng += f.lng; }
+      clusters.push({
+        lat: lat / bucket.length,
+        lng: lng / bucket.length,
+        items: bucket,
+      });
+    }
+  }
+  return { clusters, singles };
+}
+
+function makeClusterIcon(count) {
+  const size     = count < 10 ? 34 : count < 100 ? 40 : 48;
+  const fontSize = count < 10 ? 13 : count < 100 ? 14 : 15;
+  const html = `
+    <div class="sw-cluster" style="width:${size}px;height:${size}px">
+      <span class="sw-cluster-count" style="font-size:${fontSize}px">${count}</span>
+    </div>
+  `;
+  return L.divIcon({
+    html,
+    className: 'sw-cluster-icon',
+    iconSize:   [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
+
+function addSingleMarker(f) {
+  const m = L.marker([f.lat, f.lng], {
+    icon:    makeIcon(f.type),
+    keyboard: true,
+    title:   f.name || f.type,
+  });
+  m.bindTooltip(
+    `<strong>${escapeHtml(f.name || labelType(f.type))}</strong><br>${labelType(f.type)}`,
+    { className: 'sw-tooltip', direction: 'top' }
+  );
+  m.addTo(facilityLayer);
+}
+
+function addClusterMarker(c) {
+  const m = L.marker([c.lat, c.lng], {
+    icon:    makeClusterIcon(c.items.length),
+    keyboard: true,
+    title:   `${c.items.length} facilities. Click to zoom in.`,
+  });
+  m.on('click', () => {
+    const bounds = L.latLngBounds(c.items.map(i => [i.lat, i.lng])).pad(0.25);
+    map.fitBounds(bounds, { maxZoom: 14, animate: true });
+  });
+  m.addTo(facilityLayer);
+}
+
 function renderFacilities() {
   if (!map) return;
   if (facilityLayer) {
@@ -457,19 +597,19 @@ function renderFacilities() {
   if (!props.facilities?.length) return;
 
   facilityLayer = L.layerGroup();
-  for (const f of props.facilities) {
-    if (f.lat == null || f.lng == null) continue;
-    const m = L.marker([f.lat, f.lng], {
-      icon:    makeIcon(f.type),
-      keyboard: true,
-      title:   f.name || f.type,
-    });
-    m.bindTooltip(
-      `<strong>${escapeHtml(f.name || labelType(f.type))}</strong><br>${labelType(f.type)}`,
-      { className: 'sw-tooltip', direction: 'top' }
-    );
-    m.addTo(facilityLayer);
+
+  if (!props.groupMarkers) {
+    for (const f of props.facilities) {
+      if (f.lat == null || f.lng == null) continue;
+      addSingleMarker(f);
+    }
+    facilityLayer.addTo(map);
+    return;
   }
+
+  const { clusters, singles } = buildClusters(props.facilities);
+  for (const f of singles)  addSingleMarker(f);
+  for (const c of clusters) addClusterMarker(c);
   facilityLayer.addTo(map);
 }
 
@@ -654,6 +794,39 @@ defineExpose({
    styles cannot reach them. */
 .sw-marker { background: transparent !important; border: none !important; }
 .sw-marker svg { display: block; filter: drop-shadow(0 1px 2px rgba(24,20,16,0.3)); }
+
+/* Cluster bubble - shown when groupMarkers is on and more than one pin
+   falls inside a single grid cell at the current zoom. Clicking flies
+   the map in to the cluster's bounds. */
+.sw-cluster-icon { background: transparent !important; border: none !important; }
+.sw-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(190, 59, 28, 0.92);
+  color: #FFFFFF;
+  border: 2.5px solid #FFFFFF;
+  box-shadow:
+    0 0 0 4px rgba(190, 59, 28, 0.18),
+    0 4px 10px rgba(24, 20, 16, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.sw-cluster:hover {
+  background: rgba(155, 40, 17, 0.96);
+  transform: scale(1.06);
+}
+.sw-cluster-count {
+  font-family: 'Bitter', Georgia, serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-cluster { transition: none; }
+}
 
 .leaflet-tooltip.sw-tooltip {
   background: #181410;

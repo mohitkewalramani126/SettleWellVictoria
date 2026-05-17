@@ -78,7 +78,7 @@
                   <span class="outcome-cta-icon" aria-hidden="true">🔍</span>
                   <span class="outcome-cta-text">
                     <span class="outcome-cta-label">Find an area to live</span>
-                    <span class="outcome-cta-body">Look up a town's rent, healthcare and safety</span>
+                    <span class="outcome-cta-body">Look up a suburb's rent, healthcare and safety</span>
                   </span>
                   <span class="outcome-cta-arrow" aria-hidden="true">→</span>
                 </RouterLink>
@@ -86,7 +86,7 @@
                   <span class="outcome-cta-icon" aria-hidden="true">⇆</span>
                   <span class="outcome-cta-text">
                     <span class="outcome-cta-label">Compare areas side by side</span>
-                    <span class="outcome-cta-body">Put 2-4 towns next to each other</span>
+                    <span class="outcome-cta-body">Put 2-4 suburbs next to each other</span>
                   </span>
                   <span class="outcome-cta-arrow" aria-hidden="true">→</span>
                 </RouterLink>

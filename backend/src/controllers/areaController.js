@@ -34,17 +34,12 @@ function topConditions(row, n = 3) {
     }));
 }
 
-// Converts rent_to_pension_ratio to a 0-100 score.
-// 0.25 ratio (rent = 25% of pension) = 100 points.
-// 0.85+ (almost all pension goes to rent) = 0 points.
-// DB stores the ratio as a percentage (e.g. 80.83), so divide by 100 first.
-function rentAffordabilityScore(ratio) {
-  if (ratio == null) return null;
-  const r = parseFloat(ratio) / 100;
-  const score = Math.round(((0.85 - r) / (0.85 - 0.25)) * 100);
-  return Math.min(100, Math.max(0, score));
-}
-
+// Migration 030 pre-computes rent_affordability_score_pct as the
+// inverse percentile of rent_to_pension_ratio across every Victorian
+// SA2. Score = 100 means most affordable in Victoria; score ~0 means
+// least affordable. The old JS formula (fixed 25-85% band) was
+// calibrated against 2021 rents and pinned almost every SA2 to 0
+// after the DFFH Sep 2025 refresh, hence the move to a percentile.
 function rentAffordabilityLabel(score) {
   if (score == null) return null;
   if (score >= 70) return 'Good affordability';
@@ -175,9 +170,10 @@ async function getAreaProfile(req, res, next) {
                 p.median_household_income, p.seifa_irsd, p.seifa_irsad,
                 p.lone_person_household_pct, p.volunteering_rate,
                 p.centroid_lat, p.centroid_lng,
-                slm.lga_code, slm.lga_name
+                slm.lga_code, ld.lga_name
          FROM sa2_profile p
          LEFT JOIN sa2_lga_map slm ON slm.sa2_code = p.sa2_code
+         LEFT JOIN lga_dimension ld ON ld.lga_code = slm.lga_code
          WHERE p.sa2_code = $1`,
         [sa2_code]
       ),
@@ -214,10 +210,15 @@ async function getAreaProfile(req, res, next) {
         [sa2_code]
       ),
 
-      // Affordability - Yash's rental pipeline
+      // Affordability - Yash's rental pipeline. Migration 029 dropped
+      // affordability_metrics.age_pension_weekly; pension_rate_config
+      // is the canonical source now and is fetched separately by the
+      // affordability calculator when needed. Migration 030 added the
+      // pre-computed percentile-rank score read below.
       safeQuery('affordability_metrics',
         `SELECT median_weekly_rent, rent_to_pension_ratio,
-                rental_stress_pct, vacancy_rate, age_pension_weekly
+                rental_stress_pct, vacancy_rate,
+                rent_affordability_score_pct
          FROM affordability_metrics
          WHERE sa2_code = $1`,
         [sa2_code]
@@ -299,7 +300,9 @@ async function getAreaProfile(req, res, next) {
     // Derived scores - all null-safe.
     // communityScore prefers the DB's pre-computed value (Mohit's pipeline),
     // falling back to the two-percentile estimate when the DB value is null.
-    const rentScore = rentAffordabilityScore(a.rent_to_pension_ratio);
+    const rentScore = a.rent_affordability_score_pct != null
+      ? Math.round(parseFloat(a.rent_affordability_score_pct))
+      : null;
     const cScore    = communityScore(
       c.community_connectedness_score,
       c.volunteering_rate_percentile,
@@ -384,7 +387,6 @@ async function getAreaProfile(req, res, next) {
         rent_to_pension_ratio: a.rent_to_pension_ratio ?? null,
         rental_stress_pct:     a.rental_stress_pct     ?? null,
         vacancy_rate:          a.vacancy_rate          ?? null,
-        age_pension_weekly:    a.age_pension_weekly    ?? null,
       },
       // Safety columns match Yash's actual schema.
       // top_offence_1/2/3 and melbourne_avg_crime_rate don't exist in safety_metrics.

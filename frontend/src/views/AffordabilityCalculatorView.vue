@@ -25,8 +25,8 @@
         <p class="lede anim-lede">
           Enter a weekly income or use the Age Pension default. Every
           Victorian area appears in the list, ordered so the cheapest
-          rent share lands first. Use the rent-share filter under the
-          results to narrow down. Age Pension default is sourced from
+          rent (as a share of your income) lands first. Use the filter
+          under the results to narrow down. Age Pension default is sourced from
           <a
             href="https://www.servicesaustralia.gov.au/how-much-age-pension-you-can-get"
             target="_blank"
@@ -101,17 +101,17 @@
           </div>
 
           <div v-else-if="lastResult.results.length === 0" class="state">
-            <p class="state-head">No areas at that rent share.</p>
+            <p class="state-head">No areas under that rent cap.</p>
             <p class="state-body">
               Rents from the September 2025 DFFH release are higher
               than the older 2021 numbers, so {{ thresholdPct }}% of
-              your income doesn't fit many Victorian towns. Move the
-              slider up, or drop the filter to see every area sorted
-              by best fit.
+              your income doesn't fit many Victorian suburbs. Move the
+              slider up, or drop the filter to see every area ranked
+              by affordability.
             </p>
             <div class="state-actions">
               <button type="button" class="state-btn" @click="showAllAreas">
-                Show all areas sorted by best fit
+                Show every area, ranked by affordability
               </button>
             </div>
           </div>
@@ -121,8 +121,12 @@
                  through the list. Closes iter2 issue I.6. -->
             <div class="area-picker" role="search" aria-label="Jump to an area">
               <label for="affordability-area-search" class="picker-label">
-                Looking for a specific town?
+                Looking for a specific suburb?
               </label>
+              <p class="picker-hint">
+                Type to search. The list below stays open so you can
+                line up a few suburbs before opening any dashboard.
+              </p>
               <div class="picker-field">
                 <input
                   id="affordability-area-search"
@@ -145,13 +149,20 @@
                   :key="r.sa2_code"
                   class="picker-item"
                   role="option"
-                  tabindex="0"
-                  @click="goToArea(r.sa2_code)"
-                  @keyup.enter="goToArea(r.sa2_code)"
                 >
-                  <span class="picker-name">{{ r.sa2_name }}</span>
-                  <span v-if="r.lga_name" class="picker-lga">{{ r.lga_name }}</span>
-                  <span class="picker-arrow" aria-hidden="true">→</span>
+                  <div class="picker-text">
+                    <span class="picker-name">{{ r.sa2_name }}</span>
+                    <span v-if="r.lga_name" class="picker-lga">{{ r.lga_name }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="picker-open"
+                    :aria-label="`Open ${r.sa2_name} dashboard`"
+                    @click="goToArea(r.sa2_code)"
+                  >
+                    Open dashboard
+                    <span class="picker-arrow" aria-hidden="true">→</span>
+                  </button>
                 </li>
               </ul>
             </div>
@@ -179,12 +190,12 @@
                   v-model="filterByShare"
                   @change="onShareFilterToggle"
                 />
-                <span>Filter by rent share</span>
+                <span>Filter by rent vs income</span>
               </label>
 
               <div v-if="filterByShare" class="toolbar-share">
                 <label for="share-slider" class="toolbar-share-label">
-                  Max rent share: <strong>{{ shareInt }}%</strong>
+                  Max rent: <strong>{{ shareInt }}%</strong> of income
                 </label>
                 <input
                   id="share-slider"
@@ -623,7 +634,30 @@ h1 {
   align-items: start;
 }
 
-.form-col { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 16px; }
+.form-col {
+  position: sticky;
+  top: 88px;
+  /* Cap the sticky column to its own sticky region. Without this, a
+     form taller than viewport-88px breaks sticky positioning: the
+     whole page has to scroll past the form before the results column
+     can move independently. That's the "scroll through all 25 rows
+     before the left panel reacts" trap. With max-height + overflow,
+     the form becomes its own scrollable strip, so the user can pan
+     between inputs and results without first scrolling 25 suburbs. */
+  max-height: calc(100vh - 88px - 24px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* Bring the scroll-snap a bit inside so the focus rings on form
+     fields aren't clipped by the overflow container. */
+  padding-right: 6px;
+}
+/* Thin scrollbar matching the brand neutrals, only on browsers
+   that honour the custom scrollbar pseudo. */
+.form-col::-webkit-scrollbar         { width: 8px; }
+.form-col::-webkit-scrollbar-thumb   { background: var(--border); border-radius: 4px; }
+.form-col::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
 .meta-card {
   background: #FFFFFF;
@@ -767,6 +801,13 @@ h1 {
   font-weight: 600;
   color: var(--muted);
 }
+.picker-hint {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
 .picker-field {
   display: flex;
   align-items: center;
@@ -801,31 +842,56 @@ h1 {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  cursor: pointer;
+  padding: 8px 8px 8px 12px;
   border-radius: 3px;
-  min-height: 44px;
+  min-height: 48px;
 }
-.picker-item:hover,
-.picker-item:focus-visible {
-  background: var(--surface);
-  outline: none;
+.picker-item + .picker-item {
+  border-top: 1px solid var(--surface);
 }
-.picker-name { font-weight: 600; flex: 1; }
+.picker-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.picker-name { font-weight: 700; }
 .picker-lga {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+}
+.picker-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #FFFFFF;
+  background: var(--black);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  min-height: 38px;
+  white-space: nowrap;
+  transition: background 0.14s, transform 0.14s;
+}
+.picker-open:hover {
+  background: var(--rust);
+  transform: translateX(1px);
+}
+.picker-open:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
 }
 .picker-arrow {
-  color: var(--muted);
-  font-size: 1rem;
+  font-size: 0.95rem;
   transition: transform 0.14s ease;
 }
-.picker-item:hover .picker-arrow,
-.picker-item:focus-visible .picker-arrow {
-  color: var(--rust);
-  transform: translateX(3px);
-}
+.picker-open:hover .picker-arrow { transform: translateX(2px); }
 
 @media (max-width: 640px) {
   .area-picker { grid-template-columns: 1fr; }

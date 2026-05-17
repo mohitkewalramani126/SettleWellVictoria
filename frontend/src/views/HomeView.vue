@@ -202,28 +202,29 @@
 
       </section>
 
-      <!-- ─────────────────────────────────────────────────────────────────
-           Tool explainer strip - directly under the hero so a first-time
-           visitor sees every tool the platform offers without scrolling.
-           One catchy word + one-sentence description per tool.
-           ───────────────────────────────────────────────────────────────── -->
-      <section class="quick-tools" aria-labelledby="quick-tools-h">
-        <h2 id="quick-tools-h" class="quick-tools-h">What you can do here</h2>
-        <ul class="quick-tools-grid">
-          <li v-for="t in quickTools" :key="t.key">
-            <RouterLink
-              :to="t.to"
-              class="quick-tool"
-              :data-tool="t.key"
-              :aria-label="`${t.title}: ${t.body}`"
-            >
-              <span class="quick-tool-title">{{ t.title }}</span>
-              <span class="quick-tool-body">{{ t.body }}</span>
-              <span class="quick-tool-arrow" aria-hidden="true">→</span>
-            </RouterLink>
-          </li>
-        </ul>
-      </section>
+      <!-- Scroll cue - prompts the user that there's more below. Clicking
+           smooth-scrolls to the tool strip; sits between the hero and
+           the next section, centred. -->
+      <div class="scroll-cue-wrap" aria-hidden="false">
+        <button
+          type="button"
+          class="scroll-cue"
+          aria-label="Scroll to the tools section"
+          @click="scrollToTools"
+        >
+          <span class="scroll-cue-label">More below</span>
+          <span class="scroll-cue-arrow" aria-hidden="true">
+            <svg viewBox="0 0 18 18" width="18" height="18">
+              <path d="M3 6 L9 12 L15 6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </button>
+      </div>
 
       <!-- ─────────────────────────────────────────────────────────────────
            Scope band - four facts about the dataset, horizontal row.
@@ -263,7 +264,7 @@
         <div class="section-inner">
           <h2 id="tools-h2" class="section-h2 scroll-reveal">Explore the tools</h2>
           <p class="section-lead scroll-reveal">
-            Five ways to dig into the data without leaving the site.
+            Seven ways to dig into the data without leaving the site.
           </p>
           <div class="tools-grid">
             <RouterLink
@@ -392,7 +393,7 @@
         </RouterLink>
         <p class="footer-copy">
           Built for Victorians planning their next move.
-          Data from ABS 2021, AIHW 2024, Crime Statistics Agency Victoria, and OpenStreetMap.
+          Data from ABS 2021, DFFH 2025, AIHW 2024, the National Health Services Directory and Crime Statistics Agency Victoria.
         </p>
         <p class="footer-legal">
           General information only. Not financial or medical advice.
@@ -437,19 +438,6 @@ watch(query, (val) => {
   }, 350);
 });
 
-// Tool explainer strip: one catchy word + one-line summary per tool.
-// Sits directly under the hero so the WHO+WHAT promise is immediately
-// followed by a scannable WHAT-YOU-CAN-DO answer.
-const quickTools = [
-  { key: 'explore',  title: 'Explore',  body: 'Browse every Victorian area on the map.',           to: { name: 'map' } },
-  { key: 'compare',  title: 'Compare',  body: 'Put 2-4 areas side by side.',                        to: { name: 'compare' } },
-  { key: 'budget',   title: 'Budget',   body: 'See how far the Age Pension stretches.',             to: { name: 'affordability' } },
-  { key: 'connect',  title: 'Connect',  body: 'Community life and isolation risk by area.',         to: { name: 'isolation' } },
-  { key: 'coverage', title: 'Coverage', body: 'GP, hospital, pharmacy and aged care nearby.',       to: { name: 'health-gap' } },
-  { key: 'guide',    title: 'Guide',    body: 'A short quiz that points to the right care service.', to: { name: 'care-navigator' } },
-  { key: 'support',  title: 'Support',  body: 'Rent rebates and help for older Australians.',       to: { name: 'renter-support' } },
-];
-
 const coverageStats = [
   { number: '525+', desc: 'Victorian SA2 regions' },
   { number: '6',    desc: 'data categories per area' },
@@ -461,7 +449,7 @@ const steps = [
   {
     num: '01',
     icon: '🔍',
-    title: 'Search for a town',
+    title: 'Search for a suburb',
     body: 'Type a Victorian suburb name or 4-digit postcode. Results show immediately.',
   },
   {
@@ -519,23 +507,38 @@ const ICON_CARE = `
           fill="currentColor"/>
   </svg>
 `;
+const ICON_COMPARE = `
+  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <rect x="4"  y="9"  width="10" height="18" fill="currentColor"/>
+    <rect x="18" y="4"  width="10" height="23" stroke="currentColor" stroke-width="2"/>
+  </svg>
+`;
+const ICON_SUPPORT = `
+  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path d="M4 15 L16 5 L28 15 L28 28 L4 28 Z"
+          stroke="currentColor" stroke-width="2" fill="none"/>
+    <text x="16" y="24" text-anchor="middle"
+          font-family="Bitter, Georgia, serif" font-size="13" font-weight="800"
+          fill="currentColor">$</text>
+  </svg>
+`;
 
 const tools = [
   {
     key:   'map',
     title: 'Interactive map',
-    body:  "Browse Victoria's 79 LGAs in one view. Switch layers between isolation, affordability and health-service access.",
+    body:  "Browse every Victorian area in one view. Switch layers between affordability, isolation, healthcare and 2026 service pressure.",
     cta:   'Open map',
     to:    { name: 'map' },
     icon:  ICON_MAP,
   },
   {
-    key:   'isolation',
-    title: 'Isolation dashboard',
-    body:  'See an area\'s Community Connectedness Score and compare up to three places side by side.',
-    cta:   'Compare areas',
-    to:    { name: 'isolation' },
-    icon:  ICON_ISOLATION,
+    key:   'compare',
+    title: 'Compare areas',
+    body:  'Put 2-4 suburbs side by side and see which one wins on rent, healthcare, community life and safety.',
+    cta:   'Open the comparison',
+    to:    { name: 'compare' },
+    icon:  ICON_COMPARE,
   },
   {
     key:   'affordability',
@@ -544,6 +547,14 @@ const tools = [
     cta:   'Try the calculator',
     to:    { name: 'affordability' },
     icon:  ICON_AFFORD,
+  },
+  {
+    key:   'isolation',
+    title: 'Community life',
+    body:  "See an area's Community Connectedness Score, volunteering rate and nearby places to gather.",
+    cta:   'Open the dashboard',
+    to:    { name: 'isolation' },
+    icon:  ICON_ISOLATION,
   },
   {
     key:   'health-gap',
@@ -557,19 +568,30 @@ const tools = [
     key:   'care',
     title: 'Care navigator',
     body:  'A short questionnaire that points you to the right care service, with a separate path for carers.',
-    cta:   'Start',
+    cta:   'Start the quiz',
     to:    { name: 'care-navigator' },
     icon:  ICON_CARE,
+  },
+  {
+    key:   'support',
+    title: 'Renter support',
+    body:  'Rent assistance, bond loans and tenancy programs for older Victorians who are renting.',
+    cta:   'See programs',
+    to:    { name: 'renter-support' },
+    icon:  ICON_SUPPORT,
   },
 ];
 
 const dataSources = [
-  { name: 'ABS Census 2021',         desc: 'Population, income, household composition, and health condition data at SA2 level.' },
-  { name: 'SEIFA 2021',              desc: 'Socio-economic advantage and disadvantage scores by area.' },
-  { name: 'AIHW 2024',              desc: 'Aged care places, home care packages, and health service data.' },
-  { name: 'GEN Aged Care',           desc: 'Residential care places and home care packages at LGA level.' },
-  { name: 'Crime Statistics Agency', desc: 'Recorded offence rates and family violence data for Victorian LGAs.' },
-  { name: 'OpenStreetMap',           desc: 'GP clinics, hospitals, pharmacies, and community facilities.' },
+  { name: 'ABS Census 2021',                    desc: 'Population, income, household composition and chronic-condition data at SA2 level.' },
+  { name: 'SEIFA 2021',                         desc: 'Socio-economic advantage and disadvantage indexes by area.' },
+  { name: 'DFFH Rental Report (Sep 2025)',      desc: 'Median weekly rent by suburb. Sep 2025 release from the Victorian Department of Families, Fairness and Housing.' },
+  { name: 'AIHW 2024',                          desc: 'Health service usage and hospital activity.' },
+  { name: 'GEN Aged Care',                      desc: 'Residential aged care places and home care packages at LGA level.' },
+  { name: 'Crime Statistics Agency Victoria',   desc: 'Recorded offence rates and family violence data by LGA.' },
+  { name: 'National Health Services Directory', desc: 'GP clinics, hospitals, pharmacies, community health centres and aged-care facilities.' },
+  { name: 'Victorian Government open data',     desc: 'Libraries, community centres, sports clubs, places of worship, cultural venues, swimming pools and police stations.' },
+  { name: '2026 service pressure forecast',     desc: 'Our 2026 demand forecast for GP, hospital, aged-care and pharmacy services. Built in-house.' },
 ];
 
 // Scroll-reveal using IntersectionObserver - triggers once per element
@@ -610,9 +632,10 @@ async function handleSearch() {
   clearTimeout(debounceTimer);
   searched.value = true;
   await store.search(q);
-  if (store.searchResults.length === 1) {
-    goToArea(store.searchResults[0].sa2_code);
-  }
+  // Single-match auto-navigate was removed: users want to type a few
+  // suburbs in a row to compare before committing to a dashboard.
+  // The user always has to click a result to open it now, even if
+  // there is only one.
 }
 
 function goToArea(sa2Code) {
@@ -634,6 +657,18 @@ function postcodeLabel(area) {
   if (list.length === 0) return area.postcode || '';
   if (list.length <= 3) return list.join(', ');
   return `${list.slice(0, 3).join(', ')} +${list.length - 3}`;
+}
+
+// Smooth-scroll to the tools section when the user clicks the cue.
+// Honours prefers-reduced-motion (jumps instantly instead of animating).
+function scrollToTools() {
+  const target = document.getElementById('explore-tools');
+  if (!target) return;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({
+    behavior: reduceMotion ? 'auto' : 'smooth',
+    block:    'start',
+  });
 }
 </script>
 
@@ -1139,94 +1174,66 @@ function postcodeLabel(area) {
   padding-top: 14px;
 }
 
-/* ── Quick tools strip ────────────────────────────────────────────────────── */
-.quick-tools {
-  background: var(--white);
-  border-top: 2px solid var(--black);
-  border-bottom: 2px solid var(--black);
-  padding: 36px 48px;
-}
-.quick-tools-h {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 800;
-  margin: 0 0 18px;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  color: var(--muted);
-  text-align: center;
-  letter-spacing: 0.12em;
-}
-.quick-tools-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 12px;
-  max-width: 1200px;
-  margin-left: auto;
-  margin-right: auto;
-}
-.quick-tool {
-  --accent: var(--rust);
+/* ── Scroll cue (between hero and quick-tools) ──────────────────────────── */
+.scroll-cue-wrap {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  justify-content: center;
+  padding: 18px 24px 14px;
   background: var(--bg);
-  border: 2px solid var(--black);
-  border-radius: 4px;
-  padding: 14px 16px 12px;
-  text-decoration: none;
-  color: var(--black);
-  position: relative;
-  min-height: 96px;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s;
 }
-.quick-tool[data-tool="explore"]  { --accent: #2D4B8E; }
-.quick-tool[data-tool="compare"]  { --accent: #BE3B1C; }
-.quick-tool[data-tool="budget"]   { --accent: #A05010; }
-.quick-tool[data-tool="connect"]  { --accent: #5C4030; }
-.quick-tool[data-tool="coverage"] { --accent: #256840; }
-.quick-tool[data-tool="guide"]    { --accent: #7A2C1E; }
-.quick-tool[data-tool="support"]  { --accent: #2B5420; }
-.quick-tool::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; bottom: 0;
-  width: 4px;
-  background: var(--accent);
-}
-.quick-tool:hover {
-  background: var(--white);
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--black);
-}
-.quick-tool:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-.quick-tool-title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.05rem;
-  letter-spacing: -0.01em;
-  color: var(--accent);
-}
-.quick-tool-body {
-  font-size: 0.85rem;
+
+.scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 10px 20px;
+  background: transparent;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
   color: var(--muted);
-  line-height: 1.45;
-  flex: 1;
-}
-.quick-tool-arrow {
-  align-self: flex-end;
-  color: var(--accent);
-  font-size: 1rem;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 0.84rem;
   font-weight: 700;
-  transition: transform 0.14s ease;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
 }
-.quick-tool:hover .quick-tool-arrow { transform: translateX(3px); }
+
+.scroll-cue:hover {
+  color: var(--rust);
+  border-color: var(--rust);
+  background: var(--white);
+  transform: translateY(1px);
+}
+
+.scroll-cue:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 3px;
+}
+
+.scroll-cue-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rust);
+  animation: scroll-cue-bounce 1.8s ease-in-out infinite;
+}
+
+@keyframes scroll-cue-bounce {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(4px); }
+}
+
+@media (max-width: 560px) {
+  .scroll-cue-wrap { padding: 14px 16px 10px; }
+  .scroll-cue       { padding: 9px 14px 9px 16px; font-size: 0.78rem; gap: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue-arrow { animation: none; }
+  .scroll-cue       { transition: none; }
+}
 
 /* ── Scope band ───────────────────────────────────────────────────────────── */
 .scope-band {

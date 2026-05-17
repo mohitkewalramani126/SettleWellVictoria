@@ -4,8 +4,10 @@ const db = require('../db');
 // community_scores; the descriptive metadata lives in cluster_profiles.
 
 async function fetchAreaCluster(sa2Code) {
+  // Migration 029 dropped community_scores.cluster_label; the label
+  // now lives only in cluster_profiles, joined via cluster_id.
   const result = await db.query(
-    `SELECT cs.cluster_id, cs.cluster_label,
+    `SELECT cs.cluster_id, cp.cluster_label,
             cp.mean_ccs, cp.mean_was, cp.mean_transport,
             cp.mean_poi_count, cp.mean_gp_per_1000, cp.sa2_count
      FROM community_scores cs
@@ -47,11 +49,13 @@ async function getAreaCluster(sa2Code) {
 }
 
 async function getClusterLayer() {
+  // cluster_label joined from cluster_profiles (migration 029).
   const result = await db.query(
-    `SELECT sa2_code, cluster_id, cluster_label
-     FROM community_scores
-     WHERE cluster_id IS NOT NULL AND cluster_id > 0
-     ORDER BY sa2_code`
+    `SELECT cs.sa2_code, cs.cluster_id, cp.cluster_label
+     FROM community_scores cs
+     LEFT JOIN cluster_profiles cp ON cp.cluster_id = cs.cluster_id
+     WHERE cs.cluster_id IS NOT NULL AND cs.cluster_id > 0
+     ORDER BY cs.sa2_code`
   );
   return result.rows;
 }

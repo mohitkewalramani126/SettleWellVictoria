@@ -34,10 +34,13 @@ async function fetchAllPrograms({ region } = {}) {
 
 async function resolveLga(sa2Code) {
   if (!sa2Code) return null;
+  // Migration 029 dropped sa2_lga_map.lga_name; join lga_dimension
+  // on lga_code for the name now.
   const result = await db.query(
-    `SELECT lga_code, lga_name
-     FROM sa2_lga_map
-     WHERE sa2_code = $1`,
+    `SELECT slm.lga_code, ld.lga_name
+     FROM sa2_lga_map slm
+     LEFT JOIN lga_dimension ld ON ld.lga_code = slm.lga_code
+     WHERE slm.sa2_code = $1`,
     [sa2Code]
   );
   return result.rows[0] || null;

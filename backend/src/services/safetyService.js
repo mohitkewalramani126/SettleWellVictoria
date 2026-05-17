@@ -5,7 +5,7 @@ const METRO_BASELINE_KEY = 'safety_total_offences';
 async function fetchAreaSafety(sa2Code) {
   const result = await db.query(
     `SELECT p.sa2_code, p.sa2_name,
-            slm.lga_code, slm.lga_name,
+            slm.lga_code, ld.lga_name,
             sm.crime_data_period,
             sm.total_offences_per_100k,
             sm.property_crime_rate,
@@ -14,6 +14,7 @@ async function fetchAreaSafety(sa2Code) {
             sm.safety_score
      FROM sa2_profile p
      LEFT JOIN sa2_lga_map slm ON slm.sa2_code = p.sa2_code
+     LEFT JOIN lga_dimension ld ON ld.lga_code = slm.lga_code
      LEFT JOIN safety_metrics sm ON sm.lga_code = slm.lga_code
      WHERE p.sa2_code = $1`,
     [sa2Code]

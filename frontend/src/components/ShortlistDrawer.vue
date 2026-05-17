@@ -64,7 +64,7 @@
         <div v-else class="empty">
           <p class="empty-head">Nothing in your shortlist yet.</p>
           <p class="empty-body">
-            Open a town's dashboard and tap "Add to shortlist" to start
+            Open a suburb's dashboard and tap "Add to shortlist" to start
             comparing.
           </p>
         </div>

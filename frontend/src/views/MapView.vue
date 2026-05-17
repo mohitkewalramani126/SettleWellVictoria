@@ -27,37 +27,63 @@
         <p class="lede anim-lede">
           Switch between isolation, affordability, health access,
           aged-care capacity and SEIFA disadvantage across Victoria's
-          79 LGAs. Toggle facility pins to see what is on the ground,
-          and use the filter to grey out areas that do not meet your
-          minimums.
+          79 Local Government Areas (LGAs). Toggle facility pins to
+          see what is on the ground, and use the filter to grey out
+          areas that do not meet your minimums.
         </p>
       </header>
 
       <div class="controls" role="toolbar" aria-label="Map controls">
-        <MapLayerToggle v-model="activeLayer" />
+        <!-- Row 1: layer toggle always gets its own row so the
+             facility + pin-display controls below it sit in a
+             consistent place across every layer. Earlier behaviour
+             let narrow layers (Safety has one facility type, Aged
+             care has two) wrap their toggles up next to the layer
+             buttons, which made the controls feel different per
+             layer. -->
+        <div class="controls-row controls-row-primary">
+          <MapLayerToggle v-model="activeLayer" />
+        </div>
 
-        <a
-          v-if="activeLayer === 'forecast-pressure'"
-          class="csv-btn"
-          :href="forecastCsvUrl"
-          download
-          aria-label="Download the 2026 health-service pressure forecast as CSV"
+        <div
+          v-if="facilityOptions.length || activeLayer === 'forecast-pressure'"
+          class="controls-row controls-row-secondary"
         >
-          <span class="csv-icon" aria-hidden="true">↓</span>
-          Export forecast CSV
-        </a>
+          <fieldset v-if="facilityOptions.length" class="facility-toggle">
+            <legend>Show facilities</legend>
+            <label v-for="opt in facilityOptions" :key="opt.key">
+              <input
+                type="checkbox"
+                :value="opt.key"
+                v-model="selectedFacilityTypes"
+              />
+              <span>{{ opt.label }}</span>
+            </label>
+          </fieldset>
 
-        <fieldset v-if="facilityOptions.length" class="facility-toggle">
-          <legend>Show facilities</legend>
-          <label v-for="opt in facilityOptions" :key="opt.key">
-            <input
-              type="checkbox"
-              :value="opt.key"
-              v-model="selectedFacilityTypes"
-            />
-            <span>{{ opt.label }}</span>
-          </label>
-        </fieldset>
+          <fieldset v-if="facilityOptions.length" class="cluster-toggle" role="radiogroup" aria-label="How to display pins">
+            <legend>Pin display</legend>
+            <label class="cluster-opt" :class="{ active: groupMarkers }">
+              <input type="radio" :value="true"  v-model="groupMarkers" />
+              <span>Group nearby pins</span>
+            </label>
+            <label class="cluster-opt" :class="{ active: !groupMarkers }">
+              <input type="radio" :value="false" v-model="groupMarkers" />
+              <span>Show every pin</span>
+            </label>
+          </fieldset>
+
+          <a
+            v-if="activeLayer === 'forecast-pressure'"
+            class="csv-btn"
+            :href="forecastCsvUrl"
+            download
+            aria-label="Download the 2026 health-service pressure forecast as CSV"
+          >
+            <span class="csv-icon" aria-hidden="true">↓</span>
+            Export forecast CSV
+          </a>
+        </div>
       </div>
 
       <!-- AC2.4.6/7/8 - filter controls + live qualifying count, with
@@ -104,12 +130,28 @@
         </div>
       </fieldset>
 
+      <!-- Geography legend - explains the two grains used on the map
+           (LGA = council, SA2 = smaller suburb-level ABS geography)
+           so first-time visitors aren't confused when polygons change
+           size between layers. Always visible above the map. -->
+      <div class="geo-hint" role="note" aria-label="What LGA and SA2 mean">
+        <span class="geo-hint-icon" aria-hidden="true">i</span>
+        <p class="geo-hint-text">
+          <strong>LGA</strong> = Local Government Area (Victoria's 79
+          councils, like Ballarat or Yarra Ranges).
+          <strong>SA2</strong> = Statistical Area Level 2 (smaller ABS
+          geographies inside each LGA, roughly suburb-sized).
+          The Communities and Future Demand layers use SA2. Everything
+          else is at LGA level.
+        </p>
+      </div>
+
       <div class="map-wrap" :class="{ loading: loading }">
         <p v-if="loadError" class="banner error" role="alert">
           {{ loadError }}
         </p>
         <p v-else-if="!boundaries && loading" class="banner" role="status">
-          Loading boundaries
+          Loading the map…
         </p>
 
         <LeafletMap
@@ -119,6 +161,7 @@
           :facilities="facilities"
           :active-layer="activeLayer"
           :dimmed-codes="dimmedCodes"
+          :group-markers="groupMarkers"
           @select-lga="onSelectLga"
           @select-sa2="onSelectSa2"
           @viewport-change="onViewportChange"
@@ -167,7 +210,7 @@
 
       <NextStepsRow
         :links="[
-          { label: 'Search a specific town', body: 'Type a suburb or 4-digit postcode', icon: '🔍', accent: 'rust', to: { name: 'home' } },
+          { label: 'Search a specific suburb', body: 'Type a suburb or 4-digit postcode', icon: '🔍', accent: 'rust', to: { name: 'home' } },
           { label: 'Compare areas side by side', body: 'Pick a handful and weigh up the trade-offs', icon: '⇆', accent: 'blue', to: { name: 'compare' } },
           { label: 'Find rent help', body: 'Programs for older Victorian renters', icon: '$', accent: 'green', to: { name: 'renter-support' } },
         ]"
@@ -200,9 +243,17 @@ const activeLayer    = ref('isolation');
 const lgaBoundaries  = ref(null);
 const sa2Boundaries  = ref(null);
 const layerData      = ref(null);
-const boundaries     = computed(() =>
-  layerData.value?.grain === 'sa2' ? sa2Boundaries.value : lgaBoundaries.value
-);
+// Boundaries follow the active layer's grain, but only while layerData
+// is populated. When we're mid-switch (layerData reset to null) we drop
+// the boundaries too so renderGeo clears the rendered polygons instead
+// of leaving the previous layer's shapes on screen until the new fetch
+// lands. Without this, switching Safety → Communities used to flash
+// "every polygon is no-data" because the SA2 values were being keyed
+// against the still-mounted LGA polygons.
+const boundaries     = computed(() => {
+  if (!layerData.value) return null;
+  return layerData.value.grain === 'sa2' ? sa2Boundaries.value : lgaBoundaries.value;
+});
 // Facilities are cached by id so pins seen on earlier pans are not dropped
 // when the user moves to a new viewport. The /api/map/facilities endpoint
 // returns at most 200 points per call, so without this merge a single pan
@@ -257,6 +308,14 @@ const facilityOptions = computed(() =>
 );
 
 const selectedFacilityTypes = ref([...facilityCfg(activeLayer.value).defaults]);
+// Track the prior selection so we can diff and drop cached pins for
+// types the user just deselected, without refetching everything.
+let prevSelectedTypes = [...selectedFacilityTypes.value];
+// Group nearby pins by default. Older users on a Melbourne-wide view
+// were getting a wall of overlapping markers; the cluster bubbles keep
+// counts legible and let them click to drill in. The toggle lets power
+// users flip back to raw pins.
+const groupMarkers = ref(true);
 let viewportBbox = null;
 
 // Filter state - rehydrate from sessionStorage so the filter survives
@@ -337,16 +396,29 @@ onMounted(async () => {
 });
 
 watch(activeLayer, (next) => {
-  // Pins from the previous layer's types may be irrelevant under the new
-  // layer's choropleth, and the type list itself shifts - so reset both.
+  // Layer changes invalidate every cached pin: the new layer's
+  // facility cfg likely differs, and the previous layer's pin types
+  // may not be in the new option list at all.
   facilityCache.value = new Map();
   selectedFacilityTypes.value = [...facilityCfg(next).defaults];
+  prevSelectedTypes = [...selectedFacilityTypes.value];
   loadLayer();
 });
-// Reset the cache before reloading when the user changes the facility-type
-// selection - otherwise a deselected type would stay pinned on the map.
-watch(selectedFacilityTypes, () => {
-  facilityCache.value = new Map();
+// On facility-type selection change, only remove pins for the types
+// the user actually deselected. Newly-added types get fetched in
+// loadFacilities() and merged. This avoids the iter3 bug where every
+// type change wiped the cache and the per-call 200-row cap on the
+// combined fetch silently dropped pins for less-numerous types.
+watch(selectedFacilityTypes, (next) => {
+  const dropped = new Set(prevSelectedTypes.filter(t => !next.includes(t)));
+  if (dropped.size) {
+    const kept = new Map();
+    for (const [id, f] of facilityCache.value.entries()) {
+      if (!dropped.has(f.type)) kept.set(id, f);
+    }
+    facilityCache.value = kept;
+  }
+  prevSelectedTypes = [...next];
   loadFacilities();
 }, { deep: true });
 
@@ -380,13 +452,30 @@ async function ensureSa2Boundaries() {
   }
 }
 
+// Monotonic request id so a slow response for a previously-active
+// layer can't overwrite the data of the now-active layer. Earlier
+// behaviour: click Safety → click Communities quickly → if Safety's
+// response landed after Communities', the map went back to Safety
+// while activeLayer said Communities.
+let layerRequestId = 0;
+
 async function loadLayer() {
+  const requestId = ++layerRequestId;
+  const target    = activeLayer.value;
+  // Drop the previous layer's data immediately so the map clears
+  // between layers instead of showing stale shapes during the fetch.
+  layerData.value = null;
+  loading.value   = true;
   try {
-    const next = await api.getMapLayer(activeLayer.value);
+    const next = await api.getMapLayer(target);
+    if (requestId !== layerRequestId) return;
     if (next?.grain === 'sa2') await ensureSa2Boundaries();
+    if (requestId !== layerRequestId) return;
     layerData.value = next;
   } catch {
-    layerData.value = null;
+    if (requestId === layerRequestId) layerData.value = null;
+  } finally {
+    if (requestId === layerRequestId) loading.value = false;
   }
 }
 
@@ -420,20 +509,23 @@ async function loadFacilities() {
     facilityCache.value = new Map();
     return;
   }
-  try {
-    const params = { types: selectedFacilityTypes.value.join(',') };
+  // One request per selected type so the API's 200-row cap applies
+  // per type instead of being shared across the whole selection.
+  // Combined fetches would silently drop pins for the types whose
+  // facility_id range the DB happens to scan last.
+  const requests = selectedFacilityTypes.value.map(type => {
+    const params = { types: type };
     if (viewportBbox) params.bbox = viewportBbox.join(',');
-    const res = await api.getMapFacilities(params);
-    // Merge into the cache so earlier pins survive subsequent pans.
-    const next = new Map(facilityCache.value);
+    return api.getMapFacilities(params).catch(() => ({ facilities: [] }));
+  });
+  const responses = await Promise.all(requests);
+  const next = new Map(facilityCache.value);
+  for (const res of responses) {
     for (const f of (res.facilities || [])) {
       if (f.id != null) next.set(f.id, f);
     }
-    facilityCache.value = next;
-  } catch {
-    // Keep whatever pins are already cached; failure on a single pan
-    // shouldn't blank the map.
   }
+  facilityCache.value = next;
 }
 
 async function onSelectLga(payload) {
@@ -569,10 +661,15 @@ h1 {
 
 .controls {
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.controls-row {
+  display: flex;
   gap: 18px;
   flex-wrap: wrap;
   align-items: flex-start;
-  margin-bottom: 14px;
 }
 
 .csv-btn {
@@ -646,6 +743,58 @@ h1 {
   outline-offset: 2px;
 }
 
+/* Cluster toggle - sits next to the facility-type checkboxes. Reads
+   as a segmented control rather than checkboxes so it's obvious only
+   one mode is active at a time. */
+.cluster-toggle {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cluster-toggle legend {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0 6px;
+}
+.cluster-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--black);
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  min-height: 36px;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.cluster-opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.cluster-opt:hover { background: var(--surface); }
+.cluster-opt.active {
+  background: var(--black);
+  color: #FFFFFF;
+  border-color: var(--black);
+}
+.cluster-opt:focus-within {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+
 /* Filter bar: sits between the layer/facility toggles and the map. */
 .filter-bar {
   border: 1px solid var(--border);
@@ -699,6 +848,51 @@ h1 {
   font-size: 1.15rem;
   color: var(--rust);
   font-variant-numeric: tabular-nums;
+}
+
+/* ── Geography hint (LGA + SA2 explainer) ────────────────────────────────── */
+.geo-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #FAFAF8;
+  border: 1px solid #E0DAD4;
+  border-left: 4px solid #2D4B8E;
+  border-radius: 4px;
+}
+.geo-hint-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  background: #2D4B8E;
+  color: #FFFFFF;
+  border-radius: 50%;
+  font-family: 'Bitter', Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 0.82rem;
+  line-height: 1;
+}
+.geo-hint-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #181410;
+}
+.geo-hint-text strong {
+  color: #2D4B8E;
+  font-weight: 800;
+}
+
+@media (max-width: 640px) {
+  .geo-hint        { padding: 10px 12px; gap: 10px; }
+  .geo-hint-text   { font-size: 0.84rem; }
 }
 
 .map-wrap {

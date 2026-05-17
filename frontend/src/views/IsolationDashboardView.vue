@@ -78,12 +78,12 @@
         <p class="empty-head">We couldn't load community scores</p>
         <p class="empty-body">
           The data server didn't respond. Refresh in a moment, or pick
-          a different town.
+          a different suburb.
         </p>
         <p class="empty-tech">{{ error }}</p>
         <div class="empty-actions">
           <button class="primary-link" type="button" @click="loadAll">Try again</button>
-          <RouterLink :to="{ name: 'home' }" class="primary-link secondary">Search another town</RouterLink>
+          <RouterLink :to="{ name: 'home' }" class="primary-link secondary">Search another suburb</RouterLink>
         </div>
       </section>
 
@@ -93,24 +93,16 @@
           <IsolationScorePanel :data="primary" />
         </div>
 
-        <!-- Methodology accordion: button toggles a plain-language
-             explanation of how the CCS is built. AC2.1.5. -->
+        <!-- Methodology section: visible by default. Older users were
+             missing the explanation when it sat behind a toggle, so
+             it now sits inline as a regular dashboard section. -->
         <section class="methodology scroll-reveal" aria-labelledby="method-h">
-          <button
-            type="button"
-            class="method-toggle"
-            :aria-expanded="methodOpen ? 'true' : 'false'"
-            aria-controls="method-body"
-            @click="methodOpen = !methodOpen"
-          >
-            <span id="method-h">How is this score calculated?</span>
-            <span class="method-chevron" :class="{ open: methodOpen }" aria-hidden="true">▾</span>
-          </button>
-          <div v-show="methodOpen" id="method-body" class="method-body">
+          <h2 id="method-h" class="method-h2">How this score is built</h2>
+          <div id="method-body" class="method-body">
             <p>
               The Community Connectedness Score is a 0 to 100 reading
               of how supported people are likely to feel in an area. It
-              combines five things:
+              combines four things:
             </p>
             <ul class="method-list">
               <li>
@@ -126,7 +118,7 @@
               <li>
                 <strong>Community POIs</strong> within the SA2:
                 libraries, community centres, sports clubs and places
-                of worship, sourced from OpenStreetMap (35% combined).
+                of worship, sourced from Victorian Government open data (35% combined).
               </li>
               <li>
                 <strong>Public transport frequency</strong> from PTV
@@ -211,7 +203,7 @@
         :links="[
           { label: 'See healthcare access here', body: 'GP, hospital, pharmacy and aged care nearby', icon: '+', accent: 'green', to: { name: 'health-gap', params: { sa2_code: sa2Code } } },
           { label: 'Check rent affordability', body: 'How far the Age Pension stretches in each area', icon: '$', accent: 'amber', to: { name: 'affordability' } },
-          { label: 'Compare areas side by side', body: 'Put up to four towns next to each other', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Compare areas side by side', body: 'Put up to four suburbs next to each other', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
         ]"
       />
     </main>
@@ -257,7 +249,6 @@ const compareCodes = computed(() => {
 });
 
 const primary      = ref(null);
-const methodOpen   = ref(false);
 const compareAreas = ref([]);
 const loading      = ref(false);
 const error        = ref(null);
@@ -566,33 +557,15 @@ h1 {
   border-radius: 6px;
   overflow: hidden;
 }
-.method-toggle {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  background: none;
-  border: 0;
-  padding: 16px 24px;
+.method-h2 {
+  margin: 0;
+  padding: 16px 24px 12px;
   font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--black);
-  cursor: pointer;
-  text-align: left;
-  min-height: 56px;
 }
-.method-toggle:hover { background: var(--surface); color: var(--rust); }
-.method-toggle:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: -2px;
-}
-.method-chevron {
-  font-size: 1.1rem;
-  color: var(--muted);
-  transition: transform 0.2s ease;
-}
-.method-chevron.open { transform: rotate(180deg); color: var(--rust); }
 
 .method-body {
   padding: 4px 24px 22px;

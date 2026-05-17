@@ -104,6 +104,20 @@
       </div>
     </div>
 
+    <!-- Sticky in-page quick-nav. Sits just below the global navbar
+         once the user scrolls past the area hero. Four jumps cover
+         the suburb dashboard's main concerns; the metrics row at the
+         top of the dashboard doesn't get a tab because it's already
+         the first thing the user sees. -->
+    <nav class="dashboard-quicknav" aria-label="Jump to a section">
+      <div class="quicknav-inner">
+        <button type="button" class="quicknav-btn" @click="scrollToSection('healthcare')">Healthcare</button>
+        <button type="button" class="quicknav-btn" @click="scrollToSection('safety')">Safety</button>
+        <button type="button" class="quicknav-btn" @click="scrollToSection('rent')">Rent</button>
+        <button type="button" class="quicknav-btn" @click="scrollToSection('compare')">Compare</button>
+      </div>
+    </nav>
+
     <main id="main-content" class="dashboard">
 
       <!-- Quick insight -->
@@ -150,7 +164,7 @@
       </div>
 
       <!-- Healthcare services -->
-      <section class="content-section anim-3" aria-labelledby="healthcare-heading">
+      <section id="healthcare" class="content-section anim-3" aria-labelledby="healthcare-heading">
         <div class="section-head">
           <span class="section-icon" aria-hidden="true">🏥</span>
           <div>
@@ -198,14 +212,16 @@
            the wider Stats strip; pulls LGA-grain crime stats + safety score
            from /api/safety with neutral language only (no traffic-light red,
            no "high crime" phrasing - AC3.2.5). -->
-      <SafetySection
-        class="anim-3"
-        :sa2-code="area.sa2_code"
-        :police-count="area.facilities?.police_station ?? null"
-      />
+      <div id="safety">
+        <SafetySection
+          class="anim-3"
+          :sa2-code="area.sa2_code"
+          :police-count="area.facilities?.police_station ?? null"
+        />
+      </div>
 
       <!-- Stats strip -->
-      <div class="about-strip anim-4" role="complementary" aria-label="Area statistics">
+      <div id="rent" class="about-strip anim-4" role="complementary" aria-label="Area statistics">
         <div class="about-stat">
           <span class="about-icon" aria-hidden="true">💵</span>
           <span class="about-label">Median weekly rent</span>
@@ -232,6 +248,7 @@
       <!-- Compare CTA - links through to the isolation page where the
            side-by-side comparison tool lives. -->
       <RouterLink
+        id="compare"
         :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
         class="compare-cta anim-4"
         aria-label="Compare this area with others"
@@ -252,19 +269,19 @@
         <p class="context-body">
           Scores run from 0 to 100 and compare this area against all other Victorian SA2 regions.
           A score of 70 means this area sits in the top 30% statewide for that measure.
-          All figures come from ABS Census 2021, AIHW 2024, and OpenStreetMap data.
+          All figures come from ABS Census 2021, AIHW 2024, DFFH 2025 and the National Health Services Directory.
         </p>
       </div>
 
       <p class="source-note">
-        ABS Census 2021 · AIHW 2024 · GEN Aged Care · OpenStreetMap contributors
+        ABS Census 2021 · AIHW 2024 · GEN Aged Care · DFFH Sep 2025 · National Health Services Directory
       </p>
 
       <NextStepsRow
         :links="[
-          { label: 'Compare this area', body: 'Add another town and see them side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
-          { label: 'See programs you may qualify for', body: 'Rent rebates, bond loans and support services', icon: '$', accent: 'green', to: { name: 'renter-support' } },
-          { label: 'Open the map', body: 'Browse every Victorian area visually', icon: '◎', accent: 'blue', to: { name: 'map' } },
+          { label: 'Compare this area', body: 'Add another suburb and see them side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Community life here', body: 'Connectedness, volunteering and places to gather', icon: '◇', accent: 'brown', to: { name: 'isolation', params: { sa2_code: area.sa2_code } } },
+          { label: 'Healthcare access here', body: 'GP, hospital, pharmacy and aged care nearby', icon: '+', accent: 'green', to: { name: 'health-gap', params: { sa2_code: area.sa2_code } } },
         ]"
       />
 
@@ -290,7 +307,7 @@
         outside Victoria, or the link you followed might be out of date.
       </p>
       <div class="state-actions">
-        <RouterLink :to="{ name: 'home' }" class="retry-btn">Search a town</RouterLink>
+        <RouterLink :to="{ name: 'home' }" class="retry-btn">Search a suburb</RouterLink>
         <RouterLink :to="{ name: 'map' }" class="retry-btn secondary">Open the map</RouterLink>
       </div>
     </main>
@@ -324,6 +341,18 @@ function goBack() {
   // Browser-back when there's history to return to; otherwise home.
   if (window.history.length > 1) router.back();
   else router.push('/');
+}
+
+// Quick-nav jump. Honours prefers-reduced-motion. Offsets the scroll
+// by a few pixels so the section heading isn't tucked right under the
+// sticky quick-nav bar after the jump lands.
+const QUICKNAV_SCROLL_OFFSET = 132;
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const top = el.getBoundingClientRect().top + window.scrollY - QUICKNAV_SCROLL_OFFSET;
+  window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
 }
 
 onMounted(() => store.fetchArea(route.params.sa2_code));
@@ -591,6 +620,82 @@ function pharmacyStatusLabel(count) {
   display: block;
   user-select: none;
   font-family: var(--font-display);
+}
+
+/* ── Dashboard quick-nav ──────────────────────────────────────────────────── */
+.dashboard-quicknav {
+  position: sticky;
+  top: 72px;            /* sits under the global navbar */
+  z-index: 90;          /* below the global navbar (z-100) */
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 12px rgba(24,20,16,0.06);
+}
+.quicknav-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 10px 24px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.quicknav-inner::-webkit-scrollbar { display: none; }
+
+.quicknav-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--black);
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 36px;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.quicknav-btn:hover {
+  background: var(--white);
+  border-color: var(--rust);
+  color: var(--rust);
+}
+.quicknav-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .dashboard-quicknav { top: 64px; }     /* mobile navbar is shorter */
+  .quicknav-inner     { padding: 8px 16px; gap: 4px; }
+  .quicknav-btn       { padding: 7px 14px; font-size: 0.85rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quicknav-btn { transition: none; }
+}
+
+/* Ensure deep links and quick-nav scrolls land below the sticky nav. */
+:target,
+#healthcare,
+#safety,
+#rent,
+#compare {
+  scroll-margin-top: 132px;
+}
+
+@media (max-width: 640px) {
+  :target,
+  #healthcare,
+  #safety,
+  #rent,
+  #compare {
+    scroll-margin-top: 116px;
+  }
 }
 
 /* ── Dashboard container ──────────────────────────────────────────────────── */

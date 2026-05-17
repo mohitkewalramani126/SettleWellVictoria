@@ -44,12 +44,15 @@ function resolveFacilityType(type) {
 
 async function getLgaBoundaries(req, res, next) {
   try {
+    // Migration 029 dropped lga_geometry.lga_name; the name now lives
+    // only in lga_dimension, joined via lga_code.
     const result = await db.query(
-      `SELECT lga_code, lga_name,
-              ST_AsGeoJSON(geom_simplified)::json AS geometry,
-              bbox_min_lng, bbox_min_lat, bbox_max_lng, bbox_max_lat
-       FROM lga_geometry
-       ORDER BY lga_name`
+      `SELECT g.lga_code, ld.lga_name,
+              ST_AsGeoJSON(g.geom_simplified)::json AS geometry,
+              g.bbox_min_lng, g.bbox_min_lat, g.bbox_max_lng, g.bbox_max_lat
+       FROM lga_geometry g
+       LEFT JOIN lga_dimension ld ON ld.lga_code = g.lga_code
+       ORDER BY ld.lga_name`
     );
 
     const features = result.rows.map(row => ({
