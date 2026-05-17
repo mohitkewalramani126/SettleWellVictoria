@@ -30,8 +30,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Images never overflow their container — common mobile-break cause. */
-img, picture, video, canvas, svg {
+/* Images never overflow their container — common mobile-break cause.
+   canvas and svg are excluded: Leaflet sizes its canvas renderer via
+   JS and CSS height:auto collapses it to zero, hiding all map polygons. */
+img, picture, video {
   max-width: 100%;
   height: auto;
   display: block;

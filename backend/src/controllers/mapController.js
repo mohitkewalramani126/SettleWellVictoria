@@ -68,6 +68,11 @@ async function getLgaBoundaries(req, res, next) {
       geometry: row.geometry,
     }));
 
+    // No-store: an earlier broken response was being held in the browser
+    // disk cache and re-served via ETag 304s after the SQL was fixed,
+    // leaving the map blank. Boundary payload is small and fetched once
+    // per session, so the caching is not worth the foot-gun.
+    res.set('Cache-Control', 'no-store');
     res.json({
       type: 'FeatureCollection',
       features,
@@ -108,6 +113,7 @@ async function getLayerValues(req, res, next) {
       .map(v => v.value)
       .filter(v => v != null && Number.isFinite(v));
 
+    res.set('Cache-Control', 'no-store');
     res.json({
       layer,
       grain:       'lga',
@@ -124,6 +130,7 @@ async function getLayerValues(req, res, next) {
 }
 
 async function getSa2LayerValues(layer, res) {
+  res.set('Cache-Control', 'no-store');
   if (layer === 'clusters') {
     const rows = await clusterService.getClusterLayer();
     const profiles = await clusterService.listClusterProfiles();
@@ -183,6 +190,7 @@ async function getSa2Boundaries(req, res, next) {
       geometry: row.geometry,
     }));
 
+    res.set('Cache-Control', 'no-store');
     res.json({ type: 'FeatureCollection', features });
   } catch (err) {
     if (err.code === '42P01') {
