@@ -103,20 +103,50 @@
             <p class="state-body">{{ error }}</p>
           </div>
 
-          <div v-else-if="lastResult.results.length === 0" class="state">
-            <p class="state-head">No areas under that rent cap.</p>
-            <p class="state-body">
-              Few Victorian suburbs have rent under
-              {{ thresholdPct }}% of your income at current market
-              levels. Move the slider up, or drop the filter to see
-              every area ranked by affordability.
-            </p>
-            <div class="state-actions">
-              <button type="button" class="state-btn" @click="showAllAreas">
-                Show every area, ranked by affordability
+          <template v-else-if="lastResult">
+            <!-- Filter toolbar always visible when filter is active, even
+                 on 0-result state, so the slider is reachable. -->
+            <div
+              v-if="filterByShare"
+              class="filter-always-bar"
+              aria-label="Rent share filter controls"
+            >
+              <div class="toolbar-share">
+                <label for="share-slider-top" class="toolbar-share-label">
+                  Showing areas where rent is under <strong>{{ shareInt }}%</strong> of income
+                </label>
+                <input
+                  id="share-slider-top"
+                  v-model.number="shareInt"
+                  type="range"
+                  min="25"
+                  max="60"
+                  step="5"
+                  @change="onShareChange"
+                />
+              </div>
+              <button type="button" class="text-btn small" @click="showAllAreas">
+                Remove cap — show all areas
               </button>
             </div>
-          </div>
+
+            <div v-if="lastResult.results.length === 0" class="state">
+              <p class="state-head">No areas match that rent cap.</p>
+              <p class="state-body">
+                At <strong>{{ shareInt }}%</strong> of your income
+                ({{ formatCurrency(lastResult.max_weekly_rent) }}/week), no Victorian area
+                has a lower median rent. Try moving the slider above to
+                <strong>{{ Math.min(60, shareInt + 5) }}%</strong> or higher, or remove the cap entirely.
+              </p>
+              <div class="state-actions">
+                <button type="button" class="state-btn" @click="shareInt = Math.min(60, shareInt + 5); onShareChange()">
+                  Try {{ Math.min(60, shareInt + 5) }}% instead
+                </button>
+                <button type="button" class="state-btn secondary" @click="showAllAreas">
+                  Show every area
+                </button>
+              </div>
+            </div>
 
           <template v-else>
             <!-- Jump straight to a specific area without scrolling
@@ -309,6 +339,7 @@
                 aria-label="Next page"
               >Next →</button>
             </nav>
+          </template>
           </template>
 
           <p class="disclaimer" v-if="lastResult && lastResult.results.length">
@@ -966,12 +997,34 @@ h1 {
   outline-offset: 2px;
 }
 
+.filter-always-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+.text-btn.small {
+  font-size: 0.82rem;
+  min-height: auto;
+  min-width: auto;
+  padding: 4px 0;
+  white-space: nowrap;
+}
+.state-btn.secondary {
+  background: transparent;
+  color: var(--rust);
+  border: 1.5px solid var(--rust);
+}
+.state-btn.secondary:hover { background: rgba(190,59,28,0.06); }
 .toolbar-share {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding-left: 14px;
-  border-left: 1px solid var(--border);
   min-height: 44px;
 }
 .toolbar-share-label {

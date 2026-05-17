@@ -267,7 +267,9 @@ onMounted(() => {
   map.on('moveend', emitViewport);
   // Cluster cells are computed in container pixels, so the buckets
   // shift on every zoom level - re-render when zoom settles.
-  map.on('zoomend', () => { if (props.groupMarkers) renderFacilities(); });
+  // Re-cluster on every zoom so stale bubble pins don't linger after
+  // zooming in past a cluster's natural break-apart threshold.
+  map.on('zoomend', renderFacilities);
   map.fitBounds(VIC_BOUNDS);
 
   // First-paint sizing fix.
@@ -525,18 +527,22 @@ function makeIcon(type) {
   });
 }
 
-// Grid cell size (pixels) used to group nearby pins at the current
-// zoom. 70px keeps cluster bubbles from overlapping each other while
-// still letting a Melbourne-wide view collapse hundreds of pins into
-// a handful of readable counts.
-const CLUSTER_CELL_PX = 70;
+// Cluster cell shrinks as the user zooms in so individual pins break
+// apart naturally instead of staying grouped at high zoom levels.
+function clusterCellPx() {
+  const z = map?.getZoom() ?? 7;
+  if (z >= 12) return 20;
+  if (z >= 10) return 40;
+  return 70;
+}
 
 function buildClusters(facilities) {
+  const cellPx = clusterCellPx();
   const cells = new Map();
   for (const f of facilities) {
     if (f.lat == null || f.lng == null) continue;
     const p = map.latLngToContainerPoint([f.lat, f.lng]);
-    const key = `${Math.floor(p.x / CLUSTER_CELL_PX)}:${Math.floor(p.y / CLUSTER_CELL_PX)}`;
+    const key = `${Math.floor(p.x / cellPx)}:${Math.floor(p.y / cellPx)}`;
     let bucket = cells.get(key);
     if (!bucket) {
       bucket = [];

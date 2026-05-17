@@ -578,6 +578,10 @@ h1 {
   text-decoration: none;
   margin-top: 6px;
   font-weight: 600;
+  display: inline-block;
+  padding: 4px 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .area-link:hover { color: #FFFFFF; text-decoration: underline; }
 .area-link:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
