@@ -164,62 +164,113 @@
 
         </div>
 
-        <!-- Right column: a live-feel preview of what the dashboard shows -->
-        <aside class="hero-right anim-2" aria-label="What the tool provides">
-          <div class="what-card">
+        <!-- Right column: 3-card sample carousel showing a good, mid and tight area -->
+        <aside class="hero-right anim-2" aria-label="Sample area previews">
+          <div
+            class="sample-carousel"
+            role="region"
+            aria-label="Sample area previews — {{ sampleAreas[carouselIdx].name }}"
+          >
+            <!-- Card stack -->
+            <div class="carousel-track">
+              <div
+                v-for="(card, i) in sampleAreas"
+                :key="card.name"
+                class="what-card"
+                :class="{
+                  'card-active':  i === carouselIdx,
+                  'card-behind':  i === (carouselIdx + 1) % sampleAreas.length,
+                  'card-behind2': i === (carouselIdx + 2) % sampleAreas.length,
+                }"
+                :aria-hidden="i !== carouselIdx ? 'true' : 'false'"
+              >
+                <!-- Photo header with CSS gradient instead of real images -->
+                <div
+                  class="what-photo-header"
+                  :style="{ background: card.gradient }"
+                  aria-hidden="true"
+                >
+                  <div class="what-photo-overlay">
+                    <span class="what-fit-badge" :class="card.fitClass">{{ card.fitLabel }}</span>
+                    <span class="what-photo-label">{{ card.name }}</span>
+                  </div>
+                </div>
 
-            <!-- Photo header - Victorian countryside feel -->
-            <div class="what-photo-header" aria-hidden="true">
-              <div class="what-photo-overlay">
-                <span class="what-photo-label">Sample area · Ballarat Central</span>
+                <div class="what-body">
+                  <div class="preview-scores">
+                    <div class="preview-score">
+                      <span class="preview-score-val" :class="card.rentClass">
+                        {{ card.rentScore }}<span class="preview-denom">/100</span>
+                      </span>
+                      <span class="preview-score-label">Rent affordability</span>
+                    </div>
+                    <div class="preview-score-divider" aria-hidden="true"></div>
+                    <div class="preview-score">
+                      <span class="preview-score-val" :class="card.ccsClass">
+                        {{ card.ccsScore }}<span class="preview-denom">/100</span>
+                      </span>
+                      <span class="preview-score-label">Community connections</span>
+                    </div>
+                    <div class="preview-score-divider" aria-hidden="true"></div>
+                    <div class="preview-score">
+                      <span class="preview-score-val" :class="card.safeClass">
+                        {{ card.safeScore }}<span class="preview-denom">/100</span>
+                      </span>
+                      <span class="preview-score-label">Safety score</span>
+                    </div>
+                  </div>
+                  <div class="what-facts">
+                    <p class="what-fact">
+                      <span class="fact-icon" aria-hidden="true">🏠</span>
+                      <span><strong>${{ card.rent }}/week</strong> median rent</span>
+                    </p>
+                    <p class="what-fact">
+                      <span class="fact-icon" aria-hidden="true">🏥</span>
+                      <span><strong>{{ card.gps }}</strong> GP clinics</span>
+                    </p>
+                    <p class="what-fact">
+                      <span class="fact-icon" aria-hidden="true">👥</span>
+                      <span><strong>{{ card.pop65 }}</strong> residents aged 65+</span>
+                    </p>
+                  </div>
+                  <RouterLink
+                    :to="{ name: 'area', params: { sa2_code: card.sa2Code } }"
+                    class="what-cta"
+                    :aria-label="`Open the ${card.name} dashboard`"
+                  >
+                    Open {{ card.name }} dashboard →
+                  </RouterLink>
+                </div>
               </div>
             </div>
 
-            <div class="what-body">
-              <!-- Mini score preview - shows users what they'll actually see -->
-              <div class="preview-scores">
-                <div class="preview-score">
-                  <span class="preview-score-val green">72<span class="preview-denom">/100</span></span>
-                  <span class="preview-score-label">Rent affordability</span>
-                </div>
-                <div class="preview-score-divider" aria-hidden="true"></div>
-                <div class="preview-score">
-                  <span class="preview-score-val amber">48<span class="preview-denom">/100</span></span>
-                  <span class="preview-score-label">Community connections</span>
-                </div>
+            <!-- Navigation -->
+            <div class="carousel-nav" aria-label="Sample area navigation">
+              <button
+                type="button"
+                class="carousel-arrow carousel-prev"
+                aria-label="Previous sample area"
+                @click="carouselIdx = (carouselIdx - 1 + sampleAreas.length) % sampleAreas.length"
+              >‹</button>
+              <div class="carousel-dots" role="tablist" aria-label="Sample areas">
+                <button
+                  v-for="(card, i) in sampleAreas"
+                  :key="card.name"
+                  type="button"
+                  class="carousel-dot"
+                  :class="{ active: i === carouselIdx }"
+                  :aria-selected="i === carouselIdx"
+                  :aria-label="card.name"
+                  role="tab"
+                  @click="carouselIdx = i"
+                ></button>
               </div>
-
-              <p class="what-heading">Six things you'll see</p>
-              <ul class="what-list">
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  GP clinics and hospitals nearby
-                </li>
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  Median weekly rent
-                </li>
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  Rent as a share of the
-                  <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>
-                </li>
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  Volunteering and community activity
-                </li>
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  Aged care availability
-                </li>
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  Recorded crime rates by LGA
-                </li>
-              </ul>
-              <p class="what-source">
-                ABS 2021 · NHSD 2023 · DFFH 2025 · Crime Statistics Agency 2025
-              </p>
+              <button
+                type="button"
+                class="carousel-arrow carousel-next"
+                aria-label="Next sample area"
+                @click="carouselIdx = (carouselIdx + 1) % sampleAreas.length"
+              >›</button>
             </div>
           </div>
         </aside>
