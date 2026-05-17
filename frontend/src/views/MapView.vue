@@ -137,7 +137,7 @@
           {{ loadError }}
         </p>
         <p v-else-if="!boundaries && loading" class="banner" role="status">
-          Loading boundaries
+          Loading the map…
         </p>
 
         <LeafletMap
@@ -229,9 +229,17 @@ const activeLayer    = ref('isolation');
 const lgaBoundaries  = ref(null);
 const sa2Boundaries  = ref(null);
 const layerData      = ref(null);
-const boundaries     = computed(() =>
-  layerData.value?.grain === 'sa2' ? sa2Boundaries.value : lgaBoundaries.value
-);
+// Boundaries follow the active layer's grain, but only while layerData
+// is populated. When we're mid-switch (layerData reset to null) we drop
+// the boundaries too so renderGeo clears the rendered polygons instead
+// of leaving the previous layer's shapes on screen until the new fetch
+// lands. Without this, switching Safety → Communities used to flash
+// "every polygon is no-data" because the SA2 values were being keyed
+// against the still-mounted LGA polygons.
+const boundaries     = computed(() => {
+  if (!layerData.value) return null;
+  return layerData.value.grain === 'sa2' ? sa2Boundaries.value : lgaBoundaries.value;
+});
 // Facilities are cached by id so pins seen on earlier pans are not dropped
 // when the user moves to a new viewport. The /api/map/facilities endpoint
 // returns at most 200 points per call, so without this merge a single pan
@@ -430,13 +438,30 @@ async function ensureSa2Boundaries() {
   }
 }
 
+// Monotonic request id so a slow response for a previously-active
+// layer can't overwrite the data of the now-active layer. Earlier
+// behaviour: click Safety → click Communities quickly → if Safety's
+// response landed after Communities', the map went back to Safety
+// while activeLayer said Communities.
+let layerRequestId = 0;
+
 async function loadLayer() {
+  const requestId = ++layerRequestId;
+  const target    = activeLayer.value;
+  // Drop the previous layer's data immediately so the map clears
+  // between layers instead of showing stale shapes during the fetch.
+  layerData.value = null;
+  loading.value   = true;
   try {
-    const next = await api.getMapLayer(activeLayer.value);
+    const next = await api.getMapLayer(target);
+    if (requestId !== layerRequestId) return;
     if (next?.grain === 'sa2') await ensureSa2Boundaries();
+    if (requestId !== layerRequestId) return;
     layerData.value = next;
   } catch {
-    layerData.value = null;
+    if (requestId === layerRequestId) layerData.value = null;
+  } finally {
+    if (requestId === layerRequestId) loading.value = false;
   }
 }
 
