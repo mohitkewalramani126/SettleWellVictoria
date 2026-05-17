@@ -86,9 +86,14 @@
         </div>
       </div>
 
-      <!-- AC2.4.6/7/8 - filter controls + live qualifying count, with
-           values persisted in sessionStorage. -->
-      <fieldset class="filter-bar" aria-label="Wellbeing filter">
+      <!-- AC2.4.6/7/8 - filter controls + live qualifying count.
+           Hidden on SA2-grain layers (Communities, Future Demand) where
+           the LGA-level CCS/rent data doesn't match SA2 polygons. -->
+      <fieldset
+        v-if="layerData?.grain !== 'sa2'"
+        class="filter-bar"
+        aria-label="Wellbeing filter"
+      >
         <legend>Filter areas</legend>
         <div class="filter-inner">
           <div class="filter-cell">
@@ -120,6 +125,7 @@
           <div class="filter-summary" aria-live="polite">
             <strong>{{ qualifyingCount }}</strong>
             of {{ totalLgaCount }} LGAs match
+            <span class="filter-hint" v-if="!hasFilter">— enter a value above to filter</span>
           </div>
           <button
             v-if="hasFilter"
@@ -130,10 +136,25 @@
         </div>
       </fieldset>
 
-      <!-- Geography legend - explains the two grains used on the map
-           (LGA = council, SA2 = smaller suburb-level ABS geography)
-           so first-time visitors aren't confused when polygons change
-           size between layers. Always visible above the map. -->
+      <!-- SEIFA explanation shown only when that layer is active. -->
+      <div
+        v-if="activeLayer === 'seifa'"
+        class="geo-hint seifa-hint"
+        role="note"
+        aria-label="What SEIFA means"
+      >
+        <span class="geo-hint-icon" aria-hidden="true">i</span>
+        <p class="geo-hint-text">
+          <strong>SEIFA</strong> stands for Socio-Economic Indexes for Areas. The score shown here
+          is the <strong>IRSD</strong> (Index of Relative Socio-economic Disadvantage) — a number
+          published by the ABS for every suburb in Australia. A <strong>lower score means more
+          disadvantage</strong> in that area: lower incomes, less education, higher unemployment.
+          A higher score means the area is relatively better off. It does not measure individual
+          people — just the overall character of the neighbourhood.
+        </p>
+      </div>
+
+      <!-- Geography legend - explains the two grains used on the map -->
       <div class="geo-hint" role="note" aria-label="What LGA and SA2 mean">
         <span class="geo-hint-icon" aria-hidden="true">i</span>
         <p class="geo-hint-text">
@@ -171,7 +192,7 @@
         />
       </div>
 
-      <aside v-if="selectedLga" class="selected-card" aria-live="polite">
+      <aside v-if="selectedLga" class="selected-card" aria-live="polite" ref="selectedCardEl">
         <header class="sel-head">
           <div>
             <p class="sel-key">Selected LGA</p>
@@ -225,7 +246,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
@@ -270,7 +291,8 @@ const sa2Error    = ref(null);
 const loading     = ref(false);
 const loadError   = ref(null);
 
-const leafletRef = ref(null);
+const leafletRef      = ref(null);
+const selectedCardEl  = ref(null);
 
 // Facility types are scoped to the active choropleth - mixing every type
 // across every layer was the iter2 confusion (GP pins on the SEIFA map
@@ -464,12 +486,19 @@ async function ensureSa2Boundaries() {
 let layerRequestId = 0;
 
 async function loadLayer() {
-  const requestId = ++layerRequestId;
-  const target    = activeLayer.value;
-  // Drop the previous layer's data immediately so the map clears
-  // between layers instead of showing stale shapes during the fetch.
-  layerData.value = null;
-  loading.value   = true;
+  const requestId   = ++layerRequestId;
+  const target      = activeLayer.value;
+  const prevGrain   = layerData.value?.grain;
+  // Only wipe the previous layer if the grain is changing (LGA → SA2 or
+  // vice versa). Keeping old data during a same-grain switch stops the
+  // brief "all polygons turn no-data grey" flicker while the fetch is
+  // in flight. When grain changes we must clear because the boundary set
+  // also changes and keying SA2 values against LGA polygons produces
+  // wrong colours.
+  if (prevGrain !== undefined && prevGrain !== (target === 'clusters' || target === 'forecast-pressure' ? 'sa2' : 'lga')) {
+    layerData.value = null;
+  }
+  loading.value = true;
   try {
     const next = await api.getMapLayer(target);
     if (requestId !== layerRequestId) return;
@@ -534,10 +563,11 @@ async function loadFacilities() {
 
 async function onSelectLga(payload) {
   selectedLga.value = payload;
-  // Fetch the SA2 list inside this LGA so the user can drop into a
-  // familiar area dashboard. AC2.4.4 (LGA-grain pivot).
   sa2List.value = [];
   sa2Error.value = null;
+  // Scroll the panel into view so users don't have to hunt for it.
+  await nextTick();
+  selectedCardEl.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   if (!payload?.lga_name) return;
   sa2Loading.value = true;
   try {
@@ -845,6 +875,10 @@ h1 {
   font-size: 0.92rem;
   align-self: center;
   padding: 4px 0;
+}
+.filter-hint {
+  color: var(--muted);
+  font-size: 0.82rem;
 }
 .filter-summary strong {
   font-family: var(--font-display);

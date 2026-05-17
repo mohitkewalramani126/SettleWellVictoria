@@ -218,7 +218,7 @@
                 </li>
               </ul>
               <p class="what-source">
-                ABS Census 2021 · AIHW 2024 · Crime Statistics Agency
+                ABS 2021 · NHSD 2023 · DFFH 2025 · Crime Statistics Agency 2025
               </p>
             </div>
           </div>
@@ -584,15 +584,16 @@ const tools = [
 ];
 
 const dataSources = [
-  { name: 'ABS Census 2021',                    desc: 'Population, income, household composition and chronic-condition data at SA2 level.' },
-  { name: 'SEIFA 2021',                         desc: 'Socio-economic advantage and disadvantage indexes by area.' },
-  { name: 'DFFH Rental Report (Sep 2025)',      desc: 'Median weekly rent by suburb. Sep 2025 release from the Victorian Department of Families, Fairness and Housing.' },
-  { name: 'AIHW 2024',                          desc: 'Health service usage and hospital activity.' },
-  { name: 'GEN Aged Care',                      desc: 'Residential aged care places and home care packages at LGA level.' },
-  { name: 'Crime Statistics Agency Victoria',   desc: 'Recorded offence rates and family violence data by LGA.' },
-  { name: 'National Health Services Directory', desc: 'GP clinics, hospitals, pharmacies, community health centres and aged-care facilities.' },
-  { name: 'Victorian Government open data',     desc: 'Libraries, community centres, sports clubs, places of worship, cultural venues, swimming pools and police stations.' },
-  { name: '2026 service pressure forecast',     desc: 'Our 2026 demand forecast for GP, hospital, aged-care and pharmacy services. Built in-house.' },
+  { name: 'ABS Census 2021',                       desc: 'Population, household composition, and community participation data across Victoria.' },
+  { name: 'SEIFA 2021',                            desc: 'Socio-economic advantage and disadvantage indexes by area.' },
+  { name: 'ABS boundary data 2021',                desc: 'Official geographic boundaries for every suburb and council area in Victoria.' },
+  { name: 'National Health Services Directory 2023', desc: 'GP clinics, hospitals, pharmacies, community health centres, and aged care facilities.' },
+  { name: 'DFFH Rental Report 2025',               desc: 'Median weekly rent by suburb, from the Victorian Department of Families, Fairness and Housing.' },
+  { name: 'Crime Statistics Agency Victoria 2025', desc: 'Recorded offence rates and family violence data by local council area.' },
+  { name: 'GEN Aged Care 2026',                    desc: 'Residential aged care places and home care packages at local council level.' },
+  { name: 'Victorian Government open data 2026',   desc: 'Libraries, community centres, sports clubs, places of worship, cultural venues, swimming pools, and police stations.' },
+  { name: 'PTV GTFS 2026',                         desc: 'Bus, train and tram timetables and stop locations across Victoria.' },
+  { name: 'Service pressure forecast 2026',        desc: 'Our demand forecast for GP, hospital, aged care and pharmacy services across Victoria. Built in-house.' },
 ];
 
 // Scroll-reveal using IntersectionObserver - triggers once per element

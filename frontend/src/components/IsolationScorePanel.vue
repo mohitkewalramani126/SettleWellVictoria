@@ -86,13 +86,13 @@
       <p class="sub-primer">
         Each number is this area's rank against every other Victorian
         <GlossaryTerm term-key="sa2">SA2</GlossaryTerm>.
-        100 means it's at the top of the state for that measure;
-        0 means the bottom.
+        Each number shows where this area sits compared to all Victorian areas —
+        <strong>100</strong> is among the best in the state, <strong>0</strong> is among the lowest.
       </p>
       <ul class="sub-list" role="list">
         <li class="sub-row">
           <div class="sub-row-head">
-            <span class="sub-label">Volunteering rate vs Victoria</span>
+            <span class="sub-label">How many locals volunteer</span>
             <span class="sub-value">{{ formatPct(data.subscores?.volunteering_rate_percentile) }}</span>
           </div>
           <p
@@ -102,7 +102,7 @@
         </li>
         <li class="sub-row">
           <div class="sub-row-head">
-            <span class="sub-label">People living alone vs Victoria</span>
+            <span class="sub-label">Share of people living alone</span>
             <span class="sub-value">{{ formatPct(data.subscores?.lone_household_percentile) }}</span>
           </div>
           <p

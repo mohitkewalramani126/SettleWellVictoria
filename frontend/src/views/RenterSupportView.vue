@@ -332,10 +332,9 @@ import api from '../services/api';
 const PENSION_SINGLE_WEEKLY = 572.20;
 
 const PROGRAM_TYPES = [
-  { key: 'financial', label: 'Financial' },
-  { key: 'housing',   label: 'Housing' },
-  { key: 'social',    label: 'Support' },
-  { key: 'legal',     label: 'Legal' },
+  { key: 'financial', label: 'Financial help' },
+  { key: 'housing',   label: 'Housing options' },
+  { key: 'social',    label: 'Community support' },
 ];
 
 const route  = useRoute();
