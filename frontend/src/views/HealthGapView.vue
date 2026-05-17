@@ -204,7 +204,7 @@
 
           <div class="filter-actions">
             <button type="submit" class="primary" :disabled="filterLoading">
-              {{ filterLoading ? 'Filtering' : 'Run filter' }}
+              {{ filterLoading ? 'Filtering…' : 'Run filter' }}
             </button>
             <button type="button" class="text-btn" @click="resetFilters">Clear all</button>
           </div>

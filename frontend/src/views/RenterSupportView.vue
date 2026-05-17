@@ -689,10 +689,11 @@ h1 {
   border-radius: 3px;
   min-height: 44px;
 }
-.picker-item:hover,
+.picker-item:hover { background: var(--surface); }
 .picker-item:focus-visible {
   background: var(--surface);
-  outline: none;
+  outline: 3px solid var(--rust);
+  outline-offset: -2px;
 }
 .picker-lga {
   color: var(--muted);

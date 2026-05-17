@@ -97,7 +97,7 @@
             </div>
           </article>
 
-          <p v-if="loadingOutcome" class="loading" aria-live="polite">Loading recommendation</p>
+          <p v-if="loadingOutcome" class="loading" aria-live="polite">Loading recommendation…</p>
           <p v-else-if="matchError" class="error" role="alert">{{ matchError }}</p>
         </section>
 

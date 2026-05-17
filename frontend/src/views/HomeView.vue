@@ -886,7 +886,8 @@ function scrollToTools() {
 }
 
 .search-field input::placeholder { color: var(--muted); }
-.search-field input:focus         { outline: none; }
+/* Focus indicator handled by the parent .search-field:focus-within
+   rule above; the input itself stays outline-less to avoid double-rings. */
 
 .search-btn {
   background: var(--rust);

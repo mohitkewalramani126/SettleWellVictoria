@@ -147,6 +147,9 @@ watch(() => props.open, (isOpen) => {
   flex-direction: column;
   z-index: 201;
   font-family: 'Source Sans 3', system-ui, sans-serif;
+  /* Stop wheel/touch scroll in the drawer from chaining to the
+     background page once it bottoms out. */
+  overscroll-behavior: contain;
 }
 
 .drawer-head {
