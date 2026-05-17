@@ -215,10 +215,13 @@ async function getAreaProfile(req, res, next) {
         [sa2_code]
       ),
 
-      // Affordability - Yash's rental pipeline
+      // Affordability - Yash's rental pipeline. Migration 029 dropped
+      // affordability_metrics.age_pension_weekly; pension_rate_config
+      // is the canonical source now and is fetched separately by the
+      // affordability calculator when needed.
       safeQuery('affordability_metrics',
         `SELECT median_weekly_rent, rent_to_pension_ratio,
-                rental_stress_pct, vacancy_rate, age_pension_weekly
+                rental_stress_pct, vacancy_rate
          FROM affordability_metrics
          WHERE sa2_code = $1`,
         [sa2_code]
@@ -385,7 +388,6 @@ async function getAreaProfile(req, res, next) {
         rent_to_pension_ratio: a.rent_to_pension_ratio ?? null,
         rental_stress_pct:     a.rental_stress_pct     ?? null,
         vacancy_rate:          a.vacancy_rate          ?? null,
-        age_pension_weekly:    a.age_pension_weekly    ?? null,
       },
       // Safety columns match Yash's actual schema.
       // top_offence_1/2/3 and melbourne_avg_crime_rate don't exist in safety_metrics.
