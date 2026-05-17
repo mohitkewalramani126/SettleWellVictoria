@@ -461,7 +461,7 @@ const steps = [
   {
     num: '01',
     icon: '🔍',
-    title: 'Search for a town',
+    title: 'Search for a suburb',
     body: 'Type a Victorian suburb name or 4-digit postcode. Results show immediately.',
   },
   {

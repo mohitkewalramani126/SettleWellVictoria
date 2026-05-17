@@ -262,7 +262,7 @@
 
       <NextStepsRow
         :links="[
-          { label: 'Compare this area', body: 'Add another town and see them side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Compare this area', body: 'Add another suburb and see them side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
           { label: 'See programs you may qualify for', body: 'Rent rebates, bond loans and support services', icon: '$', accent: 'green', to: { name: 'renter-support' } },
           { label: 'Open the map', body: 'Browse every Victorian area visually', icon: '◎', accent: 'blue', to: { name: 'map' } },
         ]"
@@ -290,7 +290,7 @@
         outside Victoria, or the link you followed might be out of date.
       </p>
       <div class="state-actions">
-        <RouterLink :to="{ name: 'home' }" class="retry-btn">Search a town</RouterLink>
+        <RouterLink :to="{ name: 'home' }" class="retry-btn">Search a suburb</RouterLink>
         <RouterLink :to="{ name: 'map' }" class="retry-btn secondary">Open the map</RouterLink>
       </div>
     </main>

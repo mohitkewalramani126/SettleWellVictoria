@@ -78,12 +78,12 @@
         <p class="empty-head">We couldn't load community scores</p>
         <p class="empty-body">
           The data server didn't respond. Refresh in a moment, or pick
-          a different town.
+          a different suburb.
         </p>
         <p class="empty-tech">{{ error }}</p>
         <div class="empty-actions">
           <button class="primary-link" type="button" @click="loadAll">Try again</button>
-          <RouterLink :to="{ name: 'home' }" class="primary-link secondary">Search another town</RouterLink>
+          <RouterLink :to="{ name: 'home' }" class="primary-link secondary">Search another suburb</RouterLink>
         </div>
       </section>
 
@@ -211,7 +211,7 @@
         :links="[
           { label: 'See healthcare access here', body: 'GP, hospital, pharmacy and aged care nearby', icon: '+', accent: 'green', to: { name: 'health-gap', params: { sa2_code: sa2Code } } },
           { label: 'Check rent affordability', body: 'How far the Age Pension stretches in each area', icon: '$', accent: 'amber', to: { name: 'affordability' } },
-          { label: 'Compare areas side by side', body: 'Put up to four towns next to each other', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Compare areas side by side', body: 'Put up to four suburbs next to each other', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
         ]"
       />
     </main>

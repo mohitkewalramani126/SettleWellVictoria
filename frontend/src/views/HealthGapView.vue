@@ -99,11 +99,11 @@
         <p class="state-head">We couldn't load healthcare data</p>
         <p class="state-body">
           The data server didn't respond. Refresh in a moment, or pick
-          a different town.
+          a different suburb.
         </p>
         <div class="state-actions">
           <button class="state-btn" type="button" @click="loadGap">Try again</button>
-          <RouterLink :to="{ name: 'home' }" class="state-btn secondary">Search another town</RouterLink>
+          <RouterLink :to="{ name: 'home' }" class="state-btn secondary">Search another suburb</RouterLink>
         </div>
       </section>
 
@@ -112,7 +112,7 @@
         class="state empty"
         aria-label="Pick an area to see a comparison"
       >
-        <p class="state-head">Start with a town</p>
+        <p class="state-head">Start with a suburb</p>
         <p class="state-body">
           Type a suburb or 4-digit postcode below and we'll show GP,
           hospital, pharmacy and aged-care coverage compared against

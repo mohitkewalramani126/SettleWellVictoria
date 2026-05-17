@@ -33,12 +33,12 @@
       <section v-if="!enoughCodes" class="empty" role="status">
         <p class="empty-head">Add at least 2 areas to compare.</p>
         <p class="empty-body">
-          Open a town's dashboard and tap "Add to shortlist", or browse
+          Open a suburb's dashboard and tap "Add to shortlist", or browse
           the map and pick a couple of LGAs to drop into. You can compare
           up to 4 areas at a time.
         </p>
         <div class="empty-cta">
-          <RouterLink class="btn-primary" :to="{ name: 'home' }">Search for a town</RouterLink>
+          <RouterLink class="btn-primary" :to="{ name: 'home' }">Search for a suburb</RouterLink>
           <RouterLink class="btn-secondary" :to="{ name: 'map' }">Open the map</RouterLink>
         </div>
       </section>
@@ -128,7 +128,7 @@
         :links="[
           { label: 'See programs for older renters', body: 'Rent assistance, bond loans, tenancy support', icon: '$', accent: 'green', to: { name: 'renter-support' } },
           { label: 'Open the map', body: 'Browse every Victorian area visually', icon: '◎', accent: 'blue', to: { name: 'map' } },
-          { label: 'Search another town', body: 'Add more areas to your shortlist', icon: '🔍', accent: 'rust', to: { name: 'home' } },
+          { label: 'Search another suburb', body: 'Add more areas to your shortlist', icon: '🔍', accent: 'rust', to: { name: 'home' } },
         ]"
       />
     </main>

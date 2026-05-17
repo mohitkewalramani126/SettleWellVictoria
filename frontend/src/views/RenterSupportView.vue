@@ -141,7 +141,7 @@
 
           <!-- Area picker -->
           <div class="field">
-            <label for="rs-area">Which town or suburb?</label>
+            <label for="rs-area">Which suburb?</label>
             <input
               id="rs-area"
               v-model="areaQuery"
@@ -307,9 +307,9 @@
 
       <NextStepsRow
         :links="[
-          { label: 'Compare areas by affordability', body: 'Find towns where the rent share is lowest', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Compare areas by affordability', body: 'Find suburbs where the rent share is lowest', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
           { label: 'Open the budget calculator', body: 'See every Victorian area ranked by best fit', icon: '$', accent: 'amber', to: { name: 'affordability' } },
-          { label: 'Search a specific town', body: 'Look up rent, healthcare and safety for an area', icon: '🔍', accent: 'blue', to: { name: 'home' } },
+          { label: 'Search a specific suburb', body: 'Look up rent, healthcare and safety for an area', icon: '🔍', accent: 'blue', to: { name: 'home' } },
         ]"
       />
     </main>

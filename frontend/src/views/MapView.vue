@@ -167,7 +167,7 @@
 
       <NextStepsRow
         :links="[
-          { label: 'Search a specific town', body: 'Type a suburb or 4-digit postcode', icon: '🔍', accent: 'rust', to: { name: 'home' } },
+          { label: 'Search a specific suburb', body: 'Type a suburb or 4-digit postcode', icon: '🔍', accent: 'rust', to: { name: 'home' } },
           { label: 'Compare areas side by side', body: 'Pick a handful and weigh up the trade-offs', icon: '⇆', accent: 'blue', to: { name: 'compare' } },
           { label: 'Find rent help', body: 'Programs for older Victorian renters', icon: '$', accent: 'green', to: { name: 'renter-support' } },
         ]"

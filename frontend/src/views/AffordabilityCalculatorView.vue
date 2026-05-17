@@ -105,7 +105,7 @@
             <p class="state-body">
               Rents from the September 2025 DFFH release are higher
               than the older 2021 numbers, so {{ thresholdPct }}% of
-              your income doesn't fit many Victorian towns. Move the
+              your income doesn't fit many Victorian suburbs. Move the
               slider up, or drop the filter to see every area sorted
               by best fit.
             </p>
@@ -121,7 +121,7 @@
                  through the list. Closes iter2 issue I.6. -->
             <div class="area-picker" role="search" aria-label="Jump to an area">
               <label for="affordability-area-search" class="picker-label">
-                Looking for a specific town?
+                Looking for a specific suburb?
               </label>
               <div class="picker-field">
                 <input
