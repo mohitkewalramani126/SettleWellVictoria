@@ -267,9 +267,14 @@
       <div class="context-box anim-4">
         <p class="context-heading">How to read these scores</p>
         <p class="context-body">
-          Scores run from 0 to 100 and compare this area against all other Victorian SA2 regions.
+          Scores run from 0 to 100 and compare this area against all other Victorian
+          <GlossaryTerm term-key="sa2">SA2</GlossaryTerm> regions.
           A score of 70 means this area sits in the top 30% statewide for that measure.
-          All figures come from ABS Census 2021, AIHW 2024, DFFH 2025 and the National Health Services Directory.
+          All figures come from
+          <GlossaryTerm term-key="abs_census">ABS Census 2021</GlossaryTerm>,
+          <GlossaryTerm term-key="aihw">AIHW 2024</GlossaryTerm>,
+          <GlossaryTerm term-key="dffh">DFFH 2025</GlossaryTerm> and the
+          <GlossaryTerm term-key="nhsd">National Health Services Directory</GlossaryTerm>.
         </p>
       </div>
 
@@ -325,6 +330,7 @@ import ServiceCard     from '../components/ServiceCard.vue';
 import ShortlistButton from '../components/ShortlistButton.vue';
 import SafetySection   from '../components/SafetySection.vue';
 import NextStepsRow    from '../components/NextStepsRow.vue';
+import GlossaryTerm    from '../components/GlossaryTerm.vue';
 import { useFeatures } from '../composables/useFeatures';
 
 const store  = useAreaStore();

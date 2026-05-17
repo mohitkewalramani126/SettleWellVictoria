@@ -100,15 +100,18 @@
           <h2 id="method-h" class="method-h2">How this score is built</h2>
           <div id="method-body" class="method-body">
             <p>
-              The Community Connectedness Score is a 0 to 100 reading
-              of how supported people are likely to feel in an area. It
-              combines four things:
+              The
+              <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>
+              is a 0 to 100 reading of how supported people are likely
+              to feel in an area. It combines four things:
             </p>
             <ul class="method-list">
               <li>
-                <strong>Volunteering rate</strong> from the 2021 ABS
-                Census, ranked against every Victorian SA2 (25% of the
-                score).
+                <strong>Volunteering rate</strong> from the 2021
+                <GlossaryTerm term-key="abs_census">ABS Census</GlossaryTerm>,
+                ranked against every Victorian
+                <GlossaryTerm term-key="sa2">SA2</GlossaryTerm>
+                (25% of the score).
               </li>
               <li>
                 <strong>Lone-person households</strong> as a share of
@@ -221,6 +224,7 @@ import AppSkeleton from '../components/AppSkeleton.vue';
 import IsolationScorePanel from '../components/IsolationScorePanel.vue';
 import ComparePanel from '../components/ComparePanel.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';

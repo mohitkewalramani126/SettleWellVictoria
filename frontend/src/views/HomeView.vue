@@ -178,7 +178,8 @@
                 </li>
                 <li class="what-item">
                   <span class="what-tick" aria-hidden="true"></span>
-                  Rent as a share of the Age Pension
+                  Rent as a share of the
+                  <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>
                 </li>
                 <li class="what-item">
                   <span class="what-tick" aria-hidden="true"></span>
@@ -409,6 +410,7 @@ import { ref, watch, onMounted } from 'vue';
 import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAreaStore } from '../stores/area';
 import AppNavbar from '../components/AppNavbar.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 
 const store        = useAreaStore();
 const router       = useRouter();

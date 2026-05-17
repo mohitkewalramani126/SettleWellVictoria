@@ -28,6 +28,10 @@
           Compare an area's GP, hospital, pharmacy and aged-care
           coverage against the Greater Melbourne baseline. Then filter
           across services to find areas that hit a minimum on each.
+          Counts come from the
+          <GlossaryTerm term-key="nhsd">National Health Services Directory</GlossaryTerm>;
+          aged-care places from
+          <GlossaryTerm term-key="aihw">AIHW</GlossaryTerm>.
         </p>
       </header>
 
@@ -306,6 +310,7 @@ import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import HealthGapPanel from '../components/HealthGapPanel.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';

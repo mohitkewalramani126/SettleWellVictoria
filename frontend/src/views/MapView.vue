@@ -137,12 +137,15 @@
       <div class="geo-hint" role="note" aria-label="What LGA and SA2 mean">
         <span class="geo-hint-icon" aria-hidden="true">i</span>
         <p class="geo-hint-text">
-          <strong>LGA</strong> = Local Government Area (Victoria's 79
-          councils, like Ballarat or Yarra Ranges).
-          <strong>SA2</strong> = Statistical Area Level 2 (smaller ABS
-          geographies inside each LGA, roughly suburb-sized).
-          The Communities and Future Demand layers use SA2. Everything
-          else is at LGA level.
+          <GlossaryTerm term-key="lga"><strong>LGA</strong></GlossaryTerm>
+          = Local Government Area (Victoria's 79 councils, like Ballarat
+          or Yarra Ranges).
+          <GlossaryTerm term-key="sa2"><strong>SA2</strong></GlossaryTerm>
+          = Statistical Area Level 2 (smaller ABS geographies inside each
+          LGA, roughly suburb-sized).
+          The Communities and
+          <GlossaryTerm term-key="future_demand">Future Demand</GlossaryTerm>
+          layers use SA2. Everything else is at LGA level.
         </p>
       </div>
 
@@ -227,6 +230,7 @@ import { RouterLink, useRouter } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import LeafletMap from '../components/LeafletMap.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import MapLayerToggle from '../components/MapLayerToggle.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
 import api from '../services/api';

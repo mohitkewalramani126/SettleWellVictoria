@@ -241,9 +241,10 @@
               No programs matched the rules we have for your situation.
             </p>
             <p class="empty-body">
-              The Housing for the Aged Action Group (HAAG) can help work
-              through other options. They're free, independent, and
-              specialise in older renters.
+              The
+              <GlossaryTerm term-key="haag">Housing for the Aged Action Group (HAAG)</GlossaryTerm>
+              can help work through other options. They're free,
+              independent, and specialise in older renters.
             </p>
             <div class="empty-actions">
               <a class="btn-primary" href="tel:1300765178">
@@ -321,6 +322,7 @@ import AppNavbar   from '../components/AppNavbar.vue';
 import AppFooter   from '../components/AppFooter.vue';
 import ProgramCard from '../components/ProgramCard.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import { useAreaStore } from '../stores/area';
 import api from '../services/api';
 

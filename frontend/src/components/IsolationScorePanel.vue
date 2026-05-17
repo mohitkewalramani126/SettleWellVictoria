@@ -84,7 +84,8 @@
     <div class="subscores">
       <h3 class="sub-h3">What drives this score</h3>
       <p class="sub-primer">
-        Each number is this area's rank against every other Victorian SA2.
+        Each number is this area's rank against every other Victorian
+        <GlossaryTerm term-key="sa2">SA2</GlossaryTerm>.
         100 means it's at the top of the state for that measure;
         0 means the bottom.
       </p>
@@ -150,6 +151,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import GlossaryTerm from './GlossaryTerm.vue';
 
 const props = defineProps({
   data: { type: Object, required: true },
