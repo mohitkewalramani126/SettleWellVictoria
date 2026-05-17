@@ -2,7 +2,7 @@
   Epic 2.4 - Leaflet Map (LGA grain)
   Custom CartoDB Voyager basemap, SettleWell teal-to-terracotta
   choropleth, custom SVG facility markers and hand-rolled zoom
-  controls. Map design rules in CLAUDE.md.
+  controls.
 -->
 <template>
   <div class="map-host" :aria-label="`Victoria LGA map showing ${activeLayer}`">

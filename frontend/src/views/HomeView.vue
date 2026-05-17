@@ -675,7 +675,8 @@ function scrollToTools() {
 <style scoped>
 /* ── Design tokens ────────────────────────────────────────────────────────── */
 .page {
-  /* New palette - away from the cream/forest-green AI template */
+  /* Brand palette - warm rust + dark editorial, distinct from the
+     cream/forest-green starter template the project began with */
   --bg:       #FAFAF8;
   --surface:  #F2EDE7;
   --black:    #181410;
