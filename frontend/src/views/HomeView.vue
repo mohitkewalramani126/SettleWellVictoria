@@ -296,7 +296,7 @@
       <section id="how-it-works" class="steps-section" aria-labelledby="steps-h2">
         <div class="section-inner">
           <h2 id="steps-h2" class="section-h2 scroll-reveal">How it works</h2>
-          <p class="section-lead scroll-reveal">Three steps. No account needed.</p>
+          <p class="section-lead scroll-reveal">Six ways to use the tool. No account, no login, no cost.</p>
           <div class="steps-table">
             <div
               class="step-row scroll-reveal"
@@ -315,6 +315,23 @@
                 <p class="step-body">{{ step.body }}</p>
               </div>
             </div>
+          </div>
+          <!-- Scroll cue linking to the tool cards below -->
+          <div class="steps-cue-wrap">
+            <button
+              type="button"
+              class="scroll-cue steps-cue"
+              aria-label="See the tools you can use"
+              @click="document.getElementById('explore-tools')?.scrollIntoView({ behavior: 'smooth' })"
+            >
+              <span class="scroll-cue-label">Open the tools</span>
+              <span class="scroll-cue-arrow" aria-hidden="true">
+                <svg viewBox="0 0 18 18" width="18" height="18">
+                  <path d="M3 6 L9 12 L15 6" fill="none" stroke="currentColor"
+                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </button>
           </div>
         </div>
       </section>
@@ -450,20 +467,38 @@ const steps = [
   {
     num: '01',
     icon: '🔍',
-    title: 'Search for a suburb',
-    body: 'Type a Victorian suburb name or 4-digit postcode. Results show immediately.',
+    title: 'Search or browse',
+    body: 'Type a suburb name or postcode to go straight to an area, or open the interactive map to browse all 79 Victorian council areas by any measure — rent, community life, health access, safety, or SEIFA disadvantage.',
   },
   {
     num: '02',
-    icon: '📍',
-    title: 'Select your area',
-    body: 'Pick the closest match. Each result maps to a Statistical Area Level 2 (SA2) region.',
+    icon: '📋',
+    title: 'Open an area dashboard',
+    body: 'Each suburb\'s dashboard gives you a full picture: GP and hospital access, median weekly rent as a share of the Age Pension, the Community Connectedness Score, aged-care places nearby, and recorded crime rates.',
   },
   {
     num: '03',
-    icon: '📊',
-    title: 'Read the data',
-    body: 'Healthcare access, rent affordability, community activity, and safety - all in one view.',
+    icon: '💰',
+    title: 'Check what you can afford',
+    body: 'The Rent & Budget tool lists every Victorian area sorted by affordability for your income. Adjust the rent cap slider to filter out areas that exceed your share limit.',
+  },
+  {
+    num: '04',
+    icon: '🏥',
+    title: 'Find health services',
+    body: 'The Health Access finder shows GP-to-population ratios for every area and lets you filter by minimum doctor count, distance, or vacancy rate. Facility pins on the map show clinics, hospitals, pharmacies and aged-care centres.',
+  },
+  {
+    num: '05',
+    icon: '⇆',
+    title: 'Compare areas side by side',
+    body: 'Add up to 4 areas to your shortlist from any dashboard, then open Compare to see them side by side across all six measures. The tool highlights which area leads on each metric.',
+  },
+  {
+    num: '06',
+    icon: '🤝',
+    title: 'Find support programs',
+    body: 'The Renter Support finder lists financial help, housing options and community programs available to older Victorians — filtered by your eligibility and location.',
   },
 ];
 
@@ -1385,6 +1420,23 @@ function scrollToTools() {
   margin: 0;
   font-weight: 300;
   max-width: 560px;
+}
+
+.steps-cue-wrap {
+  display: flex;
+  justify-content: flex-start;
+  padding: 28px 0 4px;
+}
+.steps-cue {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--black);
+}
+.steps-cue:hover {
+  background: var(--rust);
+  border-color: var(--rust);
+  color: var(--white);
+  transform: translateY(1px);
 }
 
 /* ── Explore the tools ────────────────────────────────────────────────────── */
