@@ -126,11 +126,13 @@
       <section class="filter-wrap scroll-reveal" aria-label="Filter areas by service thresholds">
         <h2 class="sec-h2">Find areas that meet your minimums</h2>
         <p class="muted small">
+          Fill in one column or several. Results match every limit
+          you set, so adding more columns narrows the list. Leave any
+          field blank to ignore it.
           Health thresholds use a per-1,000 over-65s rate, so areas
-          with very different populations can be compared on the same
-          scale. For reference, the Greater Melbourne average is around
-          7 GPs and 4 pharmacies per 1,000 over-65s.
-          Decimals are accepted; the up and down arrows step by 1.
+          with very different populations sit on the same scale.
+          For reference, Greater Melbourne averages around 7 GPs and
+          4 pharmacies per 1,000 over-65s.
         </p>
 
         <form @submit.prevent="runFilter">
@@ -209,6 +211,27 @@
         </div>
 
         <div v-else-if="filterResult" class="filter-result">
+          <!-- Active-filters strip: shows which limits the user actually
+               sent on the last run, joined by "and" so the AND semantics
+               read on screen. -->
+          <div
+            v-if="activeFilterChips.length"
+            class="applied-filters"
+            aria-label="Filters applied to these results"
+          >
+            <span class="applied-label">Filters applied:</span>
+            <span
+              v-for="(chip, i) in activeFilterChips"
+              :key="chip.key"
+              class="applied-chip"
+            >
+              {{ chip.label }}<span
+                v-if="i < activeFilterChips.length - 1"
+                class="applied-and"
+                aria-hidden="true"
+              > and </span>
+            </span>
+          </div>
           <p class="muted small">
             {{ filterResult.total_returned }} area{{ filterResult.total_returned === 1 ? '' : 's' }} match.
             Health columns show services per 1,000 residents aged 65+;
@@ -388,6 +411,36 @@ const filters = ref({
 const filterResult  = ref(null);
 const filterLoading = ref(false);
 const filterError   = ref(null);
+// Snapshot of the params that were actually sent with the last
+// successful run. Drives the "Filters applied" chip strip so it
+// reflects what's in the result, not what the user has typed since.
+const appliedFilters = ref(null);
+
+// Human-readable chips mapped from the applied params. Order matches
+// the form so the chips read top-to-bottom in the same order the user
+// filled them in.
+const FILTER_CHIP_LABELS = {
+  min_gp_per_1000:        v => `GPs ≥ ${v} per 1,000`,
+  min_pharmacy_per_1000:  v => `Pharmacies ≥ ${v} per 1,000`,
+  min_hospital_per_1000:  v => `Hospitals ≥ ${v} per 1,000`,
+  min_aged_care_per_1000: v => `Aged-care places ≥ ${v} per 1,000`,
+  max_km_to_gp:           v => `GP within ${v} km`,
+  max_km_to_hospital:     v => `Hospital within ${v} km`,
+  max_km_to_aged_care:    v => `Aged care within ${v} km`,
+  max_km_to_pharmacy:     v => `Pharmacy within ${v} km`,
+  min_ccs:                v => `Community Connectedness ≥ ${v}`,
+  max_rent_ratio:         v => `Rent ≤ ${v}% of pension`,
+};
+
+const activeFilterChips = computed(() => {
+  if (!appliedFilters.value) return [];
+  const chips = [];
+  for (const [key, fmt] of Object.entries(FILTER_CHIP_LABELS)) {
+    const v = appliedFilters.value[key];
+    if (v != null) chips.push({ key, label: fmt(v) });
+  }
+  return chips;
+});
 
 async function runFilter() {
   filterError.value = null;
@@ -406,14 +459,17 @@ async function runFilter() {
   if (Object.keys(params).length === 0) {
     filterError.value = 'Set at least one threshold above zero.';
     filterResult.value = null;
+    appliedFilters.value = null;
     return;
   }
   filterLoading.value = true;
   try {
     filterResult.value = await api.filterHealthGap(params);
+    appliedFilters.value = { ...params };
   } catch (err) {
     filterError.value = err.message;
     filterResult.value = null;
+    appliedFilters.value = null;
   } finally {
     filterLoading.value = false;
   }
@@ -427,6 +483,7 @@ function resetFilters() {
   };
   filterResult.value = null;
   filterError.value = null;
+  appliedFilters.value = null;
 }
 
 function formatRatio(v) {
@@ -751,6 +808,42 @@ h1 {
 .primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .filter-result { margin-top: 18px; }
+
+/* Applied-filters strip: cream pill list above the result count.
+   Reinforces that filters combine (AND) by joining chips with "and". */
+.applied-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: #FAFAF8;
+  border: 1px solid #E0DAD4;
+  border-left: 4px solid #BE3B1C;
+  border-radius: 4px;
+  font-size: 0.88rem;
+  color: #181410;
+  line-height: 1.5;
+}
+.applied-label {
+  font-weight: 700;
+  color: #706B67;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  margin-right: 4px;
+}
+.applied-chip {
+  display: inline-flex;
+  align-items: baseline;
+}
+.applied-and {
+  color: #706B67;
+  font-weight: 400;
+  margin: 0 4px;
+}
+
 .result-table {
   border: 1px solid var(--border);
   border-radius: 4px;
