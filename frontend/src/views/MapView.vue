@@ -34,42 +34,56 @@
       </header>
 
       <div class="controls" role="toolbar" aria-label="Map controls">
-        <MapLayerToggle v-model="activeLayer" />
+        <!-- Row 1: layer toggle always gets its own row so the
+             facility + pin-display controls below it sit in a
+             consistent place across every layer. Earlier behaviour
+             let narrow layers (Safety has one facility type, Aged
+             care has two) wrap their toggles up next to the layer
+             buttons, which made the controls feel different per
+             layer. -->
+        <div class="controls-row controls-row-primary">
+          <MapLayerToggle v-model="activeLayer" />
+        </div>
 
-        <a
-          v-if="activeLayer === 'forecast-pressure'"
-          class="csv-btn"
-          :href="forecastCsvUrl"
-          download
-          aria-label="Download the 2026 health-service pressure forecast as CSV"
+        <div
+          v-if="facilityOptions.length || activeLayer === 'forecast-pressure'"
+          class="controls-row controls-row-secondary"
         >
-          <span class="csv-icon" aria-hidden="true">↓</span>
-          Export forecast CSV
-        </a>
+          <fieldset v-if="facilityOptions.length" class="facility-toggle">
+            <legend>Show facilities</legend>
+            <label v-for="opt in facilityOptions" :key="opt.key">
+              <input
+                type="checkbox"
+                :value="opt.key"
+                v-model="selectedFacilityTypes"
+              />
+              <span>{{ opt.label }}</span>
+            </label>
+          </fieldset>
 
-        <fieldset v-if="facilityOptions.length" class="facility-toggle">
-          <legend>Show facilities</legend>
-          <label v-for="opt in facilityOptions" :key="opt.key">
-            <input
-              type="checkbox"
-              :value="opt.key"
-              v-model="selectedFacilityTypes"
-            />
-            <span>{{ opt.label }}</span>
-          </label>
-        </fieldset>
+          <fieldset v-if="facilityOptions.length" class="cluster-toggle" role="radiogroup" aria-label="How to display pins">
+            <legend>Pin display</legend>
+            <label class="cluster-opt" :class="{ active: groupMarkers }">
+              <input type="radio" :value="true"  v-model="groupMarkers" />
+              <span>Group nearby pins</span>
+            </label>
+            <label class="cluster-opt" :class="{ active: !groupMarkers }">
+              <input type="radio" :value="false" v-model="groupMarkers" />
+              <span>Show every pin</span>
+            </label>
+          </fieldset>
 
-        <fieldset v-if="facilityOptions.length" class="cluster-toggle" role="radiogroup" aria-label="How to display pins">
-          <legend>Pin display</legend>
-          <label class="cluster-opt" :class="{ active: groupMarkers }">
-            <input type="radio" :value="true"  v-model="groupMarkers" />
-            <span>Group nearby pins</span>
-          </label>
-          <label class="cluster-opt" :class="{ active: !groupMarkers }">
-            <input type="radio" :value="false" v-model="groupMarkers" />
-            <span>Show every pin</span>
-          </label>
-        </fieldset>
+          <a
+            v-if="activeLayer === 'forecast-pressure'"
+            class="csv-btn"
+            :href="forecastCsvUrl"
+            download
+            aria-label="Download the 2026 health-service pressure forecast as CSV"
+          >
+            <span class="csv-icon" aria-hidden="true">↓</span>
+            Export forecast CSV
+          </a>
+        </div>
       </div>
 
       <!-- AC2.4.6/7/8 - filter controls + live qualifying count, with
@@ -647,10 +661,15 @@ h1 {
 
 .controls {
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.controls-row {
+  display: flex;
   gap: 18px;
   flex-wrap: wrap;
   align-items: flex-start;
-  margin-bottom: 14px;
 }
 
 .csv-btn {
