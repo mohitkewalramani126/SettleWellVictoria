@@ -202,6 +202,30 @@
 
       </section>
 
+      <!-- Scroll cue - prompts the user that there's more below. Clicking
+           smooth-scrolls to the tool strip; sits between the hero and
+           the next section, centred. -->
+      <div class="scroll-cue-wrap" aria-hidden="false">
+        <button
+          type="button"
+          class="scroll-cue"
+          aria-label="More below — scroll to the tools"
+          @click="scrollToTools"
+        >
+          <span class="scroll-cue-label">More below</span>
+          <span class="scroll-cue-arrow" aria-hidden="true">
+            <svg viewBox="0 0 18 18" width="18" height="18">
+              <path d="M3 6 L9 12 L15 6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </button>
+      </div>
+
       <!-- ─────────────────────────────────────────────────────────────────
            Tool explainer strip - directly under the hero so a first-time
            visitor sees every tool the platform offers without scrolling.
@@ -634,6 +658,18 @@ function postcodeLabel(area) {
   if (list.length === 0) return area.postcode || '';
   if (list.length <= 3) return list.join(', ');
   return `${list.slice(0, 3).join(', ')} +${list.length - 3}`;
+}
+
+// Smooth-scroll to the quick-tools strip when the user clicks the cue.
+// Honours prefers-reduced-motion (jumps instantly instead of animating).
+function scrollToTools() {
+  const target = document.getElementById('quick-tools-h');
+  if (!target) return;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({
+    behavior: reduceMotion ? 'auto' : 'smooth',
+    block:    'start',
+  });
 }
 </script>
 
@@ -1137,6 +1173,67 @@ function postcodeLabel(area) {
   line-height: 1.5;
   border-top: 1px solid var(--border);
   padding-top: 14px;
+}
+
+/* ── Scroll cue (between hero and quick-tools) ──────────────────────────── */
+.scroll-cue-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 18px 24px 14px;
+  background: var(--bg);
+}
+
+.scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 10px 20px;
+  background: transparent;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.scroll-cue:hover {
+  color: var(--rust);
+  border-color: var(--rust);
+  background: var(--white);
+  transform: translateY(1px);
+}
+
+.scroll-cue:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 3px;
+}
+
+.scroll-cue-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rust);
+  animation: scroll-cue-bounce 1.8s ease-in-out infinite;
+}
+
+@keyframes scroll-cue-bounce {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(4px); }
+}
+
+@media (max-width: 560px) {
+  .scroll-cue-wrap { padding: 14px 16px 10px; }
+  .scroll-cue       { padding: 9px 14px 9px 16px; font-size: 0.78rem; gap: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue-arrow { animation: none; }
+  .scroll-cue       { transition: none; }
 }
 
 /* ── Quick tools strip ────────────────────────────────────────────────────── */
