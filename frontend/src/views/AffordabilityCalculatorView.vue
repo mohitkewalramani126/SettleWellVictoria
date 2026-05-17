@@ -126,7 +126,7 @@
                 />
               </div>
               <button type="button" class="text-btn small" @click="showAllAreas">
-                Remove cap — show all areas
+                Remove cap and show all areas
               </button>
             </div>
 

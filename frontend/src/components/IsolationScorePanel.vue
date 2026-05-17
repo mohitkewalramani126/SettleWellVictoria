@@ -84,10 +84,9 @@
     <div class="subscores">
       <h3 class="sub-h3">What drives this score</h3>
       <p class="sub-primer">
-        Each number is this area's rank against every other Victorian
-        <GlossaryTerm term-key="sa2">SA2</GlossaryTerm>.
-        Each number shows where this area sits compared to all Victorian areas —
-        <strong>100</strong> is among the best in the state, <strong>0</strong> is among the lowest.
+        Each number shows where this area sits compared to all other Victorian
+        <GlossaryTerm term-key="sa2">SA2s</GlossaryTerm>.
+        <strong>100</strong> is among the best in the state. <strong>0</strong> is among the lowest.
       </p>
       <ul class="sub-list" role="list">
         <li class="sub-row">

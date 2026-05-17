@@ -35,7 +35,7 @@
       <div class="score-card">
         <p class="score-label">Safety score</p>
         <p class="score-value">
-          {{ formatInt(data.safety_score) || '—' }}<span class="score-denom">/100</span>
+          {{ formatInt(data.safety_score) || 'n/a' }}<span v-if="data.safety_score" class="score-denom">/100</span>
         </p>
         <p class="score-hint">
           A higher number means fewer recorded offences. The score combines

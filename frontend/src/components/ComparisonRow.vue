@@ -41,7 +41,7 @@ function isWinner(code) {
 }
 
 function formatValue(v, format) {
-  if (v == null) return '—';
+  if (v == null) return 'n/a';
   const n = parseFloat(v);
   if (!Number.isFinite(n)) return String(v);
   if (format === 'money')     return `$${Math.round(n)}`;

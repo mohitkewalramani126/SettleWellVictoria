@@ -147,7 +147,7 @@
           :show-bar="true"
           :show-denom="true"
           icon="🏠"
-          info-text="How we score rent affordability: We take the median weekly rent in this area and divide it by the current single Age Pension rate (sourced from Services Australia). A score of 100 means rent is 25% or less of the pension — very manageable. A score of 0 means rent takes 85% or more of the pension — serious financial pressure. The Rent &amp; Budget tool on this site lets you adjust the income to match your own situation."
+          info-text="How we score rent affordability: We take the median weekly rent in this area and divide it by the current single Age Pension rate (sourced from Services Australia). A score of 100 means rent is 25% or less of the pension, which is very manageable. A score of 0 means rent takes 85% or more, which is serious financial pressure. The Rent &amp; Budget tool on this site lets you adjust the income to match your own situation."
         />
 
         <MetricCard
@@ -158,7 +158,7 @@
           :show-bar="true"
           :show-denom="true"
           icon="🤝"
-          info-text="How we score community connections: This score (0–100) combines four things — how many locals volunteer (25%), the share of people living alone (20%), how many community venues like libraries and sports clubs are nearby (35%), and access to public transport (20%). A score of 70 means this area ranks higher than 70 out of 100 Victorian areas for community life. Open the Community Life tab to see the full breakdown."
+          info-text="How we score community connections: This score (0 to 100) combines four things: how many locals volunteer (25%), the share of people living alone (20%), how many community venues like libraries and sports clubs are nearby (35%), and access to public transport (20%). A score of 70 means this area ranks higher than 70 out of 100 Victorian areas for community life. Open the Community Life tab to see the full breakdown."
         />
 
       </div>

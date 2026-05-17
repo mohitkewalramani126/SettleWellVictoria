@@ -260,7 +260,7 @@
               <button class="col-sort-btn" role="columnheader" @click="toggleSort('name')" :aria-sort="sortCol==='name' ? (sortDir==='desc'?'descending':'ascending') : 'none'">
                 Area<span class="sort-arrow" aria-hidden="true">{{ sortCol==='name' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
               </button>
-              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('gp')" :aria-sort="sortCol==='gp' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="GPs per 1,000 over-65s — click to sort">
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('gp')" :aria-sort="sortCol==='gp' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="GPs per 1,000 over-65s. Click to sort.">
                 GP<span class="sort-arrow" aria-hidden="true">{{ sortCol==='gp' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
               </button>
               <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('pharm')" :aria-sort="sortCol==='pharm' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Pharmacies per 1,000 over-65s">
@@ -275,7 +275,7 @@
               <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('ccs')" :aria-sort="sortCol==='ccs' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Community Connectedness Score 0-100">
                 CCS<span class="sort-arrow" aria-hidden="true">{{ sortCol==='ccs' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
               </button>
-              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('rent')" :aria-sort="sortCol==='rent' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Rent as % of Age Pension — lower is cheaper">
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('rent')" :aria-sort="sortCol==='rent' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Rent as % of Age Pension. Lower means cheaper.">
                 Rent %<span class="sort-arrow" aria-hidden="true">{{ sortCol==='rent' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
               </button>
             </div>

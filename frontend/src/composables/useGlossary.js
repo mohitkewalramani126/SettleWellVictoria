@@ -17,7 +17,7 @@ export const GLOSSARY_TERMS = {
     long:
       'Statistical Area Level 2 is the smallest unit the ABS publishes ' +
       'most Census data for. Victoria has about 525 SA2s, each covering ' +
-      '3,000–25,000 residents. Most of the figures on SettleWell ' +
+      '3,000 to 25,000 residents. Most of the figures on SettleWell ' +
       '(population, income, rent, community scores) are reported at SA2 ' +
       'level so you can compare like-for-like.',
   },
@@ -63,7 +63,7 @@ export const GLOSSARY_TERMS = {
     label: 'CCS',
     title: 'Community Connectedness Score',
     short:
-      'A 0–100 score for how supported people are likely to feel in an ' +
+      'A score from 0 to 100 showing how supported people are likely to feel in an ' +
       'area. Combines volunteering, lone-person households, community ' +
       'venues and transport frequency.',
     long:
@@ -78,7 +78,7 @@ export const GLOSSARY_TERMS = {
     label: 'WAS',
     title: 'Wellbeing Access Score',
     short:
-      'A 0–100 score for how reachable everyday services are: GPs, ' +
+      'A score from 0 to 100 for how reachable everyday services are: GPs, ' +
       'pharmacies, hospitals, aged care, libraries and transport.',
   },
 
@@ -142,9 +142,9 @@ export const GLOSSARY_TERMS = {
       'pharmacies, based on projected over-65 population growth.',
     long:
       'The Future Demand layer is a 2026 forecast of pressure on health ' +
-      'services. Built in-house from an ensemble model (Extra Trees + ' +
-      'Random Forest + Gradient Boosting). Categories run critical → ' +
-      'high → moderate → low → minimal, anchored on projected over-65 ' +
+      'services. Built in-house from an ensemble model using Extra Trees, ' +
+      'Random Forest and Gradient Boosting. Categories range from Very High ' +
+      'down to Minimal, based on projected over-65 ' +
       'population growth and current service capacity per 1,000 elderly ' +
       'residents.',
   },

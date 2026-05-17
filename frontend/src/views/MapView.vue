@@ -125,7 +125,7 @@
           <div class="filter-summary" aria-live="polite">
             <strong>{{ qualifyingCount }}</strong>
             of {{ totalLgaCount }} LGAs match
-            <span class="filter-hint" v-if="!hasFilter">— enter a value above to filter</span>
+            <span class="filter-hint" v-if="!hasFilter">(enter a value above to filter)</span>
           </div>
           <button
             v-if="hasFilter"
@@ -145,12 +145,12 @@
       >
         <span class="geo-hint-icon" aria-hidden="true">i</span>
         <p class="geo-hint-text">
-          <strong>SEIFA</strong> stands for Socio-Economic Indexes for Areas. The score shown here
-          is the <strong>IRSD</strong> (Index of Relative Socio-economic Disadvantage) — a number
-          published by the ABS for every suburb in Australia. A <strong>lower score means more
+          <strong>SEIFA</strong> is a set of indexes the ABS publishes after each Census. The score shown here
+          is the <strong>IRSD</strong> (Index of Relative Socio-economic Disadvantage),
+          published for every suburb in Australia. A <strong>lower score means more
           disadvantage</strong> in that area: lower incomes, less education, higher unemployment.
-          A higher score means the area is relatively better off. It does not measure individual
-          people — just the overall character of the neighbourhood.
+          A higher score means the area is relatively better off. It measures the area's overall
+          character, not individual people.
         </p>
       </div>
 

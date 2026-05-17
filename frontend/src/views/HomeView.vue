@@ -169,7 +169,7 @@
           <div
             class="sample-carousel"
             role="region"
-            aria-label="Sample area previews — {{ sampleAreas[carouselIdx].name }}"
+            :aria-label="`Sample area: ${sampleAreas[carouselIdx].name}`"
           >
             <!-- Card stack -->
             <div class="carousel-track">
@@ -575,7 +575,7 @@ const steps = [
     num: '01',
     icon: '🔍',
     title: 'Search or browse',
-    body: 'Type a suburb name or postcode to go straight to an area, or open the interactive map to browse all 79 Victorian council areas by any measure — rent, community life, health access, safety, or SEIFA disadvantage.',
+    body: 'Type a suburb name or postcode to go straight to an area. Or open the interactive map to browse all 79 Victorian council areas by rent, community life, health access, safety, or SEIFA disadvantage.',
   },
   {
     num: '02',
@@ -605,7 +605,7 @@ const steps = [
     num: '06',
     icon: '🤝',
     title: 'Find support programs',
-    body: 'The Renter Support finder lists financial help, housing options and community programs available to older Victorians — filtered by your eligibility and location.',
+    body: 'The Renter Support finder lists financial help, housing options and community programs for older Victorians, filtered by eligibility and location.',
   },
 ];
 
@@ -1572,6 +1572,10 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 @media (max-width: 560px) {
   .scroll-cue-wrap { padding: 14px 0 0; justify-content: center; }
   .scroll-cue       { padding: 9px 14px 9px 16px; font-size: 0.78rem; gap: 8px; }
+  .carousel-track  { height: 360px; }
+  .what-body       { padding: 12px 14px; }
+  .preview-score-val { font-size: 1.3rem; }
+  .carousel-arrow  { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2154,6 +2158,7 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 @media (max-width: 860px) {
   .hero          { grid-template-columns: 1fr; gap: 40px; }
   .hero-right    { position: static; }
+  .carousel-track { height: 380px; }
   .scope-band    { grid-template-columns: repeat(2, 1fr); }
   .scope-item:nth-child(2) { border-right: none; }
   .source-row    { grid-template-columns: 1fr; gap: 6px; }

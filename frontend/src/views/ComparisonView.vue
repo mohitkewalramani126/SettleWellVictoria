@@ -123,7 +123,7 @@
               class="header-area"
             >
               <p class="area-name">{{ area.sa2_name }}</p>
-              <p class="area-lga">{{ area.lga_name || '—' }}</p>
+              <p class="area-lga">{{ area.lga_name || '' }}</p>
               <RouterLink
                 class="area-link"
                 :to="{ name: 'area', params: { sa2_code: area.sa2_code } }"
@@ -276,7 +276,7 @@ const winsByCategory = computed(() => {
       if (sa2) tally[sa2] = (tally[sa2] || 0) + 1;
     }
     const ranked = Object.entries(tally)
-      .map(([sa2, w]) => ({ name: nameByCode.get(sa2) || '—', wins: w }))
+      .map(([sa2, w]) => ({ name: nameByCode.get(sa2) || sa2, wins: w }))
       .sort((a, b) => b.wins - a.wins);
     return {
       name:   group.name,
