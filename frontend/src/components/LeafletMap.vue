@@ -186,16 +186,16 @@ const FACILITY_COLORS = {
   aged_care:        { color: '#A05010', glyph: 'A' },
   community_health: { color: '#256840', glyph: 'C' },
   library:          { color: '#8B6914', glyph: 'L' },
-  community_centre: { color: '#256840', glyph: 'M' },
+  community_centre: { color: '#256840', glyph: 'CC' },
   sports_club:      { color: '#2D4B8E', glyph: 'S' },
   // Iter 3 - FOI + SRV + NHSD pipeline added these types.
-  place_of_worship: { color: '#5C4030', glyph: 'F' },
+  place_of_worship: { color: '#5C4030', glyph: 'PW' },
   cultural_venue:   { color: '#7A2C1E', glyph: 'V' },
   swimming_pool:    { color: '#2D4B8E', glyph: 'W' },
   police_station:   { color: '#1A5748', glyph: 'P' },
   // Legacy alias - retained so any cached layer state from iter 2
   // still resolves without throwing.
-  church:           { color: '#5C4030', glyph: 'F' },
+  church:           { color: '#5C4030', glyph: 'PW' },
 };
 
 const legendColors = computed(() => paletteForLayer(props.activeLayer));
@@ -432,11 +432,15 @@ function escapeHtml(s) {
 // ── Facility markers ──────────────────────────────────────────────────────
 function makeIcon(type) {
   const cfg = FACILITY_COLORS[type] || { color: '#706B67', glyph: '?' };
+  // Multi-character glyphs (e.g. "CC", "PW") need a smaller font so
+  // they fit inside the 11px radius circle without spilling the edges.
+  const fontSize = cfg.glyph.length >= 2 ? 10 : 13;
+  const baseline = cfg.glyph.length >= 2 ? 17.5 : 18;
   const html = `
     <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
       <circle cx="14" cy="14" r="11" fill="${cfg.color}" stroke="#FFFFFF" stroke-width="2.5"/>
-      <text x="14" y="18" text-anchor="middle" fill="#FFFFFF"
-            font-family="'Bitter', Georgia, serif" font-size="13" font-weight="700">${cfg.glyph}</text>
+      <text x="14" y="${baseline}" text-anchor="middle" fill="#FFFFFF"
+            font-family="'Bitter', Georgia, serif" font-size="${fontSize}" font-weight="700">${cfg.glyph}</text>
     </svg>
   `;
   return L.divIcon({
