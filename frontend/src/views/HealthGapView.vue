@@ -28,6 +28,10 @@
           Compare an area's GP, hospital, pharmacy and aged-care
           coverage against the Greater Melbourne baseline. Then filter
           across services to find areas that hit a minimum on each.
+          Counts come from the
+          <GlossaryTerm term-key="nhsd">National Health Services Directory</GlossaryTerm>;
+          aged-care places from
+          <GlossaryTerm term-key="aihw">AIHW</GlossaryTerm>.
         </p>
       </header>
 
@@ -200,7 +204,7 @@
 
           <div class="filter-actions">
             <button type="submit" class="primary" :disabled="filterLoading">
-              {{ filterLoading ? 'Filtering' : 'Run filter' }}
+              {{ filterLoading ? 'Filtering…' : 'Run filter' }}
             </button>
             <button type="button" class="text-btn" @click="resetFilters">Clear all</button>
           </div>
@@ -251,18 +255,32 @@
             </div>
           </div>
 
-          <div v-else class="result-table" role="table">
+          <div v-else class="result-table" role="table" aria-label="Health access results, click column header to sort">
             <div class="row row-head" role="row">
-              <span role="columnheader">Area</span>
-              <span role="columnheader" class="cell-num" title="GPs per 1,000 over-65s">GP</span>
-              <span role="columnheader" class="cell-num" title="Pharmacies per 1,000 over-65s">Pharm.</span>
-              <span role="columnheader" class="cell-num" title="Hospitals per 1,000 over-65s">Hosp.</span>
-              <span role="columnheader" class="cell-num" title="Aged-care places per 1,000 over-65s">Aged</span>
-              <span role="columnheader" class="cell-num" title="Community Connectedness Score, 0 to 100">CCS</span>
-              <span role="columnheader" class="cell-num" title="Median weekly rent as a percentage of the single Age Pension">Rent %</span>
+              <button class="col-sort-btn" role="columnheader" @click="toggleSort('name')" :aria-sort="sortCol==='name' ? (sortDir==='desc'?'descending':'ascending') : 'none'">
+                Area<span class="sort-arrow" aria-hidden="true">{{ sortCol==='name' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('gp')" :aria-sort="sortCol==='gp' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="GPs per 1,000 over-65s. Click to sort.">
+                GP<span class="sort-arrow" aria-hidden="true">{{ sortCol==='gp' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('pharm')" :aria-sort="sortCol==='pharm' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Pharmacies per 1,000 over-65s">
+                Pharm.<span class="sort-arrow" aria-hidden="true">{{ sortCol==='pharm' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('hosp')" :aria-sort="sortCol==='hosp' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Hospitals per 1,000 over-65s">
+                Hosp.<span class="sort-arrow" aria-hidden="true">{{ sortCol==='hosp' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('aged')" :aria-sort="sortCol==='aged' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Aged-care places per 1,000 over-65s">
+                Aged<span class="sort-arrow" aria-hidden="true">{{ sortCol==='aged' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('ccs')" :aria-sort="sortCol==='ccs' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Community Connectedness Score 0-100">
+                CCS<span class="sort-arrow" aria-hidden="true">{{ sortCol==='ccs' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('rent')" :aria-sort="sortCol==='rent' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Rent as % of Age Pension. Lower means cheaper.">
+                Rent %<span class="sort-arrow" aria-hidden="true">{{ sortCol==='rent' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
             </div>
             <RouterLink
-              v-for="a in filterResult.areas"
+              v-for="a in sortedAreas"
               :key="a.sa2_code"
               :to="{ name: 'area', params: { sa2_code: a.sa2_code } }"
               class="row row-data"
@@ -306,6 +324,7 @@ import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import HealthGapPanel from '../components/HealthGapPanel.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';
@@ -411,6 +430,38 @@ const filters = ref({
 const filterResult  = ref(null);
 const filterLoading = ref(false);
 const filterError   = ref(null);
+
+// Column sort for the results table
+const sortCol = ref('gp');
+const sortDir = ref('desc');
+
+function toggleSort(col) {
+  if (sortCol.value === col) {
+    sortDir.value = sortDir.value === 'desc' ? 'asc' : 'desc';
+  } else {
+    sortCol.value = col;
+    sortDir.value = 'desc';
+  }
+}
+
+const sortedAreas = computed(() => {
+  if (!filterResult.value?.areas?.length) return [];
+  const arr = [...filterResult.value.areas];
+  const dir = sortDir.value === 'desc' ? -1 : 1;
+  arr.sort((a, b) => {
+    let va, vb;
+    if (sortCol.value === 'name')     { va = a.sa2_name; vb = b.sa2_name; return dir * va.localeCompare(vb); }
+    if (sortCol.value === 'gp')       { va = a.gp?.per_1000 ?? -1; vb = b.gp?.per_1000 ?? -1; }
+    else if (sortCol.value === 'pharm') { va = a.pharmacy?.per_1000 ?? -1; vb = b.pharmacy?.per_1000 ?? -1; }
+    else if (sortCol.value === 'hosp')  { va = a.hospital?.per_1000 ?? -1; vb = b.hospital?.per_1000 ?? -1; }
+    else if (sortCol.value === 'aged')  { va = a.aged_care?.per_1000 ?? -1; vb = b.aged_care?.per_1000 ?? -1; }
+    else if (sortCol.value === 'ccs')   { va = a.ccs ?? -1; vb = b.ccs ?? -1; }
+    else if (sortCol.value === 'rent')  { va = a.rent_to_pension_ratio ?? 999; vb = b.rent_to_pension_ratio ?? 999; }
+    else { va = 0; vb = 0; }
+    return dir * (va - vb);
+  });
+  return arr;
+});
 // Snapshot of the params that were actually sent with the last
 // successful run. Drives the "Filters applied" chip strip so it
 // reflects what's in the result, not what the user has typed since.
@@ -865,11 +916,34 @@ h1 {
 .row:last-child { border-bottom: none; }
 .row-head {
   background: var(--surface);
+}
+.col-sort-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  font-family: inherit;
   font-weight: 700;
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
+  cursor: pointer;
+  padding: 12px 8px;
+  min-height: auto;
+  min-width: auto;
+  text-align: left;
+  width: 100%;
+  transition: color 0.12s;
+}
+.col-sort-btn:hover { color: var(--rust); }
+.col-sort-btn:focus-visible { outline: 2px solid var(--rust); outline-offset: -2px; }
+.col-sort-btn.cell-num { justify-content: flex-end; }
+.sort-arrow {
+  font-size: 0.72rem;
+  color: var(--border);
+  flex-shrink: 0;
 }
 .row-data:hover         { background: #FAFAF8; padding-left: 18px; }
 .row-data:focus-visible {

@@ -8,8 +8,8 @@ async function fetchAreaCluster(sa2Code) {
   // now lives only in cluster_profiles, joined via cluster_id.
   const result = await db.query(
     `SELECT cs.cluster_id, cp.cluster_label,
-            cp.mean_ccs, cp.mean_was, cp.mean_transport,
-            cp.mean_poi_count, cp.mean_gp_per_1000, cp.sa2_count
+            cp.mean_ccs, cp.mean_was, cp.mean_transport_score,
+            cp.mean_aged_care_per_1000, cp.mean_safety_score, cp.sa2_count
      FROM community_scores cs
      LEFT JOIN cluster_profiles cp ON cp.cluster_id = cs.cluster_id
      WHERE cs.sa2_code = $1`,
@@ -62,9 +62,10 @@ async function getClusterLayer() {
 
 async function listClusterProfiles() {
   const result = await db.query(
-    `SELECT cluster_id, cluster_label,
-            mean_ccs, mean_was, mean_transport,
-            mean_poi_count, mean_gp_per_1000, sa2_count
+    `SELECT cluster_id, cluster_label, cluster_description,
+            mean_ccs, mean_was, mean_transport_score,
+            mean_aged_care_per_1000, mean_safety_score,
+            mean_volunteering_rate, mean_rent_to_pension, sa2_count
      FROM cluster_profiles
      ORDER BY cluster_id`
   );

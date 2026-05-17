@@ -3,6 +3,17 @@ import HomeView from '../views/HomeView.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  // Reset scroll on every navigation. Without this Vue Router keeps
+  // the previous page's scroll position, so a user reading the footer
+  // and then switching feature would land at the footer of the new
+  // page. Browser back/forward still restores the saved position
+  // (savedPosition is non-null for popstate navigations).
+  // Hash links are honoured so /glossary#term-sa2 still works.
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition;
+    if (to.hash)       return { el: to.hash, top: 96, behavior: 'smooth' };
+    return { top: 0, left: 0 };
+  },
   routes: [
     {
       path: '/',
@@ -51,6 +62,11 @@ const router = createRouter({
       path: '/renter-support',
       name: 'renter-support',
       component: () => import('../views/RenterSupportView.vue'),
+    },
+    {
+      path: '/glossary',
+      name: 'glossary',
+      component: () => import('../views/GlossaryView.vue'),
     },
     {
       path: '/:pathMatch(.*)*',

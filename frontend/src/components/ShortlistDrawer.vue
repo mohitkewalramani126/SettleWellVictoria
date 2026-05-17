@@ -43,7 +43,6 @@
           <li v-for="code in shortlist.codes.value" :key="code" class="list-item">
             <div class="item-meta">
               <p class="item-name">{{ labelFor(code) }}</p>
-              <p class="item-code">SA2 {{ code }}</p>
             </div>
             <div class="item-actions">
               <RouterLink
@@ -54,7 +53,7 @@
               <button
                 type="button"
                 class="item-remove"
-                :aria-label="`Remove SA2 ${code} from shortlist`"
+                :aria-label="`Remove ${labelFor(code)} from shortlist`"
                 @click="shortlist.remove(code)"
               >Remove</button>
             </div>
@@ -95,12 +94,13 @@
 import { watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useShortlist } from '../composables/useShortlist';
+import api from '../services/api';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
-  // Map of sa2_code -> sa2_name, supplied by the parent if it has
-  // names cached (e.g. from the area store). If absent, the drawer
-  // just shows the code.
+  // Optional supplemental names from the parent (e.g. the navbar
+  // forwarding the currently-viewed area). Merged on top of the
+  // shortlist's own cached names.
   names: { type: Object, default: () => ({}) },
 });
 
@@ -109,7 +109,7 @@ const emit = defineEmits(['close']);
 const shortlist = useShortlist();
 
 function labelFor(code) {
-  return props.names[code] || `SA2 ${code}`;
+  return props.names[code] || shortlist.getName(code) || 'Loading…';
 }
 
 function onCompareClick(e) {
@@ -120,10 +120,33 @@ function onCompareClick(e) {
   emit('close');
 }
 
-// Lock body scroll while the drawer is open.
+// Fill in any missing suburb names when the drawer opens so users
+// who landed via a shared /compare?codes=... link (or whose
+// shortlist predates this fix) never see a bare code.
+async function fillMissingNames() {
+  const missing = shortlist.codes.value.filter(
+    (code) => !shortlist.getName(code) && !props.names[code]
+  );
+  if (missing.length === 0) return;
+  await Promise.all(
+    missing.map(async (code) => {
+      try {
+        const area = await api.getArea(code);
+        if (area?.sa2_name) shortlist.setName(code, area.sa2_name);
+      } catch {
+        // Silent: drawer falls back to "Loading…" then the user can
+        // remove the entry if they want.
+      }
+    })
+  );
+}
+
+// Lock body scroll while the drawer is open, and resolve missing
+// names the first time it opens.
 watch(() => props.open, (isOpen) => {
   if (typeof document === 'undefined') return;
   document.body.style.overflow = isOpen ? 'hidden' : '';
+  if (isOpen) fillMissingNames();
 });
 </script>
 
@@ -147,6 +170,9 @@ watch(() => props.open, (isOpen) => {
   flex-direction: column;
   z-index: 201;
   font-family: 'Source Sans 3', system-ui, sans-serif;
+  /* Stop wheel/touch scroll in the drawer from chaining to the
+     background page once it bottoms out. */
+  overscroll-behavior: contain;
 }
 
 .drawer-head {
@@ -205,12 +231,6 @@ watch(() => props.open, (isOpen) => {
   font-weight: 700;
   font-size: 0.98rem;
   color: #181410;
-}
-.item-code {
-  margin: 2px 0 0;
-  font-size: 0.78rem;
-  color: #706B67;
-  font-variant-numeric: tabular-nums;
 }
 .item-actions { display: flex; gap: 8px; }
 .item-link,

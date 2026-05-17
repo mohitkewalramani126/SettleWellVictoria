@@ -241,9 +241,10 @@
               No programs matched the rules we have for your situation.
             </p>
             <p class="empty-body">
-              The Housing for the Aged Action Group (HAAG) can help work
-              through other options. They're free, independent, and
-              specialise in older renters.
+              The
+              <GlossaryTerm term-key="haag">Housing for the Aged Action Group (HAAG)</GlossaryTerm>
+              can help work through other options. They're free,
+              independent, and specialise in older renters.
             </p>
             <div class="empty-actions">
               <a class="btn-primary" href="tel:1300765178">
@@ -321,6 +322,7 @@ import AppNavbar   from '../components/AppNavbar.vue';
 import AppFooter   from '../components/AppFooter.vue';
 import ProgramCard from '../components/ProgramCard.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import { useAreaStore } from '../stores/area';
 import api from '../services/api';
 
@@ -330,10 +332,9 @@ import api from '../services/api';
 const PENSION_SINGLE_WEEKLY = 572.20;
 
 const PROGRAM_TYPES = [
-  { key: 'financial', label: 'Financial' },
-  { key: 'housing',   label: 'Housing' },
-  { key: 'social',    label: 'Support' },
-  { key: 'legal',     label: 'Legal' },
+  { key: 'financial', label: 'Financial help' },
+  { key: 'housing',   label: 'Housing options' },
+  { key: 'social',    label: 'Community support' },
 ];
 
 const route  = useRoute();
@@ -687,10 +688,11 @@ h1 {
   border-radius: 3px;
   min-height: 44px;
 }
-.picker-item:hover,
+.picker-item:hover { background: var(--surface); }
 .picker-item:focus-visible {
   background: var(--surface);
-  outline: none;
+  outline: 3px solid var(--rust);
+  outline-offset: -2px;
 }
 .picker-lga {
   color: var(--muted);

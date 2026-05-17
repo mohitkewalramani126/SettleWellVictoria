@@ -68,6 +68,11 @@ async function getLgaBoundaries(req, res, next) {
       geometry: row.geometry,
     }));
 
+    // No-store: an earlier broken response was being held in the browser
+    // disk cache and re-served via ETag 304s after the SQL was fixed,
+    // leaving the map blank. Boundary payload is small and fetched once
+    // per session, so the caching is not worth the foot-gun.
+    res.set('Cache-Control', 'no-store');
     res.json({
       type: 'FeatureCollection',
       features,
@@ -108,6 +113,7 @@ async function getLayerValues(req, res, next) {
       .map(v => v.value)
       .filter(v => v != null && Number.isFinite(v));
 
+    res.set('Cache-Control', 'no-store');
     res.json({
       layer,
       grain:       'lga',
@@ -124,6 +130,7 @@ async function getLayerValues(req, res, next) {
 }
 
 async function getSa2LayerValues(layer, res) {
+  res.set('Cache-Control', 'no-store');
   if (layer === 'clusters') {
     const rows = await clusterService.getClusterLayer();
     const profiles = await clusterService.listClusterProfiles();
@@ -170,19 +177,21 @@ async function getSa2LayerValues(layer, res) {
 async function getSa2Boundaries(req, res, next) {
   try {
     const result = await db.query(
-      `SELECT sa2_code,
-              ST_AsGeoJSON(geom_simplified)::json AS geometry
-       FROM sa2_geometry
-       WHERE geom_simplified IS NOT NULL
-       ORDER BY sa2_code`
+      `SELECT g.sa2_code, p.sa2_name,
+              ST_AsGeoJSON(g.geom_simplified)::json AS geometry
+       FROM sa2_geometry g
+       LEFT JOIN sa2_profile p ON p.sa2_code = g.sa2_code
+       WHERE g.geom_simplified IS NOT NULL
+       ORDER BY g.sa2_code`
     );
 
     const features = result.rows.map(row => ({
       type: 'Feature',
-      properties: { sa2_code: row.sa2_code },
+      properties: { sa2_code: row.sa2_code, sa2_name: row.sa2_name },
       geometry: row.geometry,
     }));
 
+    res.set('Cache-Control', 'no-store');
     res.json({ type: 'FeatureCollection', features });
   } catch (err) {
     if (err.code === '42P01') {
@@ -287,7 +296,7 @@ function layerDirection(layer) {
 
 function layerUnit(layer) {
   if (layer === 'isolation')     return 'score (0-100)';
-  if (layer === 'affordability') return '$/week';
+  if (layer === 'affordability') return 'per week';
   if (layer === 'health-gap')    return 'GPs per 1,000 over-65s';
   if (layer === 'aged-care')     return 'aged-care places per 1,000 over-65s';
   if (layer === 'safety')        return 'safety score (0-100)';

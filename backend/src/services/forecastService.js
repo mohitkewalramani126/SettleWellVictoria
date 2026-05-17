@@ -6,7 +6,10 @@ const db = require('../db');
 // Migration 029 cleaned out 42 duplicate columns; sa2_name, lga_name and
 // remoteness_area are now joined from sa2_profile + lga_dimension.
 
-const PRIORITY_ORDER = ['critical', 'high', 'moderate', 'low', 'minimal'];
+// Order must match the priority_category values Mohit's pipeline
+// writes to the DB (worst to best). Frontend legend renders these as
+// chips in this order.
+const PRIORITY_ORDER = ['Very High', 'High', 'Moderate', 'Low', 'Minimal'];
 
 // Columns unique to health_service_forecast (post-migration 029).
 // Identity columns (sa2_name, lga_name, remoteness_area) come from

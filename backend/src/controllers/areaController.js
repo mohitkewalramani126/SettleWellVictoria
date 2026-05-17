@@ -35,15 +35,18 @@ function topConditions(row, n = 3) {
 }
 
 // Migration 030 pre-computes rent_affordability_score_pct as the
-// inverse percentile of rent_to_pension_ratio across every Victorian
-// SA2. Score = 100 means most affordable in Victoria; score ~0 means
-// least affordable. The old JS formula (fixed 25-85% band) was
-// calibrated against 2021 rents and pinned almost every SA2 to 0
-// after the DFFH Sep 2025 refresh, hence the move to a percentile.
-function rentAffordabilityLabel(score) {
-  if (score == null) return null;
-  if (score >= 70) return 'Good affordability';
-  if (score >= 45) return 'Moderate affordability';
+// inverse percentile of rent_to_pension_ratio across Victoria. The
+// score (0-100) is great for sorting and visualisation but reads
+// "Good affordability" for every top-percentile area regardless of
+// the absolute rent burden. The label below uses the absolute
+// rent-to-pension ratio with the standard housing-stress thresholds
+// so "Good fit" actually means rent fits comfortably in the pension.
+function rentAffordabilityLabel(rentToPensionRatio) {
+  if (rentToPensionRatio == null) return null;
+  const r = parseFloat(rentToPensionRatio);
+  if (!Number.isFinite(r)) return null;
+  if (r <= 30) return 'Good affordability';
+  if (r <= 45) return 'Moderate affordability';
   return 'Limited affordability';
 }
 
@@ -328,7 +331,7 @@ async function getAreaProfile(req, res, next) {
       hospital_count:           facilities.hospital,
       pharmacy_count:           facilities.pharmacy,
       rent_affordability_score: rentScore,
-      rent_affordability_label: rentAffordabilityLabel(rentScore),
+      rent_affordability_label: rentAffordabilityLabel(a.rent_to_pension_ratio),
       community_score:          cScore,
       community_score_label:    communityScoreLabel(cScore),
       healthcare_rating:        healthcareRating(gpCount, p.population_65_plus),

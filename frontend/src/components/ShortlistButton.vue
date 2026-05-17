@@ -49,7 +49,9 @@ const ariaLabel = computed(() => {
 
 function onClick() {
   if (disabled.value) return;
-  shortlist.toggle(props.sa2Code);
+  // Pass the suburb name through so the drawer never falls back to
+  // showing the bare SA2 code.
+  shortlist.toggle(props.sa2Code, props.sa2Name);
 }
 </script>
 

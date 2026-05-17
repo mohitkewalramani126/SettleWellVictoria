@@ -84,14 +84,14 @@
     <div class="subscores">
       <h3 class="sub-h3">What drives this score</h3>
       <p class="sub-primer">
-        Each number is this area's rank against every other Victorian SA2.
-        100 means it's at the top of the state for that measure;
-        0 means the bottom.
+        Each number shows where this area sits compared to all other Victorian
+        <GlossaryTerm term-key="sa2">SA2s</GlossaryTerm>.
+        <strong>100</strong> is among the best in the state. <strong>0</strong> is among the lowest.
       </p>
       <ul class="sub-list" role="list">
         <li class="sub-row">
           <div class="sub-row-head">
-            <span class="sub-label">Volunteering rate vs Victoria</span>
+            <span class="sub-label">How many locals volunteer</span>
             <span class="sub-value">{{ formatPct(data.subscores?.volunteering_rate_percentile) }}</span>
           </div>
           <p
@@ -101,7 +101,7 @@
         </li>
         <li class="sub-row">
           <div class="sub-row-head">
-            <span class="sub-label">People living alone vs Victoria</span>
+            <span class="sub-label">Share of people living alone</span>
             <span class="sub-value">{{ formatPct(data.subscores?.lone_household_percentile) }}</span>
           </div>
           <p
@@ -117,7 +117,7 @@
           <p
             class="sub-interpretation"
             v-if="data.subscores?.transport_frequency_score == null"
-          >Transport data is being added in iteration 3.</p>
+          >No published transport timetable for this area, so this measure isn't counted.</p>
           <p
             v-else-if="transportSentence"
             class="sub-interpretation"
@@ -150,6 +150,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import GlossaryTerm from './GlossaryTerm.vue';
 
 const props = defineProps({
   data: { type: Object, required: true },

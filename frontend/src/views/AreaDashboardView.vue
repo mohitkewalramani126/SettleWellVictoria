@@ -147,7 +147,7 @@
           :show-bar="true"
           :show-denom="true"
           icon="🏠"
-          info-text="Scored out of 100 based on median weekly rent against the 2021 Age Pension rate. A score of 100 means rent is 25% or less of the pension, which is very manageable. A score of 0 means rent takes 85% or more. Lower scores signal financial pressure for renters relying on the pension."
+          info-text="How we score rent affordability: We take the median weekly rent in this area and divide it by the current single Age Pension rate (sourced from Services Australia). A score of 100 means rent is 25% or less of the pension, which is very manageable. A score of 0 means rent takes 85% or more, which is serious financial pressure. The Rent &amp; Budget tool on this site lets you adjust the income to match your own situation."
         />
 
         <MetricCard
@@ -158,7 +158,7 @@
           :show-bar="true"
           :show-denom="true"
           icon="🤝"
-          info-text="Scored out of 100 using ABS Census data on volunteering rates and lone-person households. A higher score means more community activity and fewer people living alone. Scores compare this area against all other Victorian regions, so 70 means this area is in the top 30% statewide."
+          info-text="How we score community connections: This score (0 to 100) combines four things: how many locals volunteer (25%), the share of people living alone (20%), how many community venues like libraries and sports clubs are nearby (35%), and access to public transport (20%). A score of 70 means this area ranks higher than 70 out of 100 Victorian areas for community life. Open the Community Life tab to see the full breakdown."
         />
 
       </div>
@@ -267,9 +267,14 @@
       <div class="context-box anim-4">
         <p class="context-heading">How to read these scores</p>
         <p class="context-body">
-          Scores run from 0 to 100 and compare this area against all other Victorian SA2 regions.
+          Scores run from 0 to 100 and compare this area against all other Victorian
+          <GlossaryTerm term-key="sa2">SA2</GlossaryTerm> regions.
           A score of 70 means this area sits in the top 30% statewide for that measure.
-          All figures come from ABS Census 2021, AIHW 2024, DFFH 2025 and the National Health Services Directory.
+          All figures come from
+          <GlossaryTerm term-key="abs_census">ABS Census 2021</GlossaryTerm>,
+          <GlossaryTerm term-key="aihw">AIHW 2024</GlossaryTerm>,
+          <GlossaryTerm term-key="dffh">DFFH 2025</GlossaryTerm> and the
+          <GlossaryTerm term-key="nhsd">National Health Services Directory</GlossaryTerm>.
         </p>
       </div>
 
@@ -325,6 +330,7 @@ import ServiceCard     from '../components/ServiceCard.vue';
 import ShortlistButton from '../components/ShortlistButton.vue';
 import SafetySection   from '../components/SafetySection.vue';
 import NextStepsRow    from '../components/NextStepsRow.vue';
+import GlossaryTerm    from '../components/GlossaryTerm.vue';
 import { useFeatures } from '../composables/useFeatures';
 
 const store  = useAreaStore();

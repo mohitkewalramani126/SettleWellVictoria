@@ -2,8 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Never disable scaling - required for accessibility and WCAG 2.1 AA -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Never disable scaling - required for accessibility and WCAG 2.1 AA.
+         viewport-fit=cover so notched iOS devices honour env(safe-area-inset-*). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
     <!-- ── Primary meta ─────────────────────────────────────────────────── -->
     <title>SettleWell Victoria: Know before you move</title>
@@ -35,7 +36,7 @@
     <!-- ── Twitter / X card ─────────────────────────────────────────────── -->
     <meta name="twitter:card"        content="summary" />
     <meta name="twitter:title"       content="SettleWell Victoria: Know before you move" />
-    <meta name="twitter:description" content="Look up any Victorian town before you move. Healthcare, rent, and community data from ABS, AIHW, and OpenStreetMap." />
+    <meta name="twitter:description" content="Look up any Victorian suburb before you move. Healthcare, rent, and community data from ABS, AIHW, DFFH and the National Health Services Directory." />
     <meta name="twitter:image"       content="/logo.jpeg" />
 
     <!-- ── Google Fonts ─────────────────────────────────────────────────── -->

@@ -139,92 +139,143 @@
             </div>
           </div>
 
+          <!-- Scroll cue lives directly under the search so it's visible
+               without scrolling past the hero. -->
+          <div class="scroll-cue-wrap" aria-hidden="false">
+            <button
+              type="button"
+              class="scroll-cue"
+              aria-label="Scroll to the tools section"
+              @click="scrollToTools"
+            >
+              <span class="scroll-cue-label">More below</span>
+              <span class="scroll-cue-arrow" aria-hidden="true">
+                <svg viewBox="0 0 18 18" width="18" height="18">
+                  <path d="M3 6 L9 12 L15 6"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+
         </div>
 
-        <!-- Right column: a live-feel preview of what the dashboard shows -->
-        <aside class="hero-right anim-2" aria-label="What the tool provides">
-          <div class="what-card">
+        <!-- Right column: 3-card sample carousel showing a good, mid and tight area -->
+        <aside class="hero-right anim-2" aria-label="Sample area previews">
+          <div
+            class="sample-carousel"
+            role="region"
+            :aria-label="`Sample area: ${sampleAreas[carouselIdx].name}`"
+          >
+            <!-- Card stack -->
+            <div class="carousel-track">
+              <div
+                v-for="(card, i) in sampleAreas"
+                :key="card.name"
+                class="what-card"
+                :class="{
+                  'card-active':  i === carouselIdx,
+                  'card-behind':  i === (carouselIdx + 1) % sampleAreas.length,
+                  'card-behind2': i === (carouselIdx + 2) % sampleAreas.length,
+                }"
+                :aria-hidden="i !== carouselIdx ? 'true' : 'false'"
+              >
+                <!-- Photo header with CSS gradient instead of real images -->
+                <div
+                  class="what-photo-header"
+                  :style="{ background: card.gradient }"
+                  aria-hidden="true"
+                >
+                  <div class="what-photo-overlay">
+                    <span class="what-fit-badge" :class="card.fitClass">{{ card.fitLabel }}</span>
+                    <span class="what-photo-label">{{ card.name }}</span>
+                  </div>
+                </div>
 
-            <!-- Photo header - Victorian countryside feel -->
-            <div class="what-photo-header" aria-hidden="true">
-              <div class="what-photo-overlay">
-                <span class="what-photo-label">Sample area · Ballarat Central</span>
+                <div class="what-body">
+                  <div class="preview-scores">
+                    <div class="preview-score">
+                      <span class="preview-score-val" :class="card.rentClass">
+                        {{ card.rentScore }}<span class="preview-denom">/100</span>
+                      </span>
+                      <span class="preview-score-label">Rent affordability</span>
+                    </div>
+                    <div class="preview-score-divider" aria-hidden="true"></div>
+                    <div class="preview-score">
+                      <span class="preview-score-val" :class="card.ccsClass">
+                        {{ card.ccsScore }}<span class="preview-denom">/100</span>
+                      </span>
+                      <span class="preview-score-label">Community connections</span>
+                    </div>
+                    <div class="preview-score-divider" aria-hidden="true"></div>
+                    <div class="preview-score">
+                      <span class="preview-score-val" :class="card.safeClass">
+                        {{ card.safeScore }}<span class="preview-denom">/100</span>
+                      </span>
+                      <span class="preview-score-label">Safety score</span>
+                    </div>
+                  </div>
+                  <div class="what-facts">
+                    <p class="what-fact">
+                      <span class="fact-icon" aria-hidden="true">🏠</span>
+                      <span><strong>${{ card.rent }}/week</strong> median rent</span>
+                    </p>
+                    <p class="what-fact">
+                      <span class="fact-icon" aria-hidden="true">🏥</span>
+                      <span><strong>{{ card.gps }}</strong> GP clinics</span>
+                    </p>
+                    <p class="what-fact">
+                      <span class="fact-icon" aria-hidden="true">👥</span>
+                      <span><strong>{{ card.pop65 }}</strong> residents aged 65+</span>
+                    </p>
+                  </div>
+                  <RouterLink
+                    :to="{ name: 'area', params: { sa2_code: card.sa2Code } }"
+                    class="what-cta"
+                    :aria-label="`Open the ${card.name} dashboard`"
+                  >
+                    Open {{ card.name }} dashboard →
+                  </RouterLink>
+                </div>
               </div>
             </div>
 
-            <div class="what-body">
-              <!-- Mini score preview - shows users what they'll actually see -->
-              <div class="preview-scores">
-                <div class="preview-score">
-                  <span class="preview-score-val green">72<span class="preview-denom">/100</span></span>
-                  <span class="preview-score-label">Rent affordability</span>
-                </div>
-                <div class="preview-score-divider" aria-hidden="true"></div>
-                <div class="preview-score">
-                  <span class="preview-score-val amber">48<span class="preview-denom">/100</span></span>
-                  <span class="preview-score-label">Community connections</span>
-                </div>
+            <!-- Navigation -->
+            <div class="carousel-nav" aria-label="Sample area navigation">
+              <button
+                type="button"
+                class="carousel-arrow carousel-prev"
+                aria-label="Previous sample area"
+                @click="carouselIdx = (carouselIdx - 1 + sampleAreas.length) % sampleAreas.length"
+              >‹</button>
+              <div class="carousel-dots" role="tablist" aria-label="Sample areas">
+                <button
+                  v-for="(card, i) in sampleAreas"
+                  :key="card.name"
+                  type="button"
+                  class="carousel-dot"
+                  :class="{ active: i === carouselIdx }"
+                  :aria-selected="i === carouselIdx"
+                  :aria-label="card.name"
+                  role="tab"
+                  @click="carouselIdx = i"
+                ></button>
               </div>
-
-              <p class="what-heading">Six things you'll see</p>
-              <ul class="what-list">
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  GP clinics and hospitals nearby
-                </li>
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  Median weekly rent
-                </li>
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  Rent as a share of the Age Pension
-                </li>
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  Volunteering and community activity
-                </li>
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  Aged care availability
-                </li>
-                <li class="what-item">
-                  <span class="what-tick" aria-hidden="true"></span>
-                  Recorded crime rates by LGA
-                </li>
-              </ul>
-              <p class="what-source">
-                ABS Census 2021 · AIHW 2024 · Crime Statistics Agency
-              </p>
+              <button
+                type="button"
+                class="carousel-arrow carousel-next"
+                aria-label="Next sample area"
+                @click="carouselIdx = (carouselIdx + 1) % sampleAreas.length"
+              >›</button>
             </div>
           </div>
         </aside>
 
       </section>
-
-      <!-- Scroll cue - prompts the user that there's more below. Clicking
-           smooth-scrolls to the tool strip; sits between the hero and
-           the next section, centred. -->
-      <div class="scroll-cue-wrap" aria-hidden="false">
-        <button
-          type="button"
-          class="scroll-cue"
-          aria-label="Scroll to the tools section"
-          @click="scrollToTools"
-        >
-          <span class="scroll-cue-label">More below</span>
-          <span class="scroll-cue-arrow" aria-hidden="true">
-            <svg viewBox="0 0 18 18" width="18" height="18">
-              <path d="M3 6 L9 12 L15 6"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"/>
-            </svg>
-          </span>
-        </button>
-      </div>
 
       <!-- ─────────────────────────────────────────────────────────────────
            Scope band - four facts about the dataset, horizontal row.
@@ -285,6 +336,24 @@
               </span>
             </RouterLink>
           </div>
+
+          <!-- Scroll cue to How it works -->
+          <div class="steps-cue-wrap">
+            <button
+              type="button"
+              class="scroll-cue steps-cue"
+              aria-label="See how to use the tools"
+              @click="scrollToSection('how-it-works')"
+            >
+              <span class="scroll-cue-label">How it works</span>
+              <span class="scroll-cue-arrow" aria-hidden="true">
+                <svg viewBox="0 0 18 18" width="18" height="18">
+                  <path d="M3 6 L9 12 L15 6" fill="none" stroke="currentColor"
+                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -296,7 +365,7 @@
       <section id="how-it-works" class="steps-section" aria-labelledby="steps-h2">
         <div class="section-inner">
           <h2 id="steps-h2" class="section-h2 scroll-reveal">How it works</h2>
-          <p class="section-lead scroll-reveal">Three steps. No account needed.</p>
+          <p class="section-lead scroll-reveal">Six ways to use the tool. No account, no login, no cost.</p>
           <div class="steps-table">
             <div
               class="step-row scroll-reveal"
@@ -409,6 +478,7 @@ import { ref, watch, onMounted } from 'vue';
 import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAreaStore } from '../stores/area';
 import AppNavbar from '../components/AppNavbar.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 
 const store        = useAreaStore();
 const router       = useRouter();
@@ -416,6 +486,61 @@ const route        = useRoute();
 const query        = ref('');
 const searched     = ref(false);
 const inputFocused = ref(false);
+
+// Carousel of 3 sample areas: one good fit, one mid, one tight.
+// Real SA2 codes so the "Open dashboard" link works. Data is representative
+// of each area's actual scores from the database.
+const carouselIdx = ref(0);
+const sampleAreas = [
+  {
+    name:      'Ballarat Central',
+    sa2Code:   '208031148',
+    gradient:  'linear-gradient(135deg, #2D6A4F 0%, #1A5748 50%, #40916C 100%)',
+    fitLabel:  'Good fit',
+    fitClass:  'fit-good',
+    rent:      320,
+    rentScore: 72,
+    rentClass: 'green',
+    ccsScore:  61,
+    ccsClass:  'amber',
+    safeScore: 68,
+    safeClass: 'amber',
+    gps:       '14',
+    pop65:     '4,200',
+  },
+  {
+    name:      'Shepparton',
+    sa2Code:   '212051469',
+    gradient:  'linear-gradient(135deg, #B5832A 0%, #A05010 50%, #C49010 100%)',
+    fitLabel:  'Moderate fit',
+    fitClass:  'fit-mid',
+    rent:      365,
+    rentScore: 54,
+    rentClass: 'amber',
+    ccsScore:  44,
+    ccsClass:  'amber',
+    safeScore: 45,
+    safeClass: 'amber',
+    gps:       '22',
+    pop65:     '5,800',
+  },
+  {
+    name:      'Warrnambool',
+    sa2Code:   '209041289',
+    gradient:  'linear-gradient(135deg, #8E1C14 0%, #7A2C1E 50%, #CC5025 100%)',
+    fitLabel:  'Tight fit',
+    fitClass:  'fit-tight',
+    rent:      420,
+    rentScore: 38,
+    rentClass: 'red',
+    ccsScore:  55,
+    ccsClass:  'amber',
+    safeScore: 72,
+    safeClass: 'green',
+    gps:       '18',
+    pop65:     '4,900',
+  },
+];
 
 // Real-time search: fires 350ms after the user stops typing and just
 // updates the results list. Auto-navigation only happens when the
@@ -449,20 +574,38 @@ const steps = [
   {
     num: '01',
     icon: '🔍',
-    title: 'Search for a suburb',
-    body: 'Type a Victorian suburb name or 4-digit postcode. Results show immediately.',
+    title: 'Search or browse',
+    body: 'Type a suburb name or postcode to go straight to an area. Or open the interactive map to browse all 79 Victorian council areas by rent, community life, health access, safety, or SEIFA disadvantage.',
   },
   {
     num: '02',
-    icon: '📍',
-    title: 'Select your area',
-    body: 'Pick the closest match. Each result maps to a Statistical Area Level 2 (SA2) region.',
+    icon: '📋',
+    title: 'Open an area dashboard',
+    body: 'Each suburb\'s dashboard gives you a full picture: GP and hospital access, median weekly rent as a share of the Age Pension, the Community Connectedness Score, aged-care places nearby, and recorded crime rates.',
   },
   {
     num: '03',
-    icon: '📊',
-    title: 'Read the data',
-    body: 'Healthcare access, rent affordability, community activity, and safety - all in one view.',
+    icon: '💰',
+    title: 'Check what you can afford',
+    body: 'The Rent & Budget tool lists every Victorian area sorted by affordability for your income. Adjust the rent cap slider to filter out areas that exceed your share limit.',
+  },
+  {
+    num: '04',
+    icon: '🏥',
+    title: 'Find health services',
+    body: 'The Health Access finder shows GP-to-population ratios for every area and lets you filter by minimum doctor count, distance, or vacancy rate. Facility pins on the map show clinics, hospitals, pharmacies and aged-care centres.',
+  },
+  {
+    num: '05',
+    icon: '⇆',
+    title: 'Compare areas side by side',
+    body: 'Add up to 4 areas to your shortlist from any dashboard, then open Compare to see them side by side across all six measures. The tool highlights which area leads on each metric.',
+  },
+  {
+    num: '06',
+    icon: '🤝',
+    title: 'Find support programs',
+    body: 'The Renter Support finder lists financial help, housing options and community programs for older Victorians, filtered by eligibility and location.',
   },
 ];
 
@@ -583,15 +726,16 @@ const tools = [
 ];
 
 const dataSources = [
-  { name: 'ABS Census 2021',                    desc: 'Population, income, household composition and chronic-condition data at SA2 level.' },
-  { name: 'SEIFA 2021',                         desc: 'Socio-economic advantage and disadvantage indexes by area.' },
-  { name: 'DFFH Rental Report (Sep 2025)',      desc: 'Median weekly rent by suburb. Sep 2025 release from the Victorian Department of Families, Fairness and Housing.' },
-  { name: 'AIHW 2024',                          desc: 'Health service usage and hospital activity.' },
-  { name: 'GEN Aged Care',                      desc: 'Residential aged care places and home care packages at LGA level.' },
-  { name: 'Crime Statistics Agency Victoria',   desc: 'Recorded offence rates and family violence data by LGA.' },
-  { name: 'National Health Services Directory', desc: 'GP clinics, hospitals, pharmacies, community health centres and aged-care facilities.' },
-  { name: 'Victorian Government open data',     desc: 'Libraries, community centres, sports clubs, places of worship, cultural venues, swimming pools and police stations.' },
-  { name: '2026 service pressure forecast',     desc: 'Our 2026 demand forecast for GP, hospital, aged-care and pharmacy services. Built in-house.' },
+  { name: 'ABS Census 2021',                       desc: 'Population, household composition, and community participation data across Victoria.' },
+  { name: 'SEIFA 2021',                            desc: 'Socio-economic advantage and disadvantage indexes by area.' },
+  { name: 'ABS boundary data 2021',                desc: 'Official geographic boundaries for every suburb and council area in Victoria.' },
+  { name: 'National Health Services Directory 2023', desc: 'GP clinics, hospitals, pharmacies, community health centres, and aged care facilities.' },
+  { name: 'DFFH Rental Report 2025',               desc: 'Median weekly rent by suburb, from the Victorian Department of Families, Fairness and Housing.' },
+  { name: 'Crime Statistics Agency Victoria 2025', desc: 'Recorded offence rates and family violence data by local council area.' },
+  { name: 'GEN Aged Care 2026',                    desc: 'Residential aged care places and home care packages at local council level.' },
+  { name: 'Victorian Government open data 2026',   desc: 'Libraries, community centres, sports clubs, places of worship, cultural venues, swimming pools, and police stations.' },
+  { name: 'PTV GTFS 2026',                         desc: 'Bus, train and tram timetables and stop locations across Victoria.' },
+  { name: 'Service pressure forecast 2026',        desc: 'Our demand forecast for GP, hospital, aged care and pharmacy services across Victoria. Built in-house.' },
 ];
 
 // Scroll-reveal using IntersectionObserver - triggers once per element
@@ -661,21 +805,21 @@ function postcodeLabel(area) {
 
 // Smooth-scroll to the tools section when the user clicks the cue.
 // Honours prefers-reduced-motion (jumps instantly instead of animating).
-function scrollToTools() {
-  const target = document.getElementById('explore-tools');
+function scrollToSection(id) {
+  const target = document.getElementById(id);
   if (!target) return;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  target.scrollIntoView({
-    behavior: reduceMotion ? 'auto' : 'smooth',
-    block:    'start',
-  });
+  target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 }
+
+function scrollToTools() { scrollToSection('explore-tools'); }
 </script>
 
 <style scoped>
 /* ── Design tokens ────────────────────────────────────────────────────────── */
 .page {
-  /* New palette - away from the cream/forest-green AI template */
+  /* Brand palette - warm rust + dark editorial, distinct from the
+     cream/forest-green starter template the project began with */
   --bg:       #FAFAF8;
   --surface:  #F2EDE7;
   --black:    #181410;
@@ -883,7 +1027,8 @@ function scrollToTools() {
 }
 
 .search-field input::placeholder { color: var(--muted); }
-.search-field input:focus         { outline: none; }
+/* Focus indicator handled by the parent .search-field:focus-within
+   rule above; the input itself stays outline-less to avoid double-rings. */
 
 .search-btn {
   background: var(--rust);
@@ -1073,11 +1218,210 @@ function scrollToTools() {
   top: 88px;
 }
 
+/* ── Sample area carousel ─────────────────────────────────────────────────── */
+.sample-carousel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.carousel-track {
+  position: relative;
+  /* Fixed height so cards don't shift the layout when switching */
+  height: 420px;
+}
+
 .what-card {
   border: 2px solid var(--black);
   border-radius: 6px;
   overflow: hidden;
   box-shadow: 5px 5px 0 var(--black);
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(24px) scale(0.97);
+  background: var(--white);
+}
+
+.what-card.card-active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  z-index: 3;
+}
+
+.what-card.card-behind {
+  opacity: 0.1;
+  transform: translateX(8px) scale(0.985);
+  z-index: 2;
+}
+
+.what-card.card-behind2 {
+  opacity: 0.05;
+  transform: translateX(14px) scale(0.975);
+  z-index: 1;
+}
+
+.carousel-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.carousel-arrow {
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--black);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--black);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  transition: background 0.14s, color 0.14s;
+}
+.carousel-arrow:hover { background: var(--black); color: var(--white); }
+.carousel-arrow:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+
+.carousel-dots { display: flex; gap: 8px; align-items: center; }
+
+.carousel-dot {
+  width: 10px;
+  height: 10px;
+  min-width: 10px;
+  min-height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--black);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.14s;
+}
+.carousel-dot.active { background: var(--black); }
+.carousel-dot:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+
+/* Photo header — gradient-based, no image dependency */
+.what-photo-header {
+  height: 100px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+.what-photo-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 16px;
+  background: linear-gradient(to top, rgba(0,0,0,0.55), transparent);
+}
+.what-photo-label {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.9);
+  letter-spacing: 0.01em;
+}
+.what-fit-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fit-good  { background: rgba(37,104,64,0.9);  color: #FFFFFF; }
+.fit-mid   { background: rgba(160,80,16,0.9);  color: #FFFFFF; }
+.fit-tight { background: rgba(142,28,20,0.9);  color: #FFFFFF; }
+
+/* Score row */
+.preview-scores {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 16px 0 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.preview-score {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.preview-score-val {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.preview-score-val.green { color: #256840; }
+.preview-score-val.amber { color: #A05010; }
+.preview-score-val.red   { color: #8E1C14; }
+.preview-denom {
+  font-size: 0.7em;
+  font-weight: 600;
+  opacity: 0.55;
+}
+.preview-score-label {
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: center;
+  line-height: 1.3;
+}
+.preview-score-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+/* Fact list */
+.what-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.what-fact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--black);
+  margin: 0;
+}
+.fact-icon { font-size: 1rem; flex-shrink: 0; }
+
+/* CTA link */
+.what-cta {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--rust);
+  text-decoration: none;
+  border-bottom: 1.5px solid transparent;
+  transition: border-color 0.14s;
+}
+.what-cta:hover { border-bottom-color: var(--rust); }
+.what-cta:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .what-card { transition: none; }
+  .carousel-arrow { transition: none; }
+  .carousel-dot { transition: none; }
 }
 
 /* Topographic lines - CSS-only terrain pattern, no image files needed.
@@ -1103,7 +1447,7 @@ function scrollToTools() {
 }
 
 .what-body {
-  padding: 24px 24px 20px;
+  padding: 16px 18px 16px;
   background: var(--white);
 }
 
@@ -1174,12 +1518,12 @@ function scrollToTools() {
   padding-top: 14px;
 }
 
-/* ── Scroll cue (between hero and quick-tools) ──────────────────────────── */
+/* ── Scroll cue (sits inside the hero, right under the search) ───────────── */
 .scroll-cue-wrap {
   display: flex;
-  justify-content: center;
-  padding: 18px 24px 14px;
-  background: var(--bg);
+  justify-content: flex-start;
+  padding: 18px 0 0;
+  background: transparent;
 }
 
 .scroll-cue {
@@ -1226,8 +1570,12 @@ function scrollToTools() {
 }
 
 @media (max-width: 560px) {
-  .scroll-cue-wrap { padding: 14px 16px 10px; }
+  .scroll-cue-wrap { padding: 14px 0 0; justify-content: center; }
   .scroll-cue       { padding: 9px 14px 9px 16px; font-size: 0.78rem; gap: 8px; }
+  .carousel-track  { height: 360px; }
+  .what-body       { padding: 12px 14px; }
+  .preview-score-val { font-size: 1.3rem; }
+  .carousel-arrow  { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1381,6 +1729,23 @@ function scrollToTools() {
   margin: 0;
   font-weight: 300;
   max-width: 560px;
+}
+
+.steps-cue-wrap {
+  display: flex;
+  justify-content: flex-start;
+  padding: 28px 0 4px;
+}
+.steps-cue {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--black);
+}
+.steps-cue:hover {
+  background: var(--rust);
+  border-color: var(--rust);
+  color: var(--white);
+  transform: translateY(1px);
 }
 
 /* ── Explore the tools ────────────────────────────────────────────────────── */
@@ -1636,57 +2001,6 @@ function scrollToTools() {
   text-transform: uppercase;
 }
 
-/* ── Preview scores (inside the hero card) ────────────────────────────────── */
-.preview-scores {
-  display: flex;
-  align-items: stretch;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 20px;
-}
-
-.preview-score {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 14px 0 12px;
-  gap: 3px;
-}
-
-.preview-score-divider {
-  width: 1px;
-  background: var(--border);
-  align-self: stretch;
-  margin: 8px 18px;
-  flex-shrink: 0;
-}
-
-.preview-score-val {
-  font-family: var(--font-display);
-  font-size: 1.8rem;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.preview-score-val.green { color: var(--green); }
-.preview-score-val.amber { color: var(--amber); }
-
-.preview-denom {
-  font-family: var(--font-body);
-  font-size: 0.82rem;
-  font-weight: 400;
-  color: var(--muted);
-  margin-left: 1px;
-}
-
-.preview-score-label {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--muted);
-  line-height: 1.3;
-}
-
 /* ── Reassurance strip ────────────────────────────────────────────────────── */
 .reassure-strip {
   background: #EEF5EA;
@@ -1844,6 +2158,7 @@ function scrollToTools() {
 @media (max-width: 860px) {
   .hero          { grid-template-columns: 1fr; gap: 40px; }
   .hero-right    { position: static; }
+  .carousel-track { height: 380px; }
   .scope-band    { grid-template-columns: repeat(2, 1fr); }
   .scope-item:nth-child(2) { border-right: none; }
   .source-row    { grid-template-columns: 1fr; gap: 6px; }

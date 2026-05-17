@@ -35,11 +35,15 @@
       <div class="score-card">
         <p class="score-label">Safety score</p>
         <p class="score-value">
-          {{ formatInt(data.safety_score) || '—' }}<span class="score-denom">/100</span>
+          {{ formatInt(data.safety_score) || 'n/a' }}<span v-if="data.safety_score" class="score-denom">/100</span>
         </p>
         <p class="score-hint">
-          Higher means lower recorded crime. Combines property, violent,
-          family-violence and total offence rates.
+          A higher number means fewer recorded offences. The score combines
+          property crime, violent crime, family violence and total offence
+          rates for this council area (LGA). It is ranked against all 79
+          Victorian LGAs so 80 means this area has less recorded crime than
+          80% of Victoria.
+          Source: Crime Statistics Agency Victoria {{ data.crime_data_period ? '(' + data.crime_data_period + ')' : '2025' }}.
         </p>
       </div>
 

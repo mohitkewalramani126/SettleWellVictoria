@@ -358,31 +358,43 @@ function isActive(feature) {
 /* ── Features nav (desktop) ───────────────────────────────────────────────── */
 .features-nav {
   display: flex;
-  align-items: stretch;
-  gap: 1px;
+  align-items: center;
   list-style: none;
   margin: 0;
-  padding: 3px;
-  background: #FAFAF8;
-  border: 1px solid #E0DAD4;
+  padding: 0;
+  gap: 0;
+  border: 1.5px solid #181410;
   border-radius: 6px;
+  overflow: hidden;
+}
+.features-nav li {
+  display: flex;
+  align-items: stretch;
+}
+/* Divider between tabs */
+.features-nav li + li {
+  border-left: 1.5px solid #181410;
 }
 .feature-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   text-decoration: none;
   font-family: 'Source Sans 3', system-ui, sans-serif;
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   color: #181410;
-  padding: 7px 11px;
-  border-radius: 4px;
+  padding: 0 13px;
   min-height: 44px;
-  letter-spacing: 0;
   white-space: nowrap;
+  letter-spacing: 0.01em;
+  background: #FFFFFF;
   transition: background 0.14s, color 0.14s;
 }
-.feature-link:hover { background: #F2EDE7; color: #BE3B1C; }
+.feature-link:hover {
+  background: #F2EDE7;
+  color: #BE3B1C;
+}
 .feature-link.active {
   background: #181410;
   color: #FFFFFF;
@@ -390,6 +402,8 @@ function isActive(feature) {
 .feature-link:focus-visible {
   outline: 3px solid #BE3B1C;
   outline-offset: 2px;
+  z-index: 1;
+  position: relative;
 }
 
 /* ── Hamburger button ─────────────────────────────────────────────────────── */

@@ -16,14 +16,14 @@
     <!-- Content sits directly on the backdrop. No card. -->
     <section class="gate-stage" role="dialog" aria-modal="true" aria-labelledby="gate-title">
 
-      <!-- Logo on a soft halo so the JPEG edges read cleanly on the dark bg -->
-      <div class="gate-logo-halo anim-1">
+      <!-- Logo: full image, no box, warm glow directly on the mark -->
+      <div class="gate-logo-wrap anim-1">
         <img
           src="/logo.jpeg"
           alt="SettleWell Victoria"
           class="gate-logo"
-          width="104"
-          height="104"
+          width="140"
+          height="140"
         />
       </div>
 
@@ -124,6 +124,9 @@ function attemptUnlock() {
 .gate {
   position: relative;
   min-height: 100vh;
+  /* iOS Safari: dvh tracks the visible viewport so the centered
+     card actually sits in the middle when the URL bar is showing. */
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -234,44 +237,36 @@ function attemptUnlock() {
 }
 
 /* =====================================================================
-   Logo with halo
+   Logo — no box, sits directly on the backdrop with a warm glow
    ===================================================================== */
-.gate-logo-halo {
+.gate-logo-wrap {
   position: relative;
-  margin-bottom: 28px;
-  padding: 14px;
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow:
-    0 0 0 1px rgba(255, 235, 210, 0.08) inset,
-    0 16px 40px rgba(0, 0, 0, 0.45),
-    0 0 80px rgba(190, 59, 28, 0.18);
+  margin-bottom: 32px;
 }
 
-.gate-logo-halo::before {
+.gate-logo-wrap::before {
   content: '';
   position: absolute;
-  inset: -28px;
+  inset: -40px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(190, 59, 28, 0.30) 0%, transparent 60%);
+  background: radial-gradient(circle, rgba(190, 59, 28, 0.35) 0%, transparent 65%);
   z-index: -1;
-  filter: blur(8px);
+  filter: blur(16px);
   animation: halo-pulse 5s ease-in-out infinite;
 }
 
 @keyframes halo-pulse {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50%      { opacity: 0.85; transform: scale(1.08); }
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50%      { opacity: 0.9; transform: scale(1.1); }
 }
 
 .gate-logo {
   display: block;
-  width: 104px;
-  height: 104px;
+  width: 140px;
+  height: 140px;
   object-fit: contain;
-  border-radius: 16px;
+  border-radius: 20px;
+  filter: drop-shadow(0 8px 32px rgba(0, 0, 0, 0.55));
 }
 
 /* =====================================================================
@@ -491,8 +486,8 @@ function attemptUnlock() {
 @media (max-width: 560px) {
   .gate { padding: 28px 20px; }
   .gate-corner { top: 20px; left: 22px; font-size: 0.66rem; }
-  .gate-logo-halo { padding: 12px; margin-bottom: 22px; }
-  .gate-logo      { width: 84px; height: 84px; }
+  .gate-logo-wrap { margin-bottom: 24px; }
+  .gate-logo      { width: 110px; height: 110px; }
   .gate-name      { font-size: 1.7rem; }
   .gate-tagline   { font-size: 0.92rem; margin-bottom: 30px; }
   .gate-field     { flex-wrap: wrap; gap: 6px; padding: 6px; }

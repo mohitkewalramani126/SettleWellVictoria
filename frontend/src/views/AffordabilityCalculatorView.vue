@@ -23,10 +23,13 @@
         <span class="hero-rule anim-rule" aria-hidden="true"></span>
         <h1 class="anim-h1">Best fits for your income</h1>
         <p class="lede anim-lede">
-          Enter a weekly income or use the Age Pension default. Every
-          Victorian area appears in the list, ordered so the cheapest
-          rent (as a share of your income) lands first. Use the filter
-          under the results to narrow down. Age Pension default is sourced from
+          Enter a weekly income or use the
+          <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>
+          default. Every Victorian area appears in the list, ordered so
+          the cheapest
+          <GlossaryTerm term-key="rent_share">rent (as a share of your income)</GlossaryTerm>
+          lands first. Use the filter under the results to narrow down.
+          Age Pension default is sourced from
           <a
             href="https://www.servicesaustralia.gov.au/how-much-age-pension-you-can-get"
             target="_blank"
@@ -100,21 +103,50 @@
             <p class="state-body">{{ error }}</p>
           </div>
 
-          <div v-else-if="lastResult.results.length === 0" class="state">
-            <p class="state-head">No areas under that rent cap.</p>
-            <p class="state-body">
-              Rents from the September 2025 DFFH release are higher
-              than the older 2021 numbers, so {{ thresholdPct }}% of
-              your income doesn't fit many Victorian suburbs. Move the
-              slider up, or drop the filter to see every area ranked
-              by affordability.
-            </p>
-            <div class="state-actions">
-              <button type="button" class="state-btn" @click="showAllAreas">
-                Show every area, ranked by affordability
+          <template v-else-if="lastResult">
+            <!-- Filter toolbar always visible when filter is active, even
+                 on 0-result state, so the slider is reachable. -->
+            <div
+              v-if="filterByShare"
+              class="filter-always-bar"
+              aria-label="Rent share filter controls"
+            >
+              <div class="toolbar-share">
+                <label for="share-slider-top" class="toolbar-share-label">
+                  Showing areas where rent is under <strong>{{ shareInt }}%</strong> of income
+                </label>
+                <input
+                  id="share-slider-top"
+                  v-model.number="shareInt"
+                  type="range"
+                  min="25"
+                  max="60"
+                  step="5"
+                  @change="onShareChange"
+                />
+              </div>
+              <button type="button" class="text-btn small" @click="showAllAreas">
+                Remove cap and show all areas
               </button>
             </div>
-          </div>
+
+            <div v-if="lastResult.results.length === 0" class="state">
+              <p class="state-head">No areas match that rent cap.</p>
+              <p class="state-body">
+                At <strong>{{ shareInt }}%</strong> of your income
+                ({{ formatCurrency(lastResult.max_weekly_rent) }}/week), no Victorian area
+                has a lower median rent. Try moving the slider above to
+                <strong>{{ Math.min(60, shareInt + 5) }}%</strong> or higher, or remove the cap entirely.
+              </p>
+              <div class="state-actions">
+                <button type="button" class="state-btn" @click="shareInt = Math.min(60, shareInt + 5); onShareChange()">
+                  Try {{ Math.min(60, shareInt + 5) }}% instead
+                </button>
+                <button type="button" class="state-btn secondary" @click="showAllAreas">
+                  Show every area
+                </button>
+              </div>
+            </div>
 
           <template v-else>
             <!-- Jump straight to a specific area without scrolling
@@ -218,7 +250,7 @@
               v-for="(r, i) in lastResult.results"
               :key="r.sa2_code"
               class="result"
-              :class="bandClass(r.score)"
+              :class="bandClass(r.rent_to_income_ratio)"
             >
               <div class="result-main">
                 <div class="rank" aria-hidden="true">{{ resultRange.start + i }}</div>
@@ -241,7 +273,7 @@
                   </span>
                 </div>
                 <div class="badge">
-                  <span class="badge-label" :class="bandClass(r.score)">{{ r.label }}</span>
+                  <span class="badge-label" :class="bandClass(r.rent_to_income_ratio)">{{ r.label }}</span>
                   <span v-if="r.stress_flag" class="stress-flag">over {{ thresholdPct }}%</span>
                 </div>
               </div>
@@ -250,7 +282,7 @@
                    dashed marker = the threshold the user submitted. -->
               <div
                 class="stripe-track"
-                :class="bandClass(r.score)"
+                :class="bandClass(r.rent_to_income_ratio)"
                 :aria-label="`Rent is ${r.rent_to_income_pct}% of income; budget cap is ${thresholdPct}%.`"
                 role="img"
               >
@@ -308,6 +340,7 @@
               >Next →</button>
             </nav>
           </template>
+          </template>
 
           <p class="disclaimer" v-if="lastResult && lastResult.results.length">
             <strong>A note on the numbers.</strong>
@@ -339,6 +372,7 @@ import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import AffordabilityForm from '../components/AffordabilityForm.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
@@ -498,10 +532,17 @@ function formatSource(s) {
   return s || '--';
 }
 
-function bandClass(score) {
-  if (score == null) return '';
-  if (score >= 70) return 'good';
-  if (score >= 45) return 'mid';
+// Colour band is driven by the absolute rent share (rent / income),
+// not the percentile score. 30% is the standard housing-stress
+// threshold used by DFFH; 45% is the upper-bound where rent eats
+// almost half the budget. The percentile score is still useful for
+// sorting (cheapest first surfaces the top of Victoria) but as a
+// label it would read as "Good fit" for every page-1 row, which is
+// what users were seeing before this fix.
+function bandClass(shareRatio) {
+  if (shareRatio == null || !Number.isFinite(shareRatio)) return '';
+  if (shareRatio <= 0.30) return 'good';
+  if (shareRatio <= 0.45) return 'mid';
   return 'low';
 }
 
@@ -644,7 +685,11 @@ h1 {
      before the left panel reacts" trap. With max-height + overflow,
      the form becomes its own scrollable strip, so the user can pan
      between inputs and results without first scrolling 25 suburbs. */
+  /* vh first as a fallback; dvh tracks the visible viewport on iOS
+     Safari so the sticky form column doesn't get cropped when the
+     URL bar collapses. */
   max-height: calc(100vh - 88px - 24px);
+  max-height: calc(100dvh - 88px - 24px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -952,12 +997,34 @@ h1 {
   outline-offset: 2px;
 }
 
+.filter-always-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+.text-btn.small {
+  font-size: 0.82rem;
+  min-height: auto;
+  min-width: auto;
+  padding: 4px 0;
+  white-space: nowrap;
+}
+.state-btn.secondary {
+  background: transparent;
+  color: var(--rust);
+  border: 1.5px solid var(--rust);
+}
+.state-btn.secondary:hover { background: rgba(190,59,28,0.06); }
 .toolbar-share {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding-left: 14px;
-  border-left: 1px solid var(--border);
   min-height: 44px;
 }
 .toolbar-share-label {

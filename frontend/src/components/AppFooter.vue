@@ -32,6 +32,7 @@
         <RouterLink :to="{ name: 'health-gap' }"     class="footer-tool">Healthcare Access</RouterLink>
         <RouterLink :to="{ name: 'care-navigator' }" class="footer-tool">Care Advisor</RouterLink>
         <RouterLink :to="{ name: 'renter-support' }" class="footer-tool">Renter Support</RouterLink>
+        <RouterLink :to="{ name: 'glossary' }"       class="footer-tool">Glossary</RouterLink>
       </nav>
 
       <p class="footer-copy">

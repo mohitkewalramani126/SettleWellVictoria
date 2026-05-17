@@ -2,7 +2,7 @@
   Epic 2.4 - Leaflet Map (LGA grain)
   Custom CartoDB Voyager basemap, SettleWell teal-to-terracotta
   choropleth, custom SVG facility markers and hand-rolled zoom
-  controls. Map design rules in CLAUDE.md.
+  controls.
 -->
 <template>
   <div class="map-host" :aria-label="`Victoria LGA map showing ${activeLayer}`">
@@ -47,8 +47,14 @@
           ></span>
         </div>
         <div class="legend-ends">
-          <span>{{ layerData.direction === 'low' ? 'Best' : formatRange(layerData.min) }}</span>
-          <span>{{ layerData.direction === 'low' ? 'Costliest' : formatRange(layerData.max) }}</span>
+          <span class="legend-end">
+            <strong>{{ legendEnds.worst }}</strong>
+            <span v-if="legendExtremes.worst" class="legend-end-num">{{ legendExtremes.worst }}</span>
+          </span>
+          <span class="legend-end legend-end-right">
+            <strong>{{ legendEnds.best }}</strong>
+            <span v-if="legendExtremes.best" class="legend-end-num">{{ legendExtremes.best }}</span>
+          </span>
         </div>
       </template>
 
@@ -133,39 +139,22 @@ const SAFETY_PALETTE = ['#C49010', '#A89A4D', '#7AA88A', '#3F9985', '#1A5748'];
 // red. Indexed by (cluster_id - 1).
 const CLUSTER_PALETTE = ['#2D4B8E', '#2B5420', '#A05010', '#7A2C1E', '#5C4030'];
 // Future Demand (2026 health service pressure forecast). Ordered from
-// worst (critical) to best (minimal). Mirrors the main brand PALETTE
-// brick-to-teal sweep so "critical" actually reads as critical against
-// the cream map backdrop. Earlier burnt-orange-to-olive-to-teal ramp
-// flattened the worst end into the same warm band as "high".
+// worst (Very High) to best (Minimal). Mirrors the main brand PALETTE
+// brick-to-teal sweep. Keys MUST match the priority_category strings
+// Mohit's pipeline writes to the DB ('Very High' / 'High' / 'Medium' /
+// 'Low' / 'Minimal') — case-sensitive lookup or the polygons fall
+// back to the no-data fill and the layer renders colour-less.
 const PRESSURE_COLORS = {
-  critical: '#8E1C14',
-  high:     '#CC5025',
-  moderate: '#C49010',
-  low:      '#5BA68A',
-  minimal:  '#1A5748',
+  'Very High': '#8E1C14',
+  High:        '#CC5025',
+  Moderate:    '#C49010',
+  Low:         '#5BA68A',
+  Minimal:     '#1A5748',
 };
 const NO_DATA_FILL = '#E0DAD4';
 
 function paletteForLayer(layer) {
   return layer === 'safety' ? SAFETY_PALETTE : PALETTE;
-}
-
-// Per-layer ramp floors. Values below the floor are pinned to the floor
-// before bucketing so the visible quintiles spread across the meaningful
-// range instead of being squashed by a few low outliers. Tooltips still
-// read the raw score (the floor only affects polygon fill colour).
-//
-// isolation (Community Connectedness): most Victorian LGAs sit in 60-90.
-// Without a floor, an outlier at 15 stretches the bottom break and most
-// areas end up looking identical in the middle of the ramp.
-const LAYER_FLOORS = {
-  isolation: 60,
-};
-
-function applyFloor(value, layer) {
-  const floor = LAYER_FLOORS[layer];
-  if (floor == null || value == null || !Number.isFinite(value)) return value;
-  return Math.max(value, floor);
 }
 
 function clusterColor(clusterId) {
@@ -195,11 +184,11 @@ function categoryLabel(meta) {
 }
 
 const PRESSURE_LABELS = {
-  critical: 'Critical pressure',
-  high:     'High pressure',
-  moderate: 'Moderate pressure',
-  low:      'Low pressure',
-  minimal:  'Minimal pressure',
+  'Very High': 'Very high pressure',
+  High:        'High pressure',
+  Moderate:    'Moderate pressure',
+  Low:         'Low pressure',
+  Minimal:     'Minimal pressure',
 };
 
 // Facility marker palette. Soft, on-brand, and visually distinct
@@ -225,6 +214,38 @@ const FACILITY_COLORS = {
 
 const legendColors = computed(() => paletteForLayer(props.activeLayer));
 
+// Per-layer plain-English labels for the worst and best ends of the
+// ramp. Without these the legend showed raw min/max numbers (or the
+// generic "Best" / "Costliest" pair only on the affordability layer),
+// which left users guessing what the colours meant. Worst is always
+// the left swatch on the rendered ramp; best is always the right.
+const LAYER_LEGEND_ENDS = {
+  isolation:     { worst: 'Less connected',       best: 'Most connected' },
+  affordability: { worst: 'Most expensive',       best: 'Most affordable' },
+  'health-gap':  { worst: 'Fewer GPs',            best: 'More GPs' },
+  'aged-care':   { worst: 'Fewer aged-care places', best: 'More aged-care places' },
+  seifa:         { worst: 'More disadvantage',    best: 'Less disadvantage' },
+  safety:        { worst: 'More recorded crime',  best: 'Less recorded crime' },
+};
+
+const legendEnds = computed(() =>
+  LAYER_LEGEND_ENDS[props.activeLayer] || { worst: 'Lower', best: 'Higher' }
+);
+
+// Numeric extremes shown alongside the labels. For high-is-better
+// layers the worst value is the min and best is the max; for low-is-
+// better (affordability) the worst is the max value and best is the
+// min. Both shown as the supplemental small text under the end labels.
+const legendExtremes = computed(() => {
+  if (!props.layerData) return { worst: '', best: '' };
+  const min = props.layerData.min;
+  const max = props.layerData.max;
+  if (props.layerData.direction === 'low') {
+    return { worst: formatRange(max), best: formatRange(min) };
+  }
+  return { worst: formatRange(min), best: formatRange(max) };
+});
+
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 onMounted(() => {
   // No external tile layer - the LGA GeoJSON polygons draw Victoria
@@ -246,7 +267,9 @@ onMounted(() => {
   map.on('moveend', emitViewport);
   // Cluster cells are computed in container pixels, so the buckets
   // shift on every zoom level - re-render when zoom settles.
-  map.on('zoomend', () => { if (props.groupMarkers) renderFacilities(); });
+  // Re-cluster on every zoom so stale bubble pins don't linger after
+  // zooming in past a cluster's natural break-apart threshold.
+  map.on('zoomend', renderFacilities);
   map.fitBounds(VIC_BOUNDS);
 
   // First-paint sizing fix.
@@ -316,25 +339,20 @@ function styleFor(feature, valueMap, breaks) {
   const dimmed = props.dimmedCodes?.has?.(code);
 
   if (isCategorical.value) {
-    // Categorical SA2 polygons - colour by category (cluster_id or
-    // priority_category depending on the layer). No quintile breaks.
     const fill   = categoryColor(entry);
-    const hasCat = entry?.cluster_id != null
-      || !!entry?.priority_category;
+    const hasCat = entry?.cluster_id != null || !!entry?.priority_category;
     return {
       fillColor:   fill,
-      weight:      0.6,
-      // SA2 polygons get a hairline edge - 525 features would look
-      // like a brick wall with a 1px white border on every edge.
-      color:       '#FFFFFF',
-      opacity:     0.7,
-      fillOpacity: hasCat ? 0.78 : 0.4,
+      weight:      hasCat ? 0.6 : 1,
+      color:       hasCat ? '#FFFFFF' : '#C8C4BE',
+      opacity:     hasCat ? 0.7 : 0.8,
+      dashArray:   hasCat ? undefined : '3,3',
+      fillOpacity: hasCat ? 0.82 : 0.15,
     };
   }
 
   const palette = paletteForLayer(props.activeLayer);
   const value   = entry?.value;
-  const fillValue = applyFloor(value, props.activeLayer);
   const noData = !dimmed && value == null;
 
   // Ineligible (filter-failed) polygons get a darker, heavier outline so
@@ -359,7 +377,7 @@ function styleFor(feature, valueMap, breaks) {
   }
 
   return {
-    fillColor:   dimmed ? '#D8D2CC' : colorFor(fillValue, breaks, props.layerData?.direction || 'high', palette),
+    fillColor:   dimmed ? '#D8D2CC' : colorFor(value, breaks, props.layerData?.direction || 'high', palette),
     weight:      strokeWeight,
     color:       strokeColor,
     opacity:     strokeOpacity,
@@ -378,9 +396,7 @@ function renderGeo() {
   const valueMap = getValueMap();
   const breaks   = isCategorical.value
     ? []
-    : quintileBreaks(
-        [...valueMap.values()].map(v => applyFloor(v?.value, props.activeLayer))
-      );
+    : quintileBreaks([...valueMap.values()].map(v => v?.value));
 
   geoLayer = L.geoJSON(props.boundaries, {
     style: (f) => styleFor(f, valueMap, breaks),
@@ -425,9 +441,7 @@ function restyleGeo() {
   const valueMap = getValueMap();
   const breaks   = isCategorical.value
     ? []
-    : quintileBreaks(
-        [...valueMap.values()].map(v => applyFloor(v?.value, props.activeLayer))
-      );
+    : quintileBreaks([...valueMap.values()].map(v => v?.value));
   geoLayer.eachLayer(layer => {
     const code  = featureCode(layer.feature);
     const entry = valueMap.get(code);
@@ -509,18 +523,22 @@ function makeIcon(type) {
   });
 }
 
-// Grid cell size (pixels) used to group nearby pins at the current
-// zoom. 70px keeps cluster bubbles from overlapping each other while
-// still letting a Melbourne-wide view collapse hundreds of pins into
-// a handful of readable counts.
-const CLUSTER_CELL_PX = 70;
+// Cluster cell shrinks as the user zooms in so individual pins break
+// apart naturally instead of staying grouped at high zoom levels.
+function clusterCellPx() {
+  const z = map?.getZoom() ?? 7;
+  if (z >= 12) return 20;
+  if (z >= 10) return 40;
+  return 70;
+}
 
 function buildClusters(facilities) {
+  const cellPx = clusterCellPx();
   const cells = new Map();
   for (const f of facilities) {
     if (f.lat == null || f.lng == null) continue;
     const p = map.latLngToContainerPoint([f.lat, f.lng]);
-    const key = `${Math.floor(p.x / CLUSTER_CELL_PX)}:${Math.floor(p.y / CLUSTER_CELL_PX)}`;
+    const key = `${Math.floor(p.x / cellPx)}:${Math.floor(p.y / cellPx)}`;
     let bucket = cells.get(key);
     if (!bucket) {
       bucket = [];
@@ -723,7 +741,7 @@ defineExpose({
   border-radius: 4px;
   padding: 12px 14px;
   box-shadow: 2px 2px 0 #181410;
-  max-width: 240px;
+  max-width: 280px;
 }
 .legend-title {
   font-family: 'Bitter', Georgia, serif;
@@ -748,10 +766,29 @@ defineExpose({
 .legend-ends {
   display: flex;
   justify-content: space-between;
-  margin-top: 4px;
-  font-size: 0.72rem;
+  margin-top: 6px;
+  gap: 12px;
+}
+.legend-end {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.74rem;
+  color: #181410;
+  line-height: 1.3;
+  max-width: 50%;
+}
+.legend-end strong {
+  font-weight: 700;
+}
+.legend-end-num {
   color: #706B67;
+  font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+.legend-end-right {
+  text-align: right;
+  align-items: flex-end;
 }
 
 /* Categorical legend (clusters) - one row per cluster with a swatch
