@@ -86,6 +86,10 @@ const props = defineProps({
   // polygons render with a desaturated style so qualifying areas
   // stand out. AC2.4.6.
   dimmedCodes:   { type: Set, default: () => new Set() },
+  // When true, pins are grouped by a pixel grid at the current zoom
+  // and rendered as count bubbles. Click a bubble to fly in to its
+  // bounds. When false, every pin renders individually.
+  groupMarkers:  { type: Boolean, default: true },
 });
 
 const emit = defineEmits(['select-lga', 'select-sa2', 'viewport-change']);
@@ -237,6 +241,9 @@ onMounted(() => {
   // Register moveend BEFORE fitBounds so the initial positioning
   // fires the event and triggers the parent's facility load.
   map.on('moveend', emitViewport);
+  // Cluster cells are computed in container pixels, so the buckets
+  // shift on every zoom level - re-render when zoom settles.
+  map.on('zoomend', () => { if (props.groupMarkers) renderFacilities(); });
   map.fitBounds(VIC_BOUNDS);
 
   // First-paint sizing fix.
@@ -266,6 +273,7 @@ watch(() => props.boundaries, renderGeo);
 // reset cleanly when the user switches between layer tabs.
 watch(() => props.layerData, renderGeo);
 watch(() => props.facilities, renderFacilities);
+watch(() => props.groupMarkers, renderFacilities);
 watch(() => props.dimmedCodes, () => geoLayer && restyleGeo(), { deep: true });
 
 // ── Choropleth ────────────────────────────────────────────────────────────
@@ -498,6 +506,85 @@ function makeIcon(type) {
   });
 }
 
+// Grid cell size (pixels) used to group nearby pins at the current
+// zoom. 70px keeps cluster bubbles from overlapping each other while
+// still letting a Melbourne-wide view collapse hundreds of pins into
+// a handful of readable counts.
+const CLUSTER_CELL_PX = 70;
+
+function buildClusters(facilities) {
+  const cells = new Map();
+  for (const f of facilities) {
+    if (f.lat == null || f.lng == null) continue;
+    const p = map.latLngToContainerPoint([f.lat, f.lng]);
+    const key = `${Math.floor(p.x / CLUSTER_CELL_PX)}:${Math.floor(p.y / CLUSTER_CELL_PX)}`;
+    let bucket = cells.get(key);
+    if (!bucket) {
+      bucket = [];
+      cells.set(key, bucket);
+    }
+    bucket.push(f);
+  }
+  const clusters = [];
+  const singles  = [];
+  for (const bucket of cells.values()) {
+    if (bucket.length === 1) {
+      singles.push(bucket[0]);
+    } else {
+      let lat = 0, lng = 0;
+      for (const f of bucket) { lat += f.lat; lng += f.lng; }
+      clusters.push({
+        lat: lat / bucket.length,
+        lng: lng / bucket.length,
+        items: bucket,
+      });
+    }
+  }
+  return { clusters, singles };
+}
+
+function makeClusterIcon(count) {
+  const size     = count < 10 ? 34 : count < 100 ? 40 : 48;
+  const fontSize = count < 10 ? 13 : count < 100 ? 14 : 15;
+  const html = `
+    <div class="sw-cluster" style="width:${size}px;height:${size}px">
+      <span class="sw-cluster-count" style="font-size:${fontSize}px">${count}</span>
+    </div>
+  `;
+  return L.divIcon({
+    html,
+    className: 'sw-cluster-icon',
+    iconSize:   [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
+
+function addSingleMarker(f) {
+  const m = L.marker([f.lat, f.lng], {
+    icon:    makeIcon(f.type),
+    keyboard: true,
+    title:   f.name || f.type,
+  });
+  m.bindTooltip(
+    `<strong>${escapeHtml(f.name || labelType(f.type))}</strong><br>${labelType(f.type)}`,
+    { className: 'sw-tooltip', direction: 'top' }
+  );
+  m.addTo(facilityLayer);
+}
+
+function addClusterMarker(c) {
+  const m = L.marker([c.lat, c.lng], {
+    icon:    makeClusterIcon(c.items.length),
+    keyboard: true,
+    title:   `${c.items.length} facilities. Click to zoom in.`,
+  });
+  m.on('click', () => {
+    const bounds = L.latLngBounds(c.items.map(i => [i.lat, i.lng])).pad(0.25);
+    map.fitBounds(bounds, { maxZoom: 14, animate: true });
+  });
+  m.addTo(facilityLayer);
+}
+
 function renderFacilities() {
   if (!map) return;
   if (facilityLayer) {
@@ -507,19 +594,19 @@ function renderFacilities() {
   if (!props.facilities?.length) return;
 
   facilityLayer = L.layerGroup();
-  for (const f of props.facilities) {
-    if (f.lat == null || f.lng == null) continue;
-    const m = L.marker([f.lat, f.lng], {
-      icon:    makeIcon(f.type),
-      keyboard: true,
-      title:   f.name || f.type,
-    });
-    m.bindTooltip(
-      `<strong>${escapeHtml(f.name || labelType(f.type))}</strong><br>${labelType(f.type)}`,
-      { className: 'sw-tooltip', direction: 'top' }
-    );
-    m.addTo(facilityLayer);
+
+  if (!props.groupMarkers) {
+    for (const f of props.facilities) {
+      if (f.lat == null || f.lng == null) continue;
+      addSingleMarker(f);
+    }
+    facilityLayer.addTo(map);
+    return;
   }
+
+  const { clusters, singles } = buildClusters(props.facilities);
+  for (const f of singles)  addSingleMarker(f);
+  for (const c of clusters) addClusterMarker(c);
   facilityLayer.addTo(map);
 }
 
@@ -704,6 +791,39 @@ defineExpose({
    styles cannot reach them. */
 .sw-marker { background: transparent !important; border: none !important; }
 .sw-marker svg { display: block; filter: drop-shadow(0 1px 2px rgba(24,20,16,0.3)); }
+
+/* Cluster bubble - shown when groupMarkers is on and more than one pin
+   falls inside a single grid cell at the current zoom. Clicking flies
+   the map in to the cluster's bounds. */
+.sw-cluster-icon { background: transparent !important; border: none !important; }
+.sw-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(190, 59, 28, 0.92);
+  color: #FFFFFF;
+  border: 2.5px solid #FFFFFF;
+  box-shadow:
+    0 0 0 4px rgba(190, 59, 28, 0.18),
+    0 4px 10px rgba(24, 20, 16, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.sw-cluster:hover {
+  background: rgba(155, 40, 17, 0.96);
+  transform: scale(1.06);
+}
+.sw-cluster-count {
+  font-family: 'Bitter', Georgia, serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-cluster { transition: none; }
+}
 
 .leaflet-tooltip.sw-tooltip {
   background: #181410;

@@ -58,6 +58,18 @@
             <span>{{ opt.label }}</span>
           </label>
         </fieldset>
+
+        <fieldset v-if="facilityOptions.length" class="cluster-toggle" role="radiogroup" aria-label="How to display pins">
+          <legend>Pin display</legend>
+          <label class="cluster-opt" :class="{ active: groupMarkers }">
+            <input type="radio" :value="true"  v-model="groupMarkers" />
+            <span>Group nearby pins</span>
+          </label>
+          <label class="cluster-opt" :class="{ active: !groupMarkers }">
+            <input type="radio" :value="false" v-model="groupMarkers" />
+            <span>Show every pin</span>
+          </label>
+        </fieldset>
       </div>
 
       <!-- AC2.4.6/7/8 - filter controls + live qualifying count, with
@@ -135,6 +147,7 @@
           :facilities="facilities"
           :active-layer="activeLayer"
           :dimmed-codes="dimmedCodes"
+          :group-markers="groupMarkers"
           @select-lga="onSelectLga"
           @select-sa2="onSelectSa2"
           @viewport-change="onViewportChange"
@@ -276,6 +289,11 @@ const selectedFacilityTypes = ref([...facilityCfg(activeLayer.value).defaults]);
 // Track the prior selection so we can diff and drop cached pins for
 // types the user just deselected, without refetching everything.
 let prevSelectedTypes = [...selectedFacilityTypes.value];
+// Group nearby pins by default. Older users on a Melbourne-wide view
+// were getting a wall of overlapping markers; the cluster bubbles keep
+// counts legible and let them click to drill in. The toggle lets power
+// users flip back to raw pins.
+const groupMarkers = ref(true);
 let viewportBbox = null;
 
 // Filter state - rehydrate from sessionStorage so the filter survives
@@ -677,6 +695,58 @@ h1 {
   height: 18px;
 }
 .facility-toggle input:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+
+/* Cluster toggle - sits next to the facility-type checkboxes. Reads
+   as a segmented control rather than checkboxes so it's obvious only
+   one mode is active at a time. */
+.cluster-toggle {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cluster-toggle legend {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0 6px;
+}
+.cluster-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--black);
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  min-height: 36px;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.cluster-opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.cluster-opt:hover { background: var(--surface); }
+.cluster-opt.active {
+  background: var(--black);
+  color: #FFFFFF;
+  border-color: var(--black);
+}
+.cluster-opt:focus-within {
   outline: 3px solid var(--rust);
   outline-offset: 2px;
 }
