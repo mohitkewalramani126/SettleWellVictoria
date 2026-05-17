@@ -336,6 +336,24 @@
               </span>
             </RouterLink>
           </div>
+
+          <!-- Scroll cue to How it works -->
+          <div class="steps-cue-wrap">
+            <button
+              type="button"
+              class="scroll-cue steps-cue"
+              aria-label="See how to use the tools"
+              @click="scrollToSection('how-it-works')"
+            >
+              <span class="scroll-cue-label">How it works</span>
+              <span class="scroll-cue-arrow" aria-hidden="true">
+                <svg viewBox="0 0 18 18" width="18" height="18">
+                  <path d="M3 6 L9 12 L15 6" fill="none" stroke="currentColor"
+                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -366,23 +384,6 @@
                 <p class="step-body">{{ step.body }}</p>
               </div>
             </div>
-          </div>
-          <!-- Scroll cue linking to the tool cards below -->
-          <div class="steps-cue-wrap">
-            <button
-              type="button"
-              class="scroll-cue steps-cue"
-              aria-label="See the tools you can use"
-              @click="document.getElementById('explore-tools')?.scrollIntoView({ behavior: 'smooth' })"
-            >
-              <span class="scroll-cue-label">Open the tools</span>
-              <span class="scroll-cue-arrow" aria-hidden="true">
-                <svg viewBox="0 0 18 18" width="18" height="18">
-                  <path d="M3 6 L9 12 L15 6" fill="none" stroke="currentColor"
-                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </span>
-            </button>
           </div>
         </div>
       </section>
@@ -804,15 +805,14 @@ function postcodeLabel(area) {
 
 // Smooth-scroll to the tools section when the user clicks the cue.
 // Honours prefers-reduced-motion (jumps instantly instead of animating).
-function scrollToTools() {
-  const target = document.getElementById('explore-tools');
+function scrollToSection(id) {
+  const target = document.getElementById(id);
   if (!target) return;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  target.scrollIntoView({
-    behavior: reduceMotion ? 'auto' : 'smooth',
-    block:    'start',
-  });
+  target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 }
+
+function scrollToTools() { scrollToSection('explore-tools'); }
 </script>
 
 <style scoped>
