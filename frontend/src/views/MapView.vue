@@ -86,17 +86,17 @@
         </div>
       </div>
 
-      <!-- AC2.4.6/7/8 - filter controls + live qualifying count.
-           Hidden on SA2-grain layers (Communities, Future Demand) where
-           the LGA-level CCS/rent data doesn't match SA2 polygons. -->
+      <!-- Filter bar: isolation gets CCS + rent, affordability gets rent only.
+           All other tabs (safety, seifa, health-gap, aged-care) and SA2
+           layers (communities, forecast-pressure) get no filter bar. -->
       <fieldset
-        v-if="layerData?.grain !== 'sa2'"
+        v-if="activeLayer === 'isolation' || activeLayer === 'affordability'"
         class="filter-bar"
         aria-label="Wellbeing filter"
       >
         <legend>Filter areas</legend>
         <div class="filter-inner">
-          <div class="filter-cell">
+          <div v-if="activeLayer === 'isolation'" class="filter-cell">
             <label for="map-min-ccs">Min Community Connectedness Score</label>
             <input
               id="map-min-ccs"
@@ -709,6 +709,7 @@ h1 {
 .csv-btn {
   display: inline-flex;
   align-items: center;
+  align-self: center;
   gap: 8px;
   text-decoration: none;
   background: #1A5748;

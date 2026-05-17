@@ -177,16 +177,17 @@ async function getSa2LayerValues(layer, res) {
 async function getSa2Boundaries(req, res, next) {
   try {
     const result = await db.query(
-      `SELECT sa2_code,
-              ST_AsGeoJSON(geom_simplified)::json AS geometry
-       FROM sa2_geometry
-       WHERE geom_simplified IS NOT NULL
-       ORDER BY sa2_code`
+      `SELECT g.sa2_code, p.sa2_name,
+              ST_AsGeoJSON(g.geom_simplified)::json AS geometry
+       FROM sa2_geometry g
+       LEFT JOIN sa2_profile p ON p.sa2_code = g.sa2_code
+       WHERE g.geom_simplified IS NOT NULL
+       ORDER BY g.sa2_code`
     );
 
     const features = result.rows.map(row => ({
       type: 'Feature',
-      properties: { sa2_code: row.sa2_code },
+      properties: { sa2_code: row.sa2_code, sa2_name: row.sa2_name },
       geometry: row.geometry,
     }));
 
@@ -295,7 +296,7 @@ function layerDirection(layer) {
 
 function layerUnit(layer) {
   if (layer === 'isolation')     return 'score (0-100)';
-  if (layer === 'affordability') return '$/week';
+  if (layer === 'affordability') return 'per week';
   if (layer === 'health-gap')    return 'GPs per 1,000 over-65s';
   if (layer === 'aged-care')     return 'aged-care places per 1,000 over-65s';
   if (layer === 'safety')        return 'safety score (0-100)';
