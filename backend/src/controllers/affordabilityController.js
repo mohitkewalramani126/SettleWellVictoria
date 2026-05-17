@@ -40,16 +40,19 @@ async function getPensionWeekly() {
   return { value: FALLBACK_PENSION_WEEKLY, source: 'fallback_constant' };
 }
 
-// Migration 030 pre-computes rent_affordability_score_pct: the
-// inverse percentile of rent_to_pension_ratio across every Victorian
-// SA2. Score now means "this area is more affordable than X% of
-// Victoria" and is consistent with the area dashboard's score. The
-// old fixed-band JS formula pinned almost every SA2 to 0 after the
-// DFFH Sep 2025 rent refresh, hence the move.
-function affordabilityLabel(score) {
-  if (score == null) return null;
-  if (score >= 70) return 'Good fit';
-  if (score >= 45) return 'Moderate fit';
+// Migration 030 pre-computes rent_affordability_score_pct as the
+// inverse percentile of rent_to_pension_ratio across Victoria. The
+// score is good for sorting (cheapest first surfaces the top) but
+// every page-1 result naturally sits in the top decile, so using
+// the percentile as the label printed "Good fit" on every row.
+//
+// The label below uses the absolute rent share (rent / income) and
+// the standard housing-stress thresholds (30%, 45%) so the badge
+// actually reflects whether the rent fits the user's budget.
+function affordabilityLabel(shareRatio) {
+  if (shareRatio == null || !Number.isFinite(shareRatio)) return null;
+  if (shareRatio <= 0.30) return 'Good fit';
+  if (shareRatio <= 0.45) return 'Moderate fit';
   return 'Tight fit';
 }
 
@@ -172,7 +175,7 @@ async function calculateAffordability(req, res, next) {
         rent_to_income_ratio: Math.round(share * 1000) / 1000,
         rent_to_income_pct: Math.round(share * 100),
         score,
-        label: affordabilityLabel(score),
+        label: affordabilityLabel(share),
         within_budget: rent <= maxRent,
         stress_flag: share > 0.30,
         vacancy_rate: vacancy,

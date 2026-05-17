@@ -220,7 +220,7 @@
               v-for="(r, i) in lastResult.results"
               :key="r.sa2_code"
               class="result"
-              :class="bandClass(r.score)"
+              :class="bandClass(r.rent_to_income_ratio)"
             >
               <div class="result-main">
                 <div class="rank" aria-hidden="true">{{ resultRange.start + i }}</div>
@@ -243,7 +243,7 @@
                   </span>
                 </div>
                 <div class="badge">
-                  <span class="badge-label" :class="bandClass(r.score)">{{ r.label }}</span>
+                  <span class="badge-label" :class="bandClass(r.rent_to_income_ratio)">{{ r.label }}</span>
                   <span v-if="r.stress_flag" class="stress-flag">over {{ thresholdPct }}%</span>
                 </div>
               </div>
@@ -252,7 +252,7 @@
                    dashed marker = the threshold the user submitted. -->
               <div
                 class="stripe-track"
-                :class="bandClass(r.score)"
+                :class="bandClass(r.rent_to_income_ratio)"
                 :aria-label="`Rent is ${r.rent_to_income_pct}% of income; budget cap is ${thresholdPct}%.`"
                 role="img"
               >
@@ -501,10 +501,17 @@ function formatSource(s) {
   return s || '--';
 }
 
-function bandClass(score) {
-  if (score == null) return '';
-  if (score >= 70) return 'good';
-  if (score >= 45) return 'mid';
+// Colour band is driven by the absolute rent share (rent / income),
+// not the percentile score. 30% is the standard housing-stress
+// threshold used by DFFH; 45% is the upper-bound where rent eats
+// almost half the budget. The percentile score is still useful for
+// sorting (cheapest first surfaces the top of Victoria) but as a
+// label it would read as "Good fit" for every page-1 row, which is
+// what users were seeing before this fix.
+function bandClass(shareRatio) {
+  if (shareRatio == null || !Number.isFinite(shareRatio)) return '';
+  if (shareRatio <= 0.30) return 'good';
+  if (shareRatio <= 0.45) return 'mid';
   return 'low';
 }
 
