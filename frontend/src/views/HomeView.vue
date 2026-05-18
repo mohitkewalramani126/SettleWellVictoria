@@ -45,6 +45,7 @@
                 id="location-input"
                 v-model="query"
                 type="search"
+                role="combobox"
                 name="location"
                 placeholder="Suburb or postcode…"
                 autocomplete="off"
@@ -53,6 +54,7 @@
                 spellcheck="false"
                 inputmode="text"
                 aria-label="Enter a suburb name or postcode"
+                aria-haspopup="listbox"
                 aria-controls="search-results"
                 :aria-expanded="store.searchResults.length > 0 ? 'true' : 'false'"
                 style="touch-action: manipulation;"
@@ -145,7 +147,7 @@
             <button
               type="button"
               class="scroll-cue"
-              aria-label="Scroll to the tools section"
+              aria-label="More below — scroll to the tools section"
               @click="scrollToTools"
             >
               <span class="scroll-cue-label">More below</span>
@@ -236,7 +238,8 @@
                   <RouterLink
                     :to="{ name: 'area', params: { sa2_code: card.sa2Code } }"
                     class="what-cta"
-                    :aria-label="`Open the ${card.name} dashboard`"
+                    :tabindex="i !== carouselIdx ? -1 : null"
+                    :aria-label="`Open ${card.name} dashboard`"
                   >
                     Open {{ card.name }} dashboard →
                   </RouterLink>
@@ -342,7 +345,7 @@
             <button
               type="button"
               class="scroll-cue steps-cue"
-              aria-label="See how to use the tools"
+              aria-label="How it works — see how to use the tools"
               @click="scrollToSection('how-it-works')"
             >
               <span class="scroll-cue-label">How it works</span>
@@ -1371,7 +1374,6 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 .preview-denom {
   font-size: 0.7em;
   font-weight: 600;
-  opacity: 0.55;
 }
 .preview-score-label {
   font-size: 0.68rem;
@@ -1953,7 +1955,7 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 
 .footer-copy {
   font-size: 0.82rem;
-  color: rgba(255,255,255,0.4);
+  color: rgba(255,255,255,0.6);
   line-height: 1.75;
   max-width: 560px;
   font-weight: 300;
@@ -1962,7 +1964,7 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 
 .footer-legal {
   font-size: 0.75rem;
-  color: rgba(255,255,255,0.22);
+  color: rgba(255,255,255,0.6);
   font-weight: 300;
   margin: 0;
   line-height: 1.6;
@@ -2126,7 +2128,7 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 
 .trust-desc {
   font-size: 0.75rem;
-  color: rgba(255,255,255,0.45);
+  color: rgba(255,255,255,0.75);
   font-weight: 300;
   text-align: center;
   line-height: 1.35;

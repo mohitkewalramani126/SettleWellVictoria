@@ -146,9 +146,11 @@
               id="rs-area"
               v-model="areaQuery"
               type="search"
+              role="combobox"
               placeholder="e.g. Ballarat, 3350"
               autocomplete="off"
               :aria-expanded="areaResults.length > 0 ? 'true' : 'false'"
+              aria-haspopup="listbox"
               aria-controls="rs-area-results"
             />
             <p v-if="selectedAreaName" class="field-hint">

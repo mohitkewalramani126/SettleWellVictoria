@@ -33,14 +33,71 @@
       <section v-if="!enoughCodes" class="empty" role="status">
         <p class="empty-head">Add at least 2 areas to compare.</p>
         <p class="empty-body">
-          Open a suburb's dashboard and tap "Add to shortlist", or browse
-          the map and pick a couple of LGAs to drop into. You can compare
-          up to 4 areas at a time.
+          Search for a suburb below and add up to 4 areas.
+          You can also open a suburb's dashboard and tap "Add to shortlist" from there.
         </p>
-        <div class="empty-cta">
-          <RouterLink class="btn-primary" :to="{ name: 'home' }">Search for a suburb</RouterLink>
-          <RouterLink class="btn-secondary" :to="{ name: 'map' }">Open the map</RouterLink>
+
+        <!-- Inline area search -->
+        <div class="add-search" :class="{ 'add-search-active': searchResults.length > 0 || searchNoResults }">
+          <div class="add-search-row">
+            <label for="compare-search" class="add-search-label">Search for a suburb</label>
+            <div class="add-input-wrap">
+              <input
+                id="compare-search"
+                v-model="searchQuery"
+                type="search"
+                role="combobox"
+                placeholder="e.g. Ballarat, Geelong, 3350"
+                autocomplete="off"
+                :aria-expanded="searchResults.length > 0 ? 'true' : 'false'"
+                aria-haspopup="listbox"
+                aria-controls="compare-search-results"
+                class="add-input"
+                @keydown.escape="clearSearch"
+                @keydown.arrow-down.prevent="focusSearchResult(0)"
+              />
+              <span v-if="searchLoading" class="add-spinner" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <ul
+            v-if="searchResults.length > 0"
+            id="compare-search-results"
+            class="add-results"
+            role="listbox"
+            aria-label="Matching areas"
+          >
+            <li
+              v-for="(area, i) in searchResults"
+              :key="area.sa2_code"
+              :id="`csr-${i}`"
+              class="add-result-item"
+              :class="{ 'is-added': shortlist.has(area.sa2_code) }"
+              role="option"
+              :aria-selected="shortlist.has(area.sa2_code)"
+              tabindex="0"
+              @click="addArea(area.sa2_code, area.sa2_name)"
+              @keyup.enter="addArea(area.sa2_code, area.sa2_name)"
+              @keydown.arrow-down.prevent="focusSearchResult(i + 1)"
+              @keydown.arrow-up.prevent="focusSearchResult(i - 1)"
+            >
+              <div class="add-result-text">
+                <span class="add-result-name">{{ area.sa2_name }}</span>
+                <span class="add-result-lga" v-if="area.lga_name">{{ area.lga_name }}</span>
+              </div>
+              <span v-if="shortlist.has(area.sa2_code)" class="add-result-tag tag-added">Added</span>
+              <span v-else-if="shortlist.isFull.value" class="add-result-tag tag-full">List full</span>
+              <span v-else class="add-result-tag tag-add">+ Add</span>
+            </li>
+          </ul>
+
+          <p v-if="searchNoResults" class="add-no-results" role="status">
+            No areas matched. Try a 4-digit postcode or a nearby suburb name.
+          </p>
         </div>
+
+        <p class="empty-or">or</p>
+        <RouterLink class="btn-text" :to="{ name: 'map' }">Browse the map →</RouterLink>
       </section>
 
       <!-- Loading -->
@@ -70,6 +127,64 @@
             <button type="button" class="btn-text" @click="clearShortlistAndReset">
               Clear shortlist
             </button>
+          </div>
+        </div>
+
+        <!-- Add another area: shown when the shortlist has room and the
+             comparison is driven by the shortlist (not a ?codes= URL). -->
+        <div v-if="canAddMore" class="add-band" role="search" aria-label="Add another area">
+          <div class="add-band-inner">
+            <div class="add-input-wrap">
+              <input
+                id="compare-search-results-mode"
+                v-model="searchQuery"
+                type="search"
+                role="combobox"
+                :placeholder="`Add an area (${shortlist.count.value} of ${shortlist.MAX_CODES})`"
+                autocomplete="off"
+                :aria-expanded="searchResults.length > 0 ? 'true' : 'false'"
+                aria-haspopup="listbox"
+                aria-controls="compare-band-results"
+                class="add-input add-input-compact"
+                @keydown.escape="clearSearch"
+                @keydown.arrow-down.prevent="focusSearchResult(0)"
+              />
+              <span v-if="searchLoading" class="add-spinner" aria-hidden="true"></span>
+            </div>
+
+          <ul
+            v-if="searchResults.length > 0"
+            id="compare-band-results"
+            class="add-results add-results-band"
+            role="listbox"
+            aria-label="Matching areas"
+          >
+            <li
+              v-for="(area, i) in searchResults"
+              :key="area.sa2_code"
+              :id="`cbr-${i}`"
+              class="add-result-item"
+              :class="{ 'is-added': shortlist.has(area.sa2_code) }"
+              role="option"
+              :aria-selected="shortlist.has(area.sa2_code)"
+              tabindex="0"
+              @click="addArea(area.sa2_code, area.sa2_name)"
+              @keyup.enter="addArea(area.sa2_code, area.sa2_name)"
+              @keydown.arrow-down.prevent="focusSearchResult(i + 1)"
+              @keydown.arrow-up.prevent="focusSearchResult(i - 1)"
+            >
+              <div class="add-result-text">
+                <span class="add-result-name">{{ area.sa2_name }}</span>
+                <span class="add-result-lga" v-if="area.lga_name">{{ area.lga_name }}</span>
+              </div>
+              <span v-if="shortlist.has(area.sa2_code)" class="add-result-tag tag-added">Added</span>
+              <span v-else class="add-result-tag tag-add">+ Add</span>
+            </li>
+          </ul>
+
+          <p v-if="searchNoResults" class="add-no-results" role="status">
+            No areas matched. Try a 4-digit postcode or a nearby suburb name.
+          </p>
           </div>
         </div>
 
@@ -115,7 +230,7 @@
         <div class="grid" :style="{ '--cols': data.areas.length }">
 
           <!-- Column headers -->
-          <div class="header-row" :class="{ 'header-narrow': data.areas.length >= 3 }">
+          <div class="header-row">
             <div class="header-label">Indicator</div>
             <div
               v-for="area in data.areas"
@@ -333,6 +448,69 @@ function clearShortlistAndReset() {
 
 onMounted(loadComparison);
 watch(codes, loadComparison);
+
+// ── Area search ───────────────────────────────────────────────────────────
+// Shared between the empty-state picker and the add-band in the results
+// state. Uses the same /api/search endpoint as the home page.
+
+const searchQuery    = ref('');
+const searchResults  = ref([]);
+const searchLoading  = ref(false);
+const searchNoResults = ref(false);
+let searchTimer = null;
+
+// URL-codes mode means the page is showing a shared comparison link.
+// We can't add to a URL-codes list via the shortlist, so hide the
+// add UI when that mode is active.
+const isUrlMode = computed(() => {
+  const raw = route.query.codes;
+  return typeof raw === 'string' && raw.trim().length > 0;
+});
+
+const canAddMore = computed(() => !shortlist.isFull.value && !isUrlMode.value);
+
+watch(searchQuery, (val) => {
+  clearTimeout(searchTimer);
+  searchNoResults.value = false;
+  const trimmed = val.trim();
+  if (trimmed.length < 2) {
+    searchResults.value = [];
+    searchLoading.value = false;
+    return;
+  }
+  searchLoading.value = true;
+  searchTimer = setTimeout(async () => {
+    try {
+      const rows = await api.searchAreas(trimmed);
+      searchResults.value = (rows || []).slice(0, 8);
+      searchNoResults.value = rows.length === 0;
+    } catch {
+      searchResults.value = [];
+    } finally {
+      searchLoading.value = false;
+    }
+  }, 280);
+});
+
+function addArea(code, name) {
+  if (shortlist.isFull.value && !shortlist.has(code)) return;
+  shortlist.add(code, name);
+  // Leave results visible so users can add a second area without re-typing.
+}
+
+function clearSearch() {
+  searchQuery.value = '';
+  searchResults.value = [];
+  searchNoResults.value = false;
+}
+
+function focusSearchResult(i) {
+  // Covers both the empty-state list and the band list.
+  const items = document.querySelectorAll('.add-result-item');
+  if (!items.length) return;
+  const idx = Math.max(0, Math.min(i, items.length - 1));
+  items[idx]?.focus();
+}
 </script>
 
 <style scoped>
@@ -548,7 +726,6 @@ h1 {
   background: var(--black);
   color: #FFFFFF;
 }
-.header-narrow { --cols: 3; }
 .header-label {
   font-size: 0.78rem;
   font-weight: 700;
@@ -619,7 +796,6 @@ h1 {
 
 @media (max-width: 720px) {
   .header-row,
-  .header-narrow,
   .cluster-row {
     grid-template-columns: 1fr;
   }
@@ -627,6 +803,141 @@ h1 {
     border-right: none;
     border-bottom: 1px solid var(--border);
   }
+}
+
+/* ── Area search (empty state + add-band) ────────────────────────────────── */
+.add-search {
+  margin: 20px 0 0;
+}
+.add-search-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+.add-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.add-input {
+  width: 100%;
+  padding: 11px 40px 11px 14px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  border: 2px solid var(--black);
+  border-radius: 4px;
+  background: #FFFFFF;
+  color: var(--black);
+  box-sizing: border-box;
+  min-height: 48px;
+  outline: none;
+  transition: border-color 0.14s;
+}
+.add-input::placeholder { color: #9E9A97; }
+.add-input:focus { border-color: var(--rust); }
+.add-input-compact {
+  font-size: 0.95rem;
+  min-height: 44px;
+  padding: 9px 40px 9px 14px;
+}
+.add-spinner {
+  position: absolute;
+  right: 12px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--rust);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.add-results {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 2px solid var(--black);
+  border-radius: 4px;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+.add-result-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  min-height: 52px;
+  transition: background 0.12s;
+}
+.add-result-item:last-child { border-bottom: none; }
+.add-result-item:hover,
+.add-result-item:focus { background: var(--surface); outline: none; }
+.add-result-item:focus-visible { outline: 2px solid var(--rust); outline-offset: -2px; }
+.add-result-item.is-added { background: #F0F9F4; }
+
+.add-result-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.add-result-name {
+  font-weight: 600;
+  font-size: 0.97rem;
+  color: var(--black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.add-result-lga {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.add-result-tag {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tag-add    { background: var(--rust); color: #FFFFFF; }
+.tag-added  { background: #2B5420; color: #FFFFFF; }
+.tag-full   { background: var(--border); color: var(--muted); }
+
+.add-no-results {
+  margin: 10px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.empty-or {
+  margin: 16px 0 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: left;
+}
+
+/* Add-band: compact strip in the results state */
+.add-band {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 18px;
+}
+.add-band-inner { display: flex; flex-direction: column; gap: 4px; }
+.add-results-band { margin-top: 4px; }
+
+@media (max-width: 640px) {
+  .add-input { font-size: 0.95rem; }
 }
 
 /* Print stylesheet doubles as the PDF export. AC3.1.5. */

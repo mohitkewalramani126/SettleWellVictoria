@@ -27,7 +27,7 @@
         type="button"
         class="shortlist-trigger"
         :class="{ 'has-items': shortlist.count.value > 0 }"
-        :aria-label="`Open comparison shortlist (${shortlist.count.value} of ${shortlist.MAX_CODES})`"
+        :aria-label="`Compare shortlist (${shortlist.count.value} of ${shortlist.MAX_CODES} areas)`"
         @click="drawerOpen = true"
       >
         <span class="trigger-icon" aria-hidden="true">⇆</span>
