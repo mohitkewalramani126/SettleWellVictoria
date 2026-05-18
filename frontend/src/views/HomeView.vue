@@ -493,8 +493,8 @@ const inputFocused = ref(false);
 const carouselIdx = ref(0);
 const sampleAreas = [
   {
-    name:      'Ballarat Central',
-    sa2Code:   '208031148',
+    name:      'Ballarat',
+    sa2Code:   '201011002',
     gradient:  'linear-gradient(135deg, #2D6A4F 0%, #1A5748 50%, #40916C 100%)',
     fitLabel:  'Good fit',
     fitClass:  'fit-good',
@@ -509,8 +509,8 @@ const sampleAreas = [
     pop65:     '4,200',
   },
   {
-    name:      'Shepparton',
-    sa2Code:   '212051469',
+    name:      'Shepparton - North',
+    sa2Code:   '216031416',
     gradient:  'linear-gradient(135deg, #B5832A 0%, #A05010 50%, #C49010 100%)',
     fitLabel:  'Moderate fit',
     fitClass:  'fit-mid',
@@ -525,8 +525,8 @@ const sampleAreas = [
     pop65:     '5,800',
   },
   {
-    name:      'Warrnambool',
-    sa2Code:   '209041289',
+    name:      'Warrnambool - North',
+    sa2Code:   '217041479',
     gradient:  'linear-gradient(135deg, #8E1C14 0%, #7A2C1E 50%, #CC5025 100%)',
     fitLabel:  'Tight fit',
     fitClass:  'fit-tight',
