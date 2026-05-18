@@ -25,8 +25,10 @@
     </header>
 
     <p class="legend-key" v-if="data.baseline_available">
-      <strong>Metro baseline</strong> = Greater Melbourne average.
-      <strong>vs baseline</strong> = how far above or below that average this area sits.
+      Numbers show how many services exist for every 1,000 residents aged 65 and over.
+      <strong>Metro baseline</strong> is the Greater Melbourne average for comparison.
+      <strong>Above / on par / below</strong> tells you whether this area is better, similar,
+      or worse served than metropolitan Melbourne. Source: National Health Services Directory 2023.
     </p>
 
     <p class="banner" v-if="!data.baseline_available" role="status">
@@ -110,7 +112,7 @@
     <!-- Source + recency footer. AC2.3.5. -->
     <footer class="data-footer">
       <p class="data-source">
-        <strong>Sources.</strong> Facility counts: OpenStreetMap, current snapshot.
+        <strong>Sources.</strong> Facility counts: National Health Services Directory, current snapshot.
         Aged-care places: AIHW GEN data, 2024 release.
         Population aged 65+: ABS Census 2021.
       </p>

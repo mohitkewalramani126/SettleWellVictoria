@@ -64,11 +64,40 @@
             </ul>
 
             <div class="outcome-actions">
-              <button type="button" class="primary" @click="restart">Start over</button>
+              <p class="outcome-actions-label">Now that you have a path, here's where to take it:</p>
+              <div class="outcome-actions-grid">
+                <RouterLink :to="{ name: 'renter-support' }" class="outcome-cta" data-accent="green">
+                  <span class="outcome-cta-icon" aria-hidden="true">$</span>
+                  <span class="outcome-cta-text">
+                    <span class="outcome-cta-label">See programs you qualify for</span>
+                    <span class="outcome-cta-body">Rent help, bond loans and other support</span>
+                  </span>
+                  <span class="outcome-cta-arrow" aria-hidden="true">→</span>
+                </RouterLink>
+                <RouterLink :to="{ name: 'home' }" class="outcome-cta" data-accent="rust">
+                  <span class="outcome-cta-icon" aria-hidden="true">🔍</span>
+                  <span class="outcome-cta-text">
+                    <span class="outcome-cta-label">Find an area to live</span>
+                    <span class="outcome-cta-body">Look up a suburb's rent, healthcare and safety</span>
+                  </span>
+                  <span class="outcome-cta-arrow" aria-hidden="true">→</span>
+                </RouterLink>
+                <RouterLink :to="{ name: 'compare' }" class="outcome-cta" data-accent="blue">
+                  <span class="outcome-cta-icon" aria-hidden="true">⇆</span>
+                  <span class="outcome-cta-text">
+                    <span class="outcome-cta-label">Compare areas side by side</span>
+                    <span class="outcome-cta-body">Put 2-4 suburbs next to each other</span>
+                  </span>
+                  <span class="outcome-cta-arrow" aria-hidden="true">→</span>
+                </RouterLink>
+              </div>
+              <button type="button" class="restart-link" @click="restart">
+                Or retake the questionnaire
+              </button>
             </div>
           </article>
 
-          <p v-if="loadingOutcome" class="loading" aria-live="polite">Loading recommendation</p>
+          <p v-if="loadingOutcome" class="loading" aria-live="polite">Loading recommendation…</p>
           <p v-else-if="matchError" class="error" role="alert">{{ matchError }}</p>
         </section>
 
@@ -314,6 +343,103 @@ h1 {
   padding-top: 20px;
   border-top: 1px solid var(--border);
 }
+.outcome-actions-label {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.outcome-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.outcome-cta {
+  --cta-accent: var(--rust);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #FAFAF8;
+  border: 1.5px solid var(--border);
+  border-left: 4px solid var(--cta-accent);
+  border-radius: 4px;
+  text-decoration: none;
+  color: var(--black);
+  min-height: 68px;
+  transition: background 0.14s, border-color 0.14s, transform 0.14s;
+}
+.outcome-cta[data-accent="green"] { --cta-accent: #2B5420; }
+.outcome-cta[data-accent="blue"]  { --cta-accent: #2D4B8E; }
+.outcome-cta[data-accent="rust"]  { --cta-accent: #BE3B1C; }
+.outcome-cta:hover {
+  background: #FFFFFF;
+  border-color: var(--cta-accent);
+  transform: translateX(2px);
+}
+.outcome-cta:focus-visible {
+  outline: 3px solid var(--cta-accent);
+  outline-offset: 2px;
+}
+.outcome-cta-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: #FFFFFF;
+  border: 1px solid var(--cta-accent);
+  border-radius: 4px;
+  color: var(--cta-accent);
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+.outcome-cta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.outcome-cta-label {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.outcome-cta-body {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.outcome-cta-arrow {
+  color: var(--cta-accent);
+  font-weight: 700;
+  font-size: 1rem;
+  transition: transform 0.14s ease;
+  flex-shrink: 0;
+}
+.outcome-cta:hover .outcome-cta-arrow { transform: translateX(3px); }
+
+.restart-link {
+  display: inline-block;
+  margin-top: 14px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  padding: 8px 4px;
+}
+.restart-link:hover { color: var(--rust); }
+.restart-link:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 .primary {
   background: var(--black);
   color: #FFFFFF;

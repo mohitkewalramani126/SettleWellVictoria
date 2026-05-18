@@ -40,18 +40,19 @@ async function getPensionWeekly() {
   return { value: FALLBACK_PENSION_WEEKLY, source: 'fallback_constant' };
 }
 
-function affordabilityScore(rentShare) {
-  // 0.25 share or less = 100, 0.85 share or more = 0. Linear in between.
-  // Mirrors the score used on the area dashboard so labels match.
-  if (rentShare == null) return null;
-  const score = Math.round(((0.85 - rentShare) / (0.85 - 0.25)) * 100);
-  return Math.min(100, Math.max(0, score));
-}
-
-function affordabilityLabel(score) {
-  if (score == null) return null;
-  if (score >= 70) return 'Good fit';
-  if (score >= 45) return 'Moderate fit';
+// Migration 030 pre-computes rent_affordability_score_pct as the
+// inverse percentile of rent_to_pension_ratio across Victoria. The
+// score is good for sorting (cheapest first surfaces the top) but
+// every page-1 result naturally sits in the top decile, so using
+// the percentile as the label printed "Good fit" on every row.
+//
+// The label below uses the absolute rent share (rent / income) and
+// the standard housing-stress thresholds (30%, 45%) so the badge
+// actually reflects whether the rent fits the user's budget.
+function affordabilityLabel(shareRatio) {
+  if (shareRatio == null || !Number.isFinite(shareRatio)) return null;
+  if (shareRatio <= 0.30) return 'Good fit';
+  if (shareRatio <= 0.45) return 'Moderate fit';
   return 'Tight fit';
 }
 
@@ -114,12 +115,13 @@ async function calculateAffordability(req, res, next) {
     const includeOver = body.include_over_budget !== false;
 
     // Pull SA2s with rent data. vacancy_rate included for AC2.2.3.
-    // Iter 2 schema refactor: postcode + lga_name come from
-    // sa2_postcode_map / sa2_lga_map, not sa2_profile.
+    // Iter 3 schema refactor (migration 029): lga_name now lives in
+    // lga_dimension and is joined via sa2_lga_map.lga_code.
     const baseFrom = `
       FROM affordability_metrics am
       JOIN sa2_profile p ON p.sa2_code = am.sa2_code
       LEFT JOIN sa2_lga_map slm ON slm.sa2_code = p.sa2_code
+      LEFT JOIN lga_dimension ld ON ld.lga_code = slm.lga_code
       WHERE am.median_weekly_rent IS NOT NULL
         AND am.median_weekly_rent > 0
         ${includeOver ? '' : 'AND am.median_weekly_rent <= $1'}
@@ -137,7 +139,8 @@ async function calculateAffordability(req, res, next) {
              am.median_weekly_rent,
              am.vacancy_rate,
              am.rental_stress_pct,
-             slm.lga_code, slm.lga_name
+             am.rent_affordability_score_pct,
+             slm.lga_code, ld.lga_name
       ${baseFrom}
       ORDER BY ${orderBy}
       LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}
@@ -155,7 +158,12 @@ async function calculateAffordability(req, res, next) {
     const results = result.rows.map(row => {
       const rent = parseFloat(row.median_weekly_rent);
       const share = rent / weeklyIncome;
-      const score = affordabilityScore(share);
+      // Score is the pre-computed Victoria-wide percentile rank from
+      // migration 030 (independent of the user's custom income, so
+      // affordability comparisons stay consistent across users).
+      const score = row.rent_affordability_score_pct != null
+        ? Math.round(parseFloat(row.rent_affordability_score_pct))
+        : null;
       const vacancy = row.vacancy_rate == null ? null : parseFloat(row.vacancy_rate);
       const stress  = row.rental_stress_pct == null ? null : parseFloat(row.rental_stress_pct);
       return {
@@ -167,7 +175,7 @@ async function calculateAffordability(req, res, next) {
         rent_to_income_ratio: Math.round(share * 1000) / 1000,
         rent_to_income_pct: Math.round(share * 100),
         score,
-        label: affordabilityLabel(score),
+        label: affordabilityLabel(share),
         within_budget: rent <= maxRent,
         stress_flag: share > 0.30,
         vacancy_rate: vacancy,

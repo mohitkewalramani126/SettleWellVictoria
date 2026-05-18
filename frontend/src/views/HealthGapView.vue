@@ -28,6 +28,10 @@
           Compare an area's GP, hospital, pharmacy and aged-care
           coverage against the Greater Melbourne baseline. Then filter
           across services to find areas that hit a minimum on each.
+          Counts come from the
+          <GlossaryTerm term-key="nhsd">National Health Services Directory</GlossaryTerm>;
+          aged-care places from
+          <GlossaryTerm term-key="aihw">AIHW</GlossaryTerm>.
         </p>
       </header>
 
@@ -96,8 +100,15 @@
       </section>
 
       <section v-else-if="error" class="state error" role="alert">
-        <p class="state-head">Could not load</p>
-        <p class="state-body">{{ error }}</p>
+        <p class="state-head">We couldn't load healthcare data</p>
+        <p class="state-body">
+          The data server didn't respond. Refresh in a moment, or pick
+          a different suburb.
+        </p>
+        <div class="state-actions">
+          <button class="state-btn" type="button" @click="loadGap">Try again</button>
+          <RouterLink :to="{ name: 'home' }" class="state-btn secondary">Search another suburb</RouterLink>
+        </div>
       </section>
 
       <section
@@ -105,11 +116,11 @@
         class="state empty"
         aria-label="Pick an area to see a comparison"
       >
-        <p class="state-head">Pick an area above</p>
+        <p class="state-head">Start with a suburb</p>
         <p class="state-body">
-          Search for a suburb or postcode to see GP, hospital, pharmacy
-          and aged-care coverage compared against the Greater Melbourne
-          baseline.
+          Type a suburb or 4-digit postcode below and we'll show GP,
+          hospital, pharmacy and aged-care coverage compared against
+          the Greater Melbourne baseline.
         </p>
       </section>
 
@@ -119,11 +130,13 @@
       <section class="filter-wrap scroll-reveal" aria-label="Filter areas by service thresholds">
         <h2 class="sec-h2">Find areas that meet your minimums</h2>
         <p class="muted small">
+          Fill in one column or several. Results match every limit
+          you set, so adding more columns narrows the list. Leave any
+          field blank to ignore it.
           Health thresholds use a per-1,000 over-65s rate, so areas
-          with very different populations can be compared on the same
-          scale. For reference, the Greater Melbourne average is around
-          7 GPs and 4 pharmacies per 1,000 over-65s.
-          Decimals are accepted; the up and down arrows step by 1.
+          with very different populations sit on the same scale.
+          For reference, Greater Melbourne averages around 7 GPs and
+          4 pharmacies per 1,000 over-65s.
         </p>
 
         <form @submit.prevent="runFilter">
@@ -150,6 +163,32 @@
           </fieldset>
 
           <fieldset class="filter-fieldset">
+            <legend>How close services need to be (km)</legend>
+            <p class="muted small">
+              Distance is from the SA2 centre to the nearest facility.
+              Leave blank to ignore that limit.
+            </p>
+            <div class="filter-grid">
+              <div class="filter-row">
+                <label for="t-km-gp">Nearest GP <span class="unit-hint">within km</span></label>
+                <input id="t-km-gp" v-model.number="filters.km_to_gp" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 5">
+              </div>
+              <div class="filter-row">
+                <label for="t-km-hospital">Nearest hospital <span class="unit-hint">within km</span></label>
+                <input id="t-km-hospital" v-model.number="filters.km_to_hospital" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 20">
+              </div>
+              <div class="filter-row">
+                <label for="t-km-aged">Nearest aged care <span class="unit-hint">within km</span></label>
+                <input id="t-km-aged" v-model.number="filters.km_to_aged_care" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 15">
+              </div>
+              <div class="filter-row">
+                <label for="t-km-pharm">Nearest pharmacy <span class="unit-hint">within km</span></label>
+                <input id="t-km-pharm" v-model.number="filters.km_to_pharmacy" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 5">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-fieldset">
             <legend>Wellbeing and budget</legend>
             <div class="filter-grid">
               <div class="filter-row">
@@ -165,7 +204,7 @@
 
           <div class="filter-actions">
             <button type="submit" class="primary" :disabled="filterLoading">
-              {{ filterLoading ? 'Filtering' : 'Run filter' }}
+              {{ filterLoading ? 'Filtering…' : 'Run filter' }}
             </button>
             <button type="button" class="text-btn" @click="resetFilters">Clear all</button>
           </div>
@@ -176,24 +215,72 @@
         </div>
 
         <div v-else-if="filterResult" class="filter-result">
+          <!-- Active-filters strip: shows which limits the user actually
+               sent on the last run, joined by "and" so the AND semantics
+               read on screen. -->
+          <div
+            v-if="activeFilterChips.length"
+            class="applied-filters"
+            aria-label="Filters applied to these results"
+          >
+            <span class="applied-label">Filters applied:</span>
+            <span
+              v-for="(chip, i) in activeFilterChips"
+              :key="chip.key"
+              class="applied-chip"
+            >
+              {{ chip.label }}<span
+                v-if="i < activeFilterChips.length - 1"
+                class="applied-and"
+                aria-hidden="true"
+              > and </span>
+            </span>
+          </div>
           <p class="muted small">
             {{ filterResult.total_returned }} area{{ filterResult.total_returned === 1 ? '' : 's' }} match.
             Health columns show services per 1,000 residents aged 65+;
             higher means better access. Rent % is rent as a share of
             the single Age Pension.
           </p>
-          <div v-if="filterResult.areas.length" class="result-table" role="table">
+          <div v-if="filterResult.areas.length === 0" class="state empty filter-empty">
+            <p class="state-head">No areas hit every threshold.</p>
+            <p class="state-body">
+              The combination is strict. Try loosening one of the
+              minimums (or relaxing a distance cap), or compare a few
+              hand-picked areas instead.
+            </p>
+            <div class="state-actions">
+              <button type="button" class="state-btn" @click="resetFilters">Clear filters</button>
+              <RouterLink :to="{ name: 'compare' }" class="state-btn secondary">Compare areas</RouterLink>
+            </div>
+          </div>
+
+          <div v-else class="result-table" role="table" aria-label="Health access results, click column header to sort">
             <div class="row row-head" role="row">
-              <span role="columnheader">Area</span>
-              <span role="columnheader" class="cell-num" title="GPs per 1,000 over-65s">GP</span>
-              <span role="columnheader" class="cell-num" title="Pharmacies per 1,000 over-65s">Pharm.</span>
-              <span role="columnheader" class="cell-num" title="Hospitals per 1,000 over-65s">Hosp.</span>
-              <span role="columnheader" class="cell-num" title="Aged-care places per 1,000 over-65s">Aged</span>
-              <span role="columnheader" class="cell-num" title="Community Connectedness Score, 0 to 100">CCS</span>
-              <span role="columnheader" class="cell-num" title="Median weekly rent as a percentage of the single Age Pension">Rent %</span>
+              <button class="col-sort-btn" role="columnheader" @click="toggleSort('name')" :aria-sort="sortCol==='name' ? (sortDir==='desc'?'descending':'ascending') : 'none'">
+                Area<span class="sort-arrow" aria-hidden="true">{{ sortCol==='name' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('gp')" :aria-sort="sortCol==='gp' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="GPs per 1,000 over-65s. Click to sort.">
+                GP<span class="sort-arrow" aria-hidden="true">{{ sortCol==='gp' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('pharm')" :aria-sort="sortCol==='pharm' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Pharmacies per 1,000 over-65s">
+                Pharm.<span class="sort-arrow" aria-hidden="true">{{ sortCol==='pharm' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('hosp')" :aria-sort="sortCol==='hosp' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Hospitals per 1,000 over-65s">
+                Hosp.<span class="sort-arrow" aria-hidden="true">{{ sortCol==='hosp' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('aged')" :aria-sort="sortCol==='aged' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Aged-care places per 1,000 over-65s">
+                Aged<span class="sort-arrow" aria-hidden="true">{{ sortCol==='aged' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('ccs')" :aria-sort="sortCol==='ccs' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Community Connectedness Score 0-100">
+                CCS<span class="sort-arrow" aria-hidden="true">{{ sortCol==='ccs' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
+              <button class="col-sort-btn cell-num" role="columnheader" @click="toggleSort('rent')" :aria-sort="sortCol==='rent' ? (sortDir==='desc'?'descending':'ascending') : 'none'" title="Rent as % of Age Pension. Lower means cheaper.">
+                Rent %<span class="sort-arrow" aria-hidden="true">{{ sortCol==='rent' ? (sortDir==='desc'?'↓':'↑') : '↕' }}</span>
+              </button>
             </div>
             <RouterLink
-              v-for="a in filterResult.areas"
+              v-for="a in sortedAreas"
               :key="a.sa2_code"
               :to="{ name: 'area', params: { sa2_code: a.sa2_code } }"
               class="row row-data"
@@ -214,6 +301,15 @@
         </div>
       </section>
 
+      <NextStepsRow
+        v-if="sa2Code"
+        :links="[
+          { label: 'Community life here', body: 'Connectedness, volunteering and isolation risk', icon: '◇', accent: 'brown', to: { name: 'isolation', params: { sa2_code: sa2Code } } },
+          { label: 'Future demand on the map', body: 'See which areas will be stretched by 2026', icon: '⏱', accent: 'teal', to: { name: 'map' } },
+          { label: 'Compare areas side by side', body: 'Add this area to a shortlist and compare', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+        ]"
+      />
+
     </main>
 
     <AppFooter />
@@ -227,16 +323,22 @@ import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import HealthGapPanel from '../components/HealthGapPanel.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';
+import { useAreaStore } from '../stores/area';
 
 useScrollReveal();
 
 const route   = useRoute();
 const router  = useRouter();
+const store   = useAreaStore();
 
-const sa2Code = computed(() => route.params.sa2_code || '');
+// Falls back to the last SA2 the user viewed so jumping into Health Gap
+// from the nav (no URL param) keeps context instead of forcing a search.
+const sa2Code = computed(() => route.params.sa2_code || store.lastViewedSa2 || '');
 const features = computed(() => useFeatures(sa2Code.value));
 
 function goBack() {
@@ -248,20 +350,34 @@ const gapData = ref(null);
 const loading = ref(false);
 const error   = ref(null);
 
+// Monotonic request id so a slow response for the previously-viewed
+// SA2 cannot overwrite the now-active one. Earlier behaviour: open
+// Health Gap with Clayton (via lastViewedSa2) → pick Clarinda in the
+// picker → if Clayton's onMount fetch returned after Clarinda's, the
+// panel kept showing "Clayton" even though the URL and sa2Code were
+// Clarinda.
+let gapRequestId = 0;
+
 async function loadGap() {
   if (!sa2Code.value) {
     gapData.value = null;
     return;
   }
+  const requestId = ++gapRequestId;
+  const target    = sa2Code.value;
   loading.value = true;
   error.value = null;
   try {
-    gapData.value = await api.getHealthGap(sa2Code.value);
+    const data = await api.getHealthGap(target);
+    if (requestId !== gapRequestId) return;
+    gapData.value = data;
+    store.setLastViewedSa2(target);
   } catch (err) {
+    if (requestId !== gapRequestId) return;
     error.value = err.message;
     gapData.value = null;
   } finally {
-    loading.value = false;
+    if (requestId === gapRequestId) loading.value = false;
   }
 }
 
@@ -308,33 +424,103 @@ function postcodeChip(r) {
 // AND rent below Y% of pension" in one go.
 const filters = ref({
   gp: null, pharmacy: null, hospital: null, aged_care: null,
+  km_to_gp: null, km_to_hospital: null, km_to_aged_care: null, km_to_pharmacy: null,
   min_ccs: null, max_rent_ratio: null,
 });
 const filterResult  = ref(null);
 const filterLoading = ref(false);
 const filterError   = ref(null);
 
+// Column sort for the results table
+const sortCol = ref('gp');
+const sortDir = ref('desc');
+
+function toggleSort(col) {
+  if (sortCol.value === col) {
+    sortDir.value = sortDir.value === 'desc' ? 'asc' : 'desc';
+  } else {
+    sortCol.value = col;
+    sortDir.value = 'desc';
+  }
+}
+
+const sortedAreas = computed(() => {
+  if (!filterResult.value?.areas?.length) return [];
+  const arr = [...filterResult.value.areas];
+  const dir = sortDir.value === 'desc' ? -1 : 1;
+  arr.sort((a, b) => {
+    let va, vb;
+    if (sortCol.value === 'name')     { va = a.sa2_name; vb = b.sa2_name; return dir * va.localeCompare(vb); }
+    if (sortCol.value === 'gp')       { va = a.gp?.per_1000 ?? -1; vb = b.gp?.per_1000 ?? -1; }
+    else if (sortCol.value === 'pharm') { va = a.pharmacy?.per_1000 ?? -1; vb = b.pharmacy?.per_1000 ?? -1; }
+    else if (sortCol.value === 'hosp')  { va = a.hospital?.per_1000 ?? -1; vb = b.hospital?.per_1000 ?? -1; }
+    else if (sortCol.value === 'aged')  { va = a.aged_care?.per_1000 ?? -1; vb = b.aged_care?.per_1000 ?? -1; }
+    else if (sortCol.value === 'ccs')   { va = a.ccs ?? -1; vb = b.ccs ?? -1; }
+    else if (sortCol.value === 'rent')  { va = a.rent_to_pension_ratio ?? 999; vb = b.rent_to_pension_ratio ?? 999; }
+    else { va = 0; vb = 0; }
+    return dir * (va - vb);
+  });
+  return arr;
+});
+// Snapshot of the params that were actually sent with the last
+// successful run. Drives the "Filters applied" chip strip so it
+// reflects what's in the result, not what the user has typed since.
+const appliedFilters = ref(null);
+
+// Human-readable chips mapped from the applied params. Order matches
+// the form so the chips read top-to-bottom in the same order the user
+// filled them in.
+const FILTER_CHIP_LABELS = {
+  min_gp_per_1000:        v => `GPs ≥ ${v} per 1,000`,
+  min_pharmacy_per_1000:  v => `Pharmacies ≥ ${v} per 1,000`,
+  min_hospital_per_1000:  v => `Hospitals ≥ ${v} per 1,000`,
+  min_aged_care_per_1000: v => `Aged-care places ≥ ${v} per 1,000`,
+  max_km_to_gp:           v => `GP within ${v} km`,
+  max_km_to_hospital:     v => `Hospital within ${v} km`,
+  max_km_to_aged_care:    v => `Aged care within ${v} km`,
+  max_km_to_pharmacy:     v => `Pharmacy within ${v} km`,
+  min_ccs:                v => `Community Connectedness ≥ ${v}`,
+  max_rent_ratio:         v => `Rent ≤ ${v}% of pension`,
+};
+
+const activeFilterChips = computed(() => {
+  if (!appliedFilters.value) return [];
+  const chips = [];
+  for (const [key, fmt] of Object.entries(FILTER_CHIP_LABELS)) {
+    const v = appliedFilters.value[key];
+    if (v != null) chips.push({ key, label: fmt(v) });
+  }
+  return chips;
+});
+
 async function runFilter() {
   filterError.value = null;
   const params = {};
-  if (filters.value.gp             > 0) params.min_gp_per_1000        = filters.value.gp;
-  if (filters.value.pharmacy       > 0) params.min_pharmacy_per_1000  = filters.value.pharmacy;
-  if (filters.value.hospital       > 0) params.min_hospital_per_1000  = filters.value.hospital;
-  if (filters.value.aged_care      > 0) params.min_aged_care_per_1000 = filters.value.aged_care;
-  if (filters.value.min_ccs        > 0) params.min_ccs                = filters.value.min_ccs;
-  if (filters.value.max_rent_ratio > 0) params.max_rent_ratio         = filters.value.max_rent_ratio;
+  if (filters.value.gp              > 0) params.min_gp_per_1000        = filters.value.gp;
+  if (filters.value.pharmacy        > 0) params.min_pharmacy_per_1000  = filters.value.pharmacy;
+  if (filters.value.hospital        > 0) params.min_hospital_per_1000  = filters.value.hospital;
+  if (filters.value.aged_care       > 0) params.min_aged_care_per_1000 = filters.value.aged_care;
+  if (filters.value.km_to_gp        > 0) params.max_km_to_gp           = filters.value.km_to_gp;
+  if (filters.value.km_to_hospital  > 0) params.max_km_to_hospital     = filters.value.km_to_hospital;
+  if (filters.value.km_to_aged_care > 0) params.max_km_to_aged_care    = filters.value.km_to_aged_care;
+  if (filters.value.km_to_pharmacy  > 0) params.max_km_to_pharmacy     = filters.value.km_to_pharmacy;
+  if (filters.value.min_ccs         > 0) params.min_ccs                = filters.value.min_ccs;
+  if (filters.value.max_rent_ratio  > 0) params.max_rent_ratio         = filters.value.max_rent_ratio;
 
   if (Object.keys(params).length === 0) {
     filterError.value = 'Set at least one threshold above zero.';
     filterResult.value = null;
+    appliedFilters.value = null;
     return;
   }
   filterLoading.value = true;
   try {
     filterResult.value = await api.filterHealthGap(params);
+    appliedFilters.value = { ...params };
   } catch (err) {
     filterError.value = err.message;
     filterResult.value = null;
+    appliedFilters.value = null;
   } finally {
     filterLoading.value = false;
   }
@@ -343,10 +529,12 @@ async function runFilter() {
 function resetFilters() {
   filters.value = {
     gp: null, pharmacy: null, hospital: null, aged_care: null,
+    km_to_gp: null, km_to_hospital: null, km_to_aged_care: null, km_to_pharmacy: null,
     min_ccs: null, max_rent_ratio: null,
   };
   filterResult.value = null;
   filterError.value = null;
+  appliedFilters.value = null;
 }
 
 function formatRatio(v) {
@@ -541,7 +729,43 @@ h1 {
   font-size: 1.1rem; font-weight: 700;
   margin: 0 0 6px;
 }
-.state-body { color: var(--muted); margin: 0; }
+.state-body { color: var(--muted); margin: 0 0 14px; }
+
+.state-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.state-btn {
+  display: inline-flex;
+  align-items: center;
+  background: var(--black);
+  color: #FFF;
+  border: 1.5px solid var(--black);
+  border-radius: 4px;
+  padding: 11px 18px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: none;
+}
+.state-btn:hover { background: var(--rust); border-color: var(--rust); }
+.state-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.state-btn.secondary {
+  background: transparent;
+  color: var(--black);
+}
+.state-btn.secondary:hover {
+  background: var(--surface);
+  color: var(--rust);
+  border-color: var(--rust);
+}
 
 .filter-fieldset {
   border: 1px solid var(--border);
@@ -635,6 +859,42 @@ h1 {
 .primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .filter-result { margin-top: 18px; }
+
+/* Applied-filters strip: cream pill list above the result count.
+   Reinforces that filters combine (AND) by joining chips with "and". */
+.applied-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: #FAFAF8;
+  border: 1px solid #E0DAD4;
+  border-left: 4px solid #BE3B1C;
+  border-radius: 4px;
+  font-size: 0.88rem;
+  color: #181410;
+  line-height: 1.5;
+}
+.applied-label {
+  font-weight: 700;
+  color: #706B67;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  margin-right: 4px;
+}
+.applied-chip {
+  display: inline-flex;
+  align-items: baseline;
+}
+.applied-and {
+  color: #706B67;
+  font-weight: 400;
+  margin: 0 4px;
+}
+
 .result-table {
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -656,11 +916,34 @@ h1 {
 .row:last-child { border-bottom: none; }
 .row-head {
   background: var(--surface);
+}
+.col-sort-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  font-family: inherit;
   font-weight: 700;
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
+  cursor: pointer;
+  padding: 12px 8px;
+  min-height: auto;
+  min-width: auto;
+  text-align: left;
+  width: 100%;
+  transition: color 0.12s;
+}
+.col-sort-btn:hover { color: var(--rust); }
+.col-sort-btn:focus-visible { outline: 2px solid var(--rust); outline-offset: -2px; }
+.col-sort-btn.cell-num { justify-content: flex-end; }
+.sort-arrow {
+  font-size: 0.72rem;
+  color: var(--border);
+  flex-shrink: 0;
 }
 .row-data:hover         { background: #FAFAF8; padding-left: 18px; }
 .row-data:focus-visible {

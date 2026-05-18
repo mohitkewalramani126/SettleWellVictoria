@@ -42,9 +42,17 @@
       </template>
     </AppNavbar>
     <main class="dashboard centered-state">
-      <p class="state-heading">Something went wrong</p>
-      <p class="state-detail">{{ store.error }}</p>
-      <button class="retry-btn" @click="store.fetchArea(route.params.sa2_code)">Try again</button>
+      <p class="state-heading">We couldn't load this area</p>
+      <p class="state-detail">
+        The data server didn't respond. Refresh in a moment, or pick
+        a different way in.
+      </p>
+      <p class="state-tech" v-if="store.error">{{ store.error }}</p>
+      <div class="state-actions">
+        <button class="retry-btn" @click="store.fetchArea(route.params.sa2_code)">Try again</button>
+        <RouterLink :to="{ name: 'home' }" class="retry-btn secondary">Back to search</RouterLink>
+        <RouterLink :to="{ name: 'map' }" class="retry-btn secondary">Open the map</RouterLink>
+      </div>
     </main>
   </div>
 
@@ -87,11 +95,28 @@
             <span class="area-tag region-tag">Victoria</span>
           </div>
         </div>
-        <div class="area-hero-right" aria-hidden="true">
-          <span class="area-hero-glyph">◎</span>
+        <div class="area-hero-right">
+          <ShortlistButton
+            :sa2-code="area.sa2_code"
+            :sa2-name="area.sa2_name"
+          />
         </div>
       </div>
     </div>
+
+    <!-- Sticky in-page quick-nav. Sits just below the global navbar
+         once the user scrolls past the area hero. Four jumps cover
+         the suburb dashboard's main concerns; the metrics row at the
+         top of the dashboard doesn't get a tab because it's already
+         the first thing the user sees. -->
+    <nav class="dashboard-quicknav" aria-label="Jump to a section">
+      <div class="quicknav-inner">
+        <button type="button" class="quicknav-btn" @click="scrollToSection('healthcare')">Healthcare</button>
+        <button type="button" class="quicknav-btn" @click="scrollToSection('safety')">Safety</button>
+        <button type="button" class="quicknav-btn" @click="scrollToSection('rent')">Rent</button>
+        <button type="button" class="quicknav-btn" @click="scrollToSection('compare')">Compare</button>
+      </div>
+    </nav>
 
     <main id="main-content" class="dashboard">
 
@@ -122,7 +147,7 @@
           :show-bar="true"
           :show-denom="true"
           icon="🏠"
-          info-text="Scored out of 100 based on median weekly rent against the 2021 Age Pension rate. A score of 100 means rent is 25% or less of the pension, which is very manageable. A score of 0 means rent takes 85% or more. Lower scores signal financial pressure for renters relying on the pension."
+          info-text="How we score rent affordability: We take the median weekly rent in this area and divide it by the current single Age Pension rate (sourced from Services Australia). A score of 100 means rent is 25% or less of the pension, which is very manageable. A score of 0 means rent takes 85% or more, which is serious financial pressure. The Rent &amp; Budget tool on this site lets you adjust the income to match your own situation."
         />
 
         <MetricCard
@@ -133,13 +158,13 @@
           :show-bar="true"
           :show-denom="true"
           icon="🤝"
-          info-text="Scored out of 100 using ABS Census data on volunteering rates and lone-person households. A higher score means more community activity and fewer people living alone. Scores compare this area against all other Victorian regions, so 70 means this area is in the top 30% statewide."
+          info-text="How we score community connections: This score (0 to 100) combines four things: how many locals volunteer (25%), the share of people living alone (20%), how many community venues like libraries and sports clubs are nearby (35%), and access to public transport (20%). A score of 70 means this area ranks higher than 70 out of 100 Victorian areas for community life. Open the Community Life tab to see the full breakdown."
         />
 
       </div>
 
       <!-- Healthcare services -->
-      <section class="content-section anim-3" aria-labelledby="healthcare-heading">
+      <section id="healthcare" class="content-section anim-3" aria-labelledby="healthcare-heading">
         <div class="section-head">
           <span class="section-icon" aria-hidden="true">🏥</span>
           <div>
@@ -183,8 +208,20 @@
         </div>
       </section>
 
+      <!-- Safety section - Iter 3 Epic 3.2. Sits between Healthcare and
+           the wider Stats strip; pulls LGA-grain crime stats + safety score
+           from /api/safety with neutral language only (no traffic-light red,
+           no "high crime" phrasing - AC3.2.5). -->
+      <div id="safety">
+        <SafetySection
+          class="anim-3"
+          :sa2-code="area.sa2_code"
+          :police-count="area.facilities?.police_station ?? null"
+        />
+      </div>
+
       <!-- Stats strip -->
-      <div class="about-strip anim-4" role="complementary" aria-label="Area statistics">
+      <div id="rent" class="about-strip anim-4" role="complementary" aria-label="Area statistics">
         <div class="about-stat">
           <span class="about-icon" aria-hidden="true">💵</span>
           <span class="about-label">Median weekly rent</span>
@@ -211,6 +248,7 @@
       <!-- Compare CTA - links through to the isolation page where the
            side-by-side comparison tool lives. -->
       <RouterLink
+        id="compare"
         :to="{ name: 'isolation', params: { sa2_code: area.sa2_code } }"
         class="compare-cta anim-4"
         aria-label="Compare this area with others"
@@ -229,15 +267,28 @@
       <div class="context-box anim-4">
         <p class="context-heading">How to read these scores</p>
         <p class="context-body">
-          Scores run from 0 to 100 and compare this area against all other Victorian SA2 regions.
+          Scores run from 0 to 100 and compare this area against all other Victorian
+          <GlossaryTerm term-key="sa2">SA2</GlossaryTerm> regions.
           A score of 70 means this area sits in the top 30% statewide for that measure.
-          All figures come from ABS Census 2021, AIHW 2024, and OpenStreetMap data.
+          All figures come from
+          <GlossaryTerm term-key="abs_census">ABS Census 2021</GlossaryTerm>,
+          <GlossaryTerm term-key="aihw">AIHW 2024</GlossaryTerm>,
+          <GlossaryTerm term-key="dffh">DFFH 2025</GlossaryTerm> and the
+          <GlossaryTerm term-key="nhsd">National Health Services Directory</GlossaryTerm>.
         </p>
       </div>
 
       <p class="source-note">
-        ABS Census 2021 · AIHW 2024 · GEN Aged Care · OpenStreetMap contributors
+        ABS Census 2021 · AIHW 2024 · GEN Aged Care · DFFH Sep 2025 · National Health Services Directory
       </p>
+
+      <NextStepsRow
+        :links="[
+          { label: 'Compare this area', body: 'Add another suburb and see them side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Community life here', body: 'Connectedness, volunteering and places to gather', icon: '◇', accent: 'brown', to: { name: 'isolation', params: { sa2_code: area.sa2_code } } },
+          { label: 'Healthcare access here', body: 'GP, hospital, pharmacy and aged care nearby', icon: '+', accent: 'green', to: { name: 'health-gap', params: { sa2_code: area.sa2_code } } },
+        ]"
+      />
 
     </main>
   </div>
@@ -255,11 +306,15 @@
       </template>
     </AppNavbar>
     <main class="dashboard centered-state">
-      <p class="state-heading">Area not found</p>
+      <p class="state-heading">We don't have data for that area</p>
       <p class="state-detail">
-        We could not find data for this location. Try searching for a different suburb or postcode.
+        That SA2 code didn't match anything in the dataset. It might be
+        outside Victoria, or the link you followed might be out of date.
       </p>
-      <button class="retry-btn" @click="router.push('/')">Search again</button>
+      <div class="state-actions">
+        <RouterLink :to="{ name: 'home' }" class="retry-btn">Search a suburb</RouterLink>
+        <RouterLink :to="{ name: 'map' }" class="retry-btn secondary">Open the map</RouterLink>
+      </div>
     </main>
   </div>
 
@@ -269,9 +324,13 @@
 import { computed, onMounted, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useAreaStore } from '../stores/area';
-import AppNavbar    from '../components/AppNavbar.vue';
-import MetricCard   from '../components/MetricCard.vue';
-import ServiceCard  from '../components/ServiceCard.vue';
+import AppNavbar       from '../components/AppNavbar.vue';
+import MetricCard      from '../components/MetricCard.vue';
+import ServiceCard     from '../components/ServiceCard.vue';
+import ShortlistButton from '../components/ShortlistButton.vue';
+import SafetySection   from '../components/SafetySection.vue';
+import NextStepsRow    from '../components/NextStepsRow.vue';
+import GlossaryTerm    from '../components/GlossaryTerm.vue';
 import { useFeatures } from '../composables/useFeatures';
 
 const store  = useAreaStore();
@@ -288,6 +347,18 @@ function goBack() {
   // Browser-back when there's history to return to; otherwise home.
   if (window.history.length > 1) router.back();
   else router.push('/');
+}
+
+// Quick-nav jump. Honours prefers-reduced-motion. Offsets the scroll
+// by a few pixels so the section heading isn't tucked right under the
+// sticky quick-nav bar after the jump lands.
+const QUICKNAV_SCROLL_OFFSET = 132;
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const top = el.getBoundingClientRect().top + window.scrollY - QUICKNAV_SCROLL_OFFSET;
+  window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
 }
 
 onMounted(() => store.fetchArea(route.params.sa2_code));
@@ -555,6 +626,82 @@ function pharmacyStatusLabel(count) {
   display: block;
   user-select: none;
   font-family: var(--font-display);
+}
+
+/* ── Dashboard quick-nav ──────────────────────────────────────────────────── */
+.dashboard-quicknav {
+  position: sticky;
+  top: 72px;            /* sits under the global navbar */
+  z-index: 90;          /* below the global navbar (z-100) */
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 12px rgba(24,20,16,0.06);
+}
+.quicknav-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 10px 24px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.quicknav-inner::-webkit-scrollbar { display: none; }
+
+.quicknav-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--black);
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 36px;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.quicknav-btn:hover {
+  background: var(--white);
+  border-color: var(--rust);
+  color: var(--rust);
+}
+.quicknav-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .dashboard-quicknav { top: 64px; }     /* mobile navbar is shorter */
+  .quicknav-inner     { padding: 8px 16px; gap: 4px; }
+  .quicknav-btn       { padding: 7px 14px; font-size: 0.85rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quicknav-btn { transition: none; }
+}
+
+/* Ensure deep links and quick-nav scrolls land below the sticky nav. */
+:target,
+#healthcare,
+#safety,
+#rent,
+#compare {
+  scroll-margin-top: 132px;
+}
+
+@media (max-width: 640px) {
+  :target,
+  #healthcare,
+  #safety,
+  #rent,
+  #compare {
+    scroll-margin-top: 116px;
+  }
 }
 
 /* ── Dashboard container ──────────────────────────────────────────────────── */
@@ -869,6 +1016,42 @@ function pharmacyStatusLabel(count) {
 }
 
 .retry-btn:hover { background: var(--rust); }
+.retry-btn:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+
+/* Plain text-link variant for secondary actions in the same row. */
+.retry-btn.secondary {
+  background: transparent;
+  color: var(--black);
+  border: 1.5px solid var(--black);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.retry-btn.secondary:hover {
+  background: var(--surface);
+  color: var(--rust);
+  border-color: var(--rust);
+}
+
+.state-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.state-tech {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  background: var(--surface);
+  padding: 4px 10px;
+  border-radius: 3px;
+  margin: 0 0 16px;
+  font-variant-numeric: tabular-nums;
+  font-family: monospace, 'Source Sans 3';
+  max-width: 440px;
+}
 
 /* ── Reduced motion extras ────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {

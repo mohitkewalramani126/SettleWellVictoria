@@ -1,3 +1,15 @@
+-- =====================================================================
+-- 009_data_snapshot.sql
+-- Iteration 2 — Yash (MDS), Poplytics TP-22
+--
+-- PURPOSE:
+--   Verification queries for inspecting table structure and sampling
+--   data across all core tables. Run after migrations 001-008 to
+--   confirm schema and data are as expected.
+--
+-- NOTE: All statements are read-only SELECT queries. No data is written.
+-- =====================================================================
+
 -- Get all columns and types for all tables at once
 SELECT 
     table_name, 

@@ -21,11 +21,15 @@
 
       <header class="hero">
         <span class="hero-rule anim-rule" aria-hidden="true"></span>
-        <h1 class="anim-h1">Rental Affordability Calculator</h1>
+        <h1 class="anim-h1">Best fits for your income</h1>
         <p class="lede anim-lede">
-          Enter a weekly income or use the Age Pension default. The
-          calculator lists every Victorian SA2, sorted to suit how you
-          want to compare them. The Age Pension default is sourced from
+          Enter a weekly income or use the
+          <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>
+          default. Every Victorian area appears in the list, ordered so
+          the cheapest
+          <GlossaryTerm term-key="rent_share">rent (as a share of your income)</GlossaryTerm>
+          lands first. Use the filter under the results to narrow down.
+          Age Pension default is sourced from
           <a
             href="https://www.servicesaustralia.gov.au/how-much-age-pension-you-can-get"
             target="_blank"
@@ -57,7 +61,7 @@
               <span class="meta-val">{{ formatCurrency(lastResult.max_weekly_rent) }}</span>
             </p>
             <p class="meta-row">
-              <span class="meta-key">{{ lastResult.include_over_budget === false ? 'Areas in budget' : 'Total areas with rent data' }}</span>
+              <span class="meta-key">{{ lastResult.include_over_budget === false ? 'Areas under the share cap' : 'Total areas with rent data' }}</span>
               <span class="meta-val">{{ lastResult.total_results ?? lastResult.results.length }}</span>
             </p>
           </div>
@@ -99,15 +103,102 @@
             <p class="state-body">{{ error }}</p>
           </div>
 
-          <div v-else-if="lastResult.results.length === 0" class="state">
-            <p class="state-head">No SA2s match</p>
-            <p class="state-body">
-              No areas to show under the current filter. Turn off "in
-              budget only" to see every area with rent data.
-            </p>
-          </div>
+          <template v-else-if="lastResult">
+            <!-- Filter toolbar always visible when filter is active, even
+                 on 0-result state, so the slider is reachable. -->
+            <div
+              v-if="filterByShare"
+              class="filter-always-bar"
+              aria-label="Rent share filter controls"
+            >
+              <div class="toolbar-share">
+                <label for="share-slider-top" class="toolbar-share-label">
+                  Showing areas where rent is under <strong>{{ shareInt }}%</strong> of income
+                </label>
+                <input
+                  id="share-slider-top"
+                  v-model.number="shareInt"
+                  type="range"
+                  min="25"
+                  max="60"
+                  step="5"
+                  @change="onShareChange"
+                />
+              </div>
+              <button type="button" class="text-btn small" @click="showAllAreas">
+                Remove cap and show all areas
+              </button>
+            </div>
+
+            <div v-if="lastResult.results.length === 0" class="state">
+              <p class="state-head">No areas match that rent cap.</p>
+              <p class="state-body">
+                At <strong>{{ shareInt }}%</strong> of your income
+                ({{ formatCurrency(lastResult.max_weekly_rent) }}/week), no Victorian area
+                has a lower median rent. Try moving the slider above to
+                <strong>{{ Math.min(60, shareInt + 5) }}%</strong> or higher, or remove the cap entirely.
+              </p>
+              <div class="state-actions">
+                <button type="button" class="state-btn" @click="shareInt = Math.min(60, shareInt + 5); onShareChange()">
+                  Try {{ Math.min(60, shareInt + 5) }}% instead
+                </button>
+                <button type="button" class="state-btn secondary" @click="showAllAreas">
+                  Show every area
+                </button>
+              </div>
+            </div>
 
           <template v-else>
+            <!-- Jump straight to a specific area without scrolling
+                 through the list. Closes iter2 issue I.6. -->
+            <div class="area-picker" role="search" aria-label="Jump to an area">
+              <label for="affordability-area-search" class="picker-label">
+                Looking for a specific suburb?
+              </label>
+              <p class="picker-hint">
+                Type to search. The list below stays open so you can
+                line up a few suburbs before opening any dashboard.
+              </p>
+              <div class="picker-field">
+                <input
+                  id="affordability-area-search"
+                  v-model="areaQuery"
+                  type="search"
+                  placeholder="Suburb or postcode"
+                  autocomplete="off"
+                  :aria-expanded="areaResults.length > 0 ? 'true' : 'false'"
+                  aria-controls="affordability-area-results"
+                />
+              </div>
+              <ul
+                v-if="areaResults.length > 0"
+                id="affordability-area-results"
+                class="picker-list"
+                role="listbox"
+              >
+                <li
+                  v-for="r in areaResults"
+                  :key="r.sa2_code"
+                  class="picker-item"
+                  role="option"
+                >
+                  <div class="picker-text">
+                    <span class="picker-name">{{ r.sa2_name }}</span>
+                    <span v-if="r.lga_name" class="picker-lga">{{ r.lga_name }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="picker-open"
+                    :aria-label="`Open ${r.sa2_name} dashboard`"
+                    @click="goToArea(r.sa2_code)"
+                  >
+                    Open dashboard
+                    <span class="picker-arrow" aria-hidden="true">→</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+
             <!-- Results toolbar: sort dropdown, in-budget toggle, and
                  a live "showing X to Y of Z" count for context. -->
             <div class="results-toolbar" role="toolbar" aria-label="Sort and filter results">
@@ -128,11 +219,26 @@
               <label class="toolbar-toggle">
                 <input
                   type="checkbox"
-                  v-model="inBudgetOnly"
-                  @change="onBudgetToggle"
+                  v-model="filterByShare"
+                  @change="onShareFilterToggle"
                 />
-                <span>Only show areas in budget</span>
+                <span>Filter by rent vs income</span>
               </label>
+
+              <div v-if="filterByShare" class="toolbar-share">
+                <label for="share-slider" class="toolbar-share-label">
+                  Max rent: <strong>{{ shareInt }}%</strong> of income
+                </label>
+                <input
+                  id="share-slider"
+                  v-model.number="shareInt"
+                  type="range"
+                  min="25"
+                  max="60"
+                  step="5"
+                  @change="onShareChange"
+                />
+              </div>
 
               <p class="toolbar-count" aria-live="polite">
                 Showing <strong>{{ resultRange.start }} to {{ resultRange.end }}</strong>
@@ -144,7 +250,7 @@
               v-for="(r, i) in lastResult.results"
               :key="r.sa2_code"
               class="result"
-              :class="bandClass(r.score)"
+              :class="bandClass(r.rent_to_income_ratio)"
             >
               <div class="result-main">
                 <div class="rank" aria-hidden="true">{{ resultRange.start + i }}</div>
@@ -167,7 +273,7 @@
                   </span>
                 </div>
                 <div class="badge">
-                  <span class="badge-label" :class="bandClass(r.score)">{{ r.label }}</span>
+                  <span class="badge-label" :class="bandClass(r.rent_to_income_ratio)">{{ r.label }}</span>
                   <span v-if="r.stress_flag" class="stress-flag">over {{ thresholdPct }}%</span>
                 </div>
               </div>
@@ -176,7 +282,7 @@
                    dashed marker = the threshold the user submitted. -->
               <div
                 class="stripe-track"
-                :class="bandClass(r.score)"
+                :class="bandClass(r.rent_to_income_ratio)"
                 :aria-label="`Rent is ${r.rent_to_income_pct}% of income; budget cap is ${thresholdPct}%.`"
                 role="img"
               >
@@ -234,6 +340,7 @@
               >Next →</button>
             </nav>
           </template>
+          </template>
 
           <p class="disclaimer" v-if="lastResult && lastResult.results.length">
             <strong>A note on the numbers.</strong>
@@ -244,6 +351,14 @@
           </p>
         </section>
       </div>
+
+      <NextStepsRow
+        :links="[
+          { label: 'See rent help programs', body: 'Rent assistance, bond loans, tenancy support', icon: '$', accent: 'green', to: { name: 'renter-support' } },
+          { label: 'Compare areas side by side', body: 'Pick a handful and compare across every score', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Open the map', body: 'See affordability by colour across Victoria', icon: '◎', accent: 'blue', to: { name: 'map' } },
+        ]"
+      />
     </main>
 
     <AppFooter />
@@ -251,12 +366,14 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue';
+import { computed, ref, onMounted, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import AffordabilityForm from '../components/AffordabilityForm.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
 
@@ -273,20 +390,54 @@ const lastResult    = ref(null);
 const loading       = ref(false);
 const error         = ref(null);
 
-// State that drives the API request. formInputs holds the income +
-// share from the form; sort, inBudgetOnly and page can change
+// State that drives the API request. formInputs holds the income
+// from the form; sort, the optional rent-share filter and page change
 // independently via the toolbar / pagination without re-submitting
-// the form.
-const formInputs   = ref({});
-const sortKey      = ref('score');
-const inBudgetOnly = ref(false);
-const page         = ref(1);
-const pageSize     = 25;
+// the form. The default landing leaves the share filter OFF so every
+// SA2 with rent data shows up sorted by best fit - new DFFH rents are
+// high enough that a 30% cap would filter out almost everything.
+const formInputs    = ref({});
+const sortKey       = ref('score');
+const filterByShare = ref(false);
+const shareInt      = ref(40);    // 25-60% in 5% steps
+const page          = ref(1);
+const pageSize      = 25;
 
 onMounted(async () => {
   // Run a default calculation so the page is useful on first load.
   await runQuery();
 });
+
+// Inline area picker so the user can jump directly to an SA2 from the
+// affordability results without having to remember the home page. Same
+// pattern as IsolationDashboardView and HealthGapView. Closes iter2
+// issue I.6.
+const areaQuery   = ref('');
+const areaResults = ref([]);
+let areaTimer = null;
+
+watch(areaQuery, (val) => {
+  clearTimeout(areaTimer);
+  const trimmed = val.trim();
+  if (trimmed.length < 2) {
+    areaResults.value = [];
+    return;
+  }
+  areaTimer = setTimeout(async () => {
+    try {
+      const rows = await api.searchAreas(trimmed);
+      areaResults.value = rows.slice(0, 6);
+    } catch {
+      areaResults.value = [];
+    }
+  }, 300);
+});
+
+function goToArea(code) {
+  areaQuery.value = '';
+  areaResults.value = [];
+  router.push({ name: 'area', params: { sa2_code: code } });
+}
 
 async function onFormSubmit(payload) {
   // Form submit resets to page 1 with the new income/share.
@@ -295,8 +446,14 @@ async function onFormSubmit(payload) {
   await runQuery();
 }
 
-function onSortChange()    { page.value = 1; runQuery(); }
-function onBudgetToggle()  { page.value = 1; runQuery(); }
+function onSortChange()        { page.value = 1; runQuery(); }
+function onShareFilterToggle() { page.value = 1; runQuery(); }
+function onShareChange()       { page.value = 1; runQuery(); }
+function showAllAreas() {
+  filterByShare.value = false;
+  page.value = 1;
+  runQuery();
+}
 function goToPage(n) {
   if (!lastResult.value) return;
   const max = lastResult.value.total_pages || 1;
@@ -316,10 +473,13 @@ async function runQuery() {
   const payload = {
     ...formInputs.value,
     sort: sortKey.value,
-    include_over_budget: !inBudgetOnly.value,
+    include_over_budget: !filterByShare.value,
     page: page.value,
     page_size: pageSize,
   };
+  if (filterByShare.value) {
+    payload.max_rent_share = shareInt.value / 100;
+  }
   try {
     const res = await api.calculateAffordability(payload);
     lastResult.value = res;
@@ -372,10 +532,17 @@ function formatSource(s) {
   return s || '--';
 }
 
-function bandClass(score) {
-  if (score == null) return '';
-  if (score >= 70) return 'good';
-  if (score >= 45) return 'mid';
+// Colour band is driven by the absolute rent share (rent / income),
+// not the percentile score. 30% is the standard housing-stress
+// threshold used by DFFH; 45% is the upper-bound where rent eats
+// almost half the budget. The percentile score is still useful for
+// sorting (cheapest first surfaces the top of Victoria) but as a
+// label it would read as "Good fit" for every page-1 row, which is
+// what users were seeing before this fix.
+function bandClass(shareRatio) {
+  if (shareRatio == null || !Number.isFinite(shareRatio)) return '';
+  if (shareRatio <= 0.30) return 'good';
+  if (shareRatio <= 0.45) return 'mid';
   return 'low';
 }
 
@@ -386,12 +553,13 @@ function formatVacancy(v) {
   return `${n.toFixed(1)}%`;
 }
 
-// Threshold that was used for the current results. Defaults to 30
-// (rental-stress rule) when no form has been submitted yet.
+// Threshold that drives the visual marker on each result's stripe.
+// When the rent-share filter is on, this is the slider value. When
+// off, it stays at the rental-stress rule (30%) so the marker is a
+// neutral reference, not a budget cap.
 const thresholdPct = computed(() => {
-  const share = formInputs.value?.max_rent_share;
-  if (!Number.isFinite(share)) return 30;
-  return Math.round(share * 100);
+  if (filterByShare.value) return shareInt.value;
+  return 30;
 });
 
 // Position of the threshold marker expressed as a percentage of the
@@ -507,7 +675,34 @@ h1 {
   align-items: start;
 }
 
-.form-col { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 16px; }
+.form-col {
+  position: sticky;
+  top: 88px;
+  /* Cap the sticky column to its own sticky region. Without this, a
+     form taller than viewport-88px breaks sticky positioning: the
+     whole page has to scroll past the form before the results column
+     can move independently. That's the "scroll through all 25 rows
+     before the left panel reacts" trap. With max-height + overflow,
+     the form becomes its own scrollable strip, so the user can pan
+     between inputs and results without first scrolling 25 suburbs. */
+  /* vh first as a fallback; dvh tracks the visible viewport on iOS
+     Safari so the sticky form column doesn't get cropped when the
+     URL bar collapses. */
+  max-height: calc(100vh - 88px - 24px);
+  max-height: calc(100dvh - 88px - 24px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* Bring the scroll-snap a bit inside so the focus rings on form
+     fields aren't clipped by the overflow container. */
+  padding-right: 6px;
+}
+/* Thin scrollbar matching the brand neutrals, only on browsers
+   that honour the custom scrollbar pseudo. */
+.form-col::-webkit-scrollbar         { width: 8px; }
+.form-col::-webkit-scrollbar-thumb   { background: var(--border); border-radius: 4px; }
+.form-col::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
 .meta-card {
   background: #FFFFFF;
@@ -634,6 +829,119 @@ h1 {
 }
 .ext-icon { font-size: 0.85em; margin-left: 2px; }
 
+/* Area picker - jump straight to a specific town from the result list. */
+.area-picker {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  align-items: center;
+}
+.picker-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.picker-hint {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.picker-field {
+  display: flex;
+  align-items: center;
+}
+.picker-field input {
+  flex: 1;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 9px 12px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  min-height: 44px;
+  background: #FAFAF8;
+}
+.picker-field input:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+  border-color: var(--rust);
+  background: #FFFFFF;
+}
+.picker-list {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 4px;
+  border: 2px solid var(--black);
+  border-radius: 4px;
+  background: #FFFFFF;
+  box-shadow: 3px 3px 0 var(--black);
+}
+.picker-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 3px;
+  min-height: 48px;
+}
+.picker-item + .picker-item {
+  border-top: 1px solid var(--surface);
+}
+.picker-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.picker-name { font-weight: 700; }
+.picker-lga {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.picker-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #FFFFFF;
+  background: var(--black);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  min-height: 38px;
+  white-space: nowrap;
+  transition: background 0.14s, transform 0.14s;
+}
+.picker-open:hover {
+  background: var(--rust);
+  transform: translateX(1px);
+}
+.picker-open:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+.picker-arrow {
+  font-size: 0.95rem;
+  transition: transform 0.14s ease;
+}
+.picker-open:hover .picker-arrow { transform: translateX(2px); }
+
+@media (max-width: 640px) {
+  .area-picker { grid-template-columns: 1fr; }
+}
+
 /* Results toolbar - sort + in-budget toggle + count. */
 .results-toolbar {
   display: flex;
@@ -688,6 +996,81 @@ h1 {
   outline: 3px solid var(--rust);
   outline-offset: 2px;
 }
+
+.filter-always-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+.text-btn.small {
+  font-size: 0.82rem;
+  min-height: auto;
+  min-width: auto;
+  padding: 4px 0;
+  white-space: nowrap;
+}
+.state-btn.secondary {
+  background: transparent;
+  color: var(--rust);
+  border: 1.5px solid var(--rust);
+}
+.state-btn.secondary:hover { background: rgba(190,59,28,0.06); }
+.toolbar-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.toolbar-share-label {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.toolbar-share-label strong {
+  color: var(--black);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.toolbar-share input[type="range"] {
+  width: 140px;
+  accent-color: var(--rust);
+  cursor: pointer;
+}
+.toolbar-share input[type="range"]:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 4px;
+}
+
+.state-actions {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.state-btn {
+  background: var(--black);
+  color: #FFFFFF;
+  border: 2px solid var(--black);
+  border-radius: 4px;
+  padding: 10px 18px;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+}
+.state-btn:hover { background: var(--rust); border-color: var(--rust); }
+.state-btn:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+
 .toolbar-count {
   margin: 0 0 0 auto;
   font-size: 0.9rem;

@@ -21,6 +21,24 @@
       <!-- View-specific extras (badges, page titles etc) sit here. -->
       <slot name="right" />
 
+      <!-- Shortlist trigger - always present so the user can reopen
+           the drawer from any page after adding areas. -->
+      <button
+        type="button"
+        class="shortlist-trigger"
+        :class="{ 'has-items': shortlist.count.value > 0 }"
+        :aria-label="`Open comparison shortlist (${shortlist.count.value} of ${shortlist.MAX_CODES})`"
+        @click="drawerOpen = true"
+      >
+        <span class="trigger-icon" aria-hidden="true">⇆</span>
+        <span class="trigger-label">Compare</span>
+        <span
+          v-if="shortlist.count.value > 0"
+          class="trigger-badge"
+          aria-hidden="true"
+        >{{ shortlist.count.value }}</span>
+      </button>
+
       <!-- Global feature switcher - always present so users can hop
            between Map, Isolation, Calculator, Health gap and Care
            from any page. Wraps onto two rows on tablet widths and
@@ -36,6 +54,8 @@
             class="feature-link"
             :class="{ active: isActive(f) }"
             :aria-current="isActive(f) ? 'page' : null"
+            :aria-label="f.description ? `${f.label}: ${f.description}` : f.label"
+            :title="f.description || null"
           >{{ f.label }}</RouterLink>
         </li>
       </ul>
@@ -78,9 +98,13 @@
               :to="f.to"
               class="mobile-menu-link"
               :class="{ active: isActive(f) }"
+              :aria-label="f.description ? `${f.label}: ${f.description}` : f.label"
               @click="closeMenu"
             >
-              <span>{{ f.label }}</span>
+              <span class="mobile-link-text">
+                <span class="mobile-link-title">{{ f.label }}</span>
+                <span v-if="f.description" class="mobile-link-desc">{{ f.description }}</span>
+              </span>
               <span class="mobile-arrow" aria-hidden="true">→</span>
             </RouterLink>
           </li>
@@ -113,12 +137,21 @@
       @click="closeMenu"
     ></div>
   </Transition>
+
+  <ShortlistDrawer
+    :open="drawerOpen"
+    :names="shortlistNames"
+    @close="drawerOpen = false"
+  />
 </template>
 
 <script setup>
 import { computed, nextTick, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useFeatures } from '../composables/useFeatures';
+import { useShortlist } from '../composables/useShortlist';
+import { useAreaStore } from '../stores/area';
+import ShortlistDrawer from './ShortlistDrawer.vue';
 
 const props = defineProps({
   ariaLabel:  { type: String, default: 'Site navigation' },
@@ -134,7 +167,19 @@ const props = defineProps({
   hideFeatures: { type: Boolean, default: false },
 });
 
-const route = useRoute();
+const route     = useRoute();
+const shortlist = useShortlist();
+const areaStore = useAreaStore();
+const drawerOpen = ref(false);
+
+// Best-effort label lookup. The currently-viewed area's name is always
+// known via the store; everything else just shows the code.
+const shortlistNames = computed(() => {
+  const out = {};
+  const a = areaStore.currentArea;
+  if (a?.sa2_code && a?.sa2_name) out[a.sa2_code] = a.sa2_name;
+  return out;
+});
 
 const resolvedFeatures = computed(() =>
   Array.isArray(props.features) && props.features.length
@@ -199,7 +244,7 @@ function isActive(feature) {
   background: #FFFFFF;
   border-top: 3px solid #BE3B1C;
   border-bottom: 2px solid #181410;
-  padding: 0 32px;
+  padding: 0 24px;
   min-height: 72px;
   display: flex;
   align-items: center;
@@ -207,7 +252,7 @@ function isActive(feature) {
   position: sticky;
   top: 0;
   z-index: 100;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -222,7 +267,7 @@ function isActive(feature) {
 .nav-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -247,33 +292,109 @@ function isActive(feature) {
   mix-blend-mode: multiply;
 }
 
+/* ── Shortlist trigger ────────────────────────────────────────────────────── */
+.shortlist-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #181410;
+  background: #FFFFFF;
+  border: 1px solid #181410;
+  border-radius: 4px;
+  padding: 8px 12px;
+  min-height: 44px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.shortlist-trigger:hover {
+  background: #181410;
+  color: #FFFFFF;
+}
+.shortlist-trigger.has-items {
+  background: #BE3B1C;
+  color: #FFFFFF;
+  border-color: #BE3B1C;
+}
+.shortlist-trigger.has-items:hover {
+  background: #98300F;
+  border-color: #98300F;
+}
+.shortlist-trigger:focus-visible {
+  outline: 3px solid #BE3B1C;
+  outline-offset: 2px;
+}
+.trigger-icon {
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+}
+.trigger-label {
+  letter-spacing: 0.02em;
+}
+.trigger-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.25);
+  color: inherit;
+  border-radius: 999px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .trigger-label { display: none; }
+  .shortlist-trigger { padding: 8px 10px; }
+}
+
 /* ── Features nav (desktop) ───────────────────────────────────────────────── */
 .features-nav {
   display: flex;
-  align-items: stretch;
-  gap: 2px;
+  align-items: center;
   list-style: none;
   margin: 0;
-  padding: 4px;
-  background: #FAFAF8;
-  border: 1px solid #E0DAD4;
+  padding: 0;
+  gap: 0;
+  border: 1.5px solid #181410;
   border-radius: 6px;
+  overflow: hidden;
+}
+.features-nav li {
+  display: flex;
+  align-items: stretch;
+}
+/* Divider between tabs */
+.features-nav li + li {
+  border-left: 1.5px solid #181410;
 }
 .feature-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   text-decoration: none;
   font-family: 'Source Sans 3', system-ui, sans-serif;
-  font-size: 0.92rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   color: #181410;
-  padding: 8px 14px;
-  border-radius: 4px;
+  padding: 0 13px;
   min-height: 44px;
-  letter-spacing: 0.02em;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  background: #FFFFFF;
   transition: background 0.14s, color 0.14s;
 }
-.feature-link:hover { background: #F2EDE7; color: #BE3B1C; }
+.feature-link:hover {
+  background: #F2EDE7;
+  color: #BE3B1C;
+}
 .feature-link.active {
   background: #181410;
   color: #FFFFFF;
@@ -281,6 +402,8 @@ function isActive(feature) {
 .feature-link:focus-visible {
   outline: 3px solid #BE3B1C;
   outline-offset: 2px;
+  z-index: 1;
+  position: relative;
 }
 
 /* ── Hamburger button ─────────────────────────────────────────────────────── */
@@ -380,6 +503,25 @@ function isActive(feature) {
   font-size: 0.9rem;
 }
 
+.mobile-link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mobile-link-title {
+  font-weight: 700;
+}
+.mobile-link-desc {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: #706B67;
+  line-height: 1.4;
+}
+.mobile-menu-link.active .mobile-link-desc {
+  color: rgba(255,255,255,0.7);
+}
+
 /* ── Backdrop ─────────────────────────────────────────────────────────────── */
 .mobile-backdrop {
   display: none;
@@ -400,8 +542,10 @@ function isActive(feature) {
 .fade-bg-leave-to       { opacity: 0; }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
-@media (max-width: 960px) {
-  /* Below 960px the features row gets crowded - swap for hamburger. */
+/* Two-word labels need more horizontal room than the old one-word
+   row, so the hamburger threshold sits higher. Below this width the
+   feature buttons would wrap onto a second line. */
+@media (max-width: 1080px) {
   .features-nav { display: none; }
   .hamburger    { display: flex; }
   .mobile-menu, .mobile-backdrop { display: block; }

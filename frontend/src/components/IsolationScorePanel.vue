@@ -83,10 +83,15 @@
 
     <div class="subscores">
       <h3 class="sub-h3">What drives this score</h3>
+      <p class="sub-primer">
+        Each number shows where this area sits compared to all other Victorian
+        <GlossaryTerm term-key="sa2">SA2s</GlossaryTerm>.
+        <strong>100</strong> is among the best in the state. <strong>0</strong> is among the lowest.
+      </p>
       <ul class="sub-list" role="list">
         <li class="sub-row">
           <div class="sub-row-head">
-            <span class="sub-label">Volunteering rate (state percentile)</span>
+            <span class="sub-label">How many locals volunteer</span>
             <span class="sub-value">{{ formatPct(data.subscores?.volunteering_rate_percentile) }}</span>
           </div>
           <p
@@ -96,7 +101,7 @@
         </li>
         <li class="sub-row">
           <div class="sub-row-head">
-            <span class="sub-label">Lone-person households (state percentile)</span>
+            <span class="sub-label">Share of people living alone</span>
             <span class="sub-value">{{ formatPct(data.subscores?.lone_household_percentile) }}</span>
           </div>
           <p
@@ -106,13 +111,13 @@
         </li>
         <li class="sub-row">
           <div class="sub-row-head">
-            <span class="sub-label">Public transport frequency</span>
+            <span class="sub-label">Public transport access</span>
             <span class="sub-value">{{ formatPct(data.subscores?.transport_frequency_score) }}</span>
           </div>
           <p
             class="sub-interpretation"
             v-if="data.subscores?.transport_frequency_score == null"
-          >Transport data is being added in iteration 3.</p>
+          >No published transport timetable for this area, so this measure isn't counted.</p>
           <p
             v-else-if="transportSentence"
             class="sub-interpretation"
@@ -136,7 +141,7 @@
         </li>
         <li class="count-cell">
           <span class="count-num">{{ data.counts?.churches ?? 0 }}</span>
-          <span class="count-label">churches</span>
+          <span class="count-label">places of worship</span>
         </li>
       </ul>
     </div>
@@ -145,6 +150,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import GlossaryTerm from './GlossaryTerm.vue';
 
 const props = defineProps({
   data: { type: Object, required: true },
@@ -326,8 +332,14 @@ const showLowAdvisory = computed(() => {
   font-family: 'Bitter', Georgia, serif;
   font-size: 1rem;
   font-weight: 700;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: #181410;
+}
+.sub-primer {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #706B67;
 }
 .sub-list, .counts-grid {
   list-style: none;

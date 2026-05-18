@@ -1,4 +1,5 @@
 const db = require('../db');
+const clusterService = require('../services/clusterService');
 
 // Chronic condition keys from health_indicators.
 const CONDITION_KEYS = [
@@ -33,21 +34,19 @@ function topConditions(row, n = 3) {
     }));
 }
 
-// Converts rent_to_pension_ratio to a 0-100 score.
-// 0.25 ratio (rent = 25% of pension) = 100 points.
-// 0.85+ (almost all pension goes to rent) = 0 points.
-// DB stores the ratio as a percentage (e.g. 80.83), so divide by 100 first.
-function rentAffordabilityScore(ratio) {
-  if (ratio == null) return null;
-  const r = parseFloat(ratio) / 100;
-  const score = Math.round(((0.85 - r) / (0.85 - 0.25)) * 100);
-  return Math.min(100, Math.max(0, score));
-}
-
-function rentAffordabilityLabel(score) {
-  if (score == null) return null;
-  if (score >= 70) return 'Good affordability';
-  if (score >= 45) return 'Moderate affordability';
+// Migration 030 pre-computes rent_affordability_score_pct as the
+// inverse percentile of rent_to_pension_ratio across Victoria. The
+// score (0-100) is great for sorting and visualisation but reads
+// "Good affordability" for every top-percentile area regardless of
+// the absolute rent burden. The label below uses the absolute
+// rent-to-pension ratio with the standard housing-stress thresholds
+// so "Good fit" actually means rent fits comfortably in the pension.
+function rentAffordabilityLabel(rentToPensionRatio) {
+  if (rentToPensionRatio == null) return null;
+  const r = parseFloat(rentToPensionRatio);
+  if (!Number.isFinite(r)) return null;
+  if (r <= 30) return 'Good affordability';
+  if (r <= 45) return 'Moderate affordability';
   return 'Limited affordability';
 }
 
@@ -161,6 +160,7 @@ async function getAreaProfile(req, res, next) {
       safetyResult,
       facilitiesResult,
       postcodesResult,
+      clusterBlock,
     ] = await Promise.all([
 
       // Core profile - required. 404 if missing.
@@ -173,9 +173,10 @@ async function getAreaProfile(req, res, next) {
                 p.median_household_income, p.seifa_irsd, p.seifa_irsad,
                 p.lone_person_household_pct, p.volunteering_rate,
                 p.centroid_lat, p.centroid_lng,
-                slm.lga_code, slm.lga_name
+                slm.lga_code, ld.lga_name
          FROM sa2_profile p
          LEFT JOIN sa2_lga_map slm ON slm.sa2_code = p.sa2_code
+         LEFT JOIN lga_dimension ld ON ld.lga_code = slm.lga_code
          WHERE p.sa2_code = $1`,
         [sa2_code]
       ),
@@ -212,10 +213,15 @@ async function getAreaProfile(req, res, next) {
         [sa2_code]
       ),
 
-      // Affordability - Yash's rental pipeline
+      // Affordability - Yash's rental pipeline. Migration 029 dropped
+      // affordability_metrics.age_pension_weekly; pension_rate_config
+      // is the canonical source now and is fetched separately by the
+      // affordability calculator when needed. Migration 030 added the
+      // pre-computed percentile-rank score read below.
       safeQuery('affordability_metrics',
         `SELECT median_weekly_rent, rent_to_pension_ratio,
-                rental_stress_pct, vacancy_rate, age_pension_weekly
+                rental_stress_pct, vacancy_rate,
+                rent_affordability_score_pct
          FROM affordability_metrics
          WHERE sa2_code = $1`,
         [sa2_code]
@@ -254,6 +260,14 @@ async function getAreaProfile(req, res, next) {
          WHERE sa2_code = $1`,
         [sa2_code]
       ),
+
+      // Iter 3 (Epic 3.4) - cluster assignment + plain-language description.
+      // Returns null gracefully if migration 012 has not been applied (clusters
+      // stub) - the frontend hides the section when cluster is null.
+      clusterService.getAreaCluster(sa2_code).catch(err => {
+        console.warn(`[area] cluster lookup failed: ${err.message}`);
+        return null;
+      }),
     ]);
 
     if (profileResult.rows.length === 0) {
@@ -270,10 +284,15 @@ async function getAreaProfile(req, res, next) {
 
     // Build facility map. Defaults to 0 - Yash's pipeline is complete so
     // null and zero mean the same thing now (no facilities of that type nearby).
+    // Iter 3 added place_of_worship (replacing the church type),
+    // cultural_venue, swimming_pool and police_station.
     const facilities = {
       hospital: 0, gp: 0, pharmacy: 0, aged_care: 0,
       community_health: 0, library: 0, community_centre: 0,
-      sports_club: 0, church: 0,
+      sports_club: 0,
+      place_of_worship: 0, cultural_venue: 0, swimming_pool: 0,
+      police_station: 0,
+      church: 0,
     };
     for (const row of facilitiesResult.rows) {
       if (Object.prototype.hasOwnProperty.call(facilities, row.facility_type)) {
@@ -284,7 +303,9 @@ async function getAreaProfile(req, res, next) {
     // Derived scores - all null-safe.
     // communityScore prefers the DB's pre-computed value (Mohit's pipeline),
     // falling back to the two-percentile estimate when the DB value is null.
-    const rentScore = rentAffordabilityScore(a.rent_to_pension_ratio);
+    const rentScore = a.rent_affordability_score_pct != null
+      ? Math.round(parseFloat(a.rent_affordability_score_pct))
+      : null;
     const cScore    = communityScore(
       c.community_connectedness_score,
       c.volunteering_rate_percentile,
@@ -310,7 +331,7 @@ async function getAreaProfile(req, res, next) {
       hospital_count:           facilities.hospital,
       pharmacy_count:           facilities.pharmacy,
       rent_affordability_score: rentScore,
-      rent_affordability_label: rentAffordabilityLabel(rentScore),
+      rent_affordability_label: rentAffordabilityLabel(a.rent_to_pension_ratio),
       community_score:          cScore,
       community_score_label:    communityScoreLabel(cScore),
       healthcare_rating:        healthcareRating(gpCount, p.population_65_plus),
@@ -369,7 +390,6 @@ async function getAreaProfile(req, res, next) {
         rent_to_pension_ratio: a.rent_to_pension_ratio ?? null,
         rental_stress_pct:     a.rental_stress_pct     ?? null,
         vacancy_rate:          a.vacancy_rate          ?? null,
-        age_pension_weekly:    a.age_pension_weekly    ?? null,
       },
       // Safety columns match Yash's actual schema.
       // top_offence_1/2/3 and melbourne_avg_crime_rate don't exist in safety_metrics.
@@ -381,6 +401,7 @@ async function getAreaProfile(req, res, next) {
         crime_data_period:       s.crime_data_period       ?? null,
       },
       facilities,
+      cluster: clusterBlock,
     });
   } catch (err) {
     next(err);

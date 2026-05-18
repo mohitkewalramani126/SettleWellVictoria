@@ -1,14 +1,14 @@
 -- ============================================================
 -- Migration 002: compute community score percentiles and CCS
--- ============================================================
+-- Iteration 1 — Mohit (MAI), Poplytics TP-22
 --
--- Run this AFTER the initial data load (Yash's Phase 3) is complete.
--- It computes the two percentile columns that Mohit's Option A formula
--- needs, then writes the final community_connectedness_score.
+-- Requires migration 001 (initial schema and data load) to be applied first.
+-- Computes the two percentile columns needed for the CCS formula,
+-- then writes the final community_connectedness_score.
 --
 -- Safe to re-run: each statement is an UPDATE, not an INSERT.
--- All writes go to community_scores which is already seeded with one
--- row per SA2 (seeded by Yash's "INSERT ... ON CONFLICT DO NOTHING").
+-- All writes go to community_scores, which is pre-seeded with one
+-- row per SA2 from migration 001.
 --
 -- Mohit's Option A formula:
 --   CCS = 0.30 * volunteering_rate_percentile

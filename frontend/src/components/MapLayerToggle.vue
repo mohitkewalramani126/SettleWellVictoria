@@ -31,6 +31,15 @@ const options = [
   { key: 'health-gap',    label: 'Health gap' },
   { key: 'aged-care',     label: 'Aged care' },
   { key: 'seifa',         label: 'SEIFA' },
+  // Iter 3 (Epic 3.2). Safety uses an amber-to-teal ramp on the map -
+  // no red, no traffic-light coding (AC3.2.5).
+  { key: 'safety',        label: 'Safety' },
+  // Iter 3 (Epic 3.4). Clusters is SA2-grain and categorical (k=5).
+  { key: 'clusters',          label: 'Communities' },
+  // Iter 3 (Epic 3.4). 2026 health service demand forecast. Button
+  // reads "Future Demand" since first-time visitors find that clearer
+  // than the technical "pressure" framing in the underlying data.
+  { key: 'forecast-pressure', label: 'Future Demand' },
 ];
 </script>
 

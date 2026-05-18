@@ -60,7 +60,7 @@
                 type="number"
                 min="0"
                 max="5000"
-                step="0.01"
+                step="1"
                 inputmode="decimal"
               />
             </div>
@@ -75,7 +75,7 @@
                 type="number"
                 min="0"
                 max="5000"
-                step="0.01"
+                step="1"
                 inputmode="decimal"
               />
             </div>
@@ -98,7 +98,7 @@
             type="number"
             min="100"
             max="5000"
-            step="0.01"
+            step="1"
             inputmode="decimal"
             required
           />
@@ -111,30 +111,15 @@
       </div>
     </fieldset>
 
-    <fieldset class="share-set">
-      <legend>Maximum rent as a share of income</legend>
-      <div class="slider-row">
-        <input
-          id="share"
-          v-model.number="shareInt"
-          type="range"
-          min="20"
-          max="60"
-          step="5"
-          aria-labelledby="share-label share-value"
-        />
-        <span id="share-value" class="share-value">{{ shareInt }}%</span>
-      </div>
-      <p id="share-label" class="muted small">
-        The 30% rule treats anything above as "rental stress".
-        Whatever you set becomes the budget cap for results.
-      </p>
-    </fieldset>
-
     <div class="actions">
       <button type="submit" class="primary" :disabled="loading || !resolvedIncome">
-        {{ loading ? 'Calculating' : 'Find areas in budget' }}
+        {{ loading ? 'Updating…' : 'Find affordable areas' }}
       </button>
+      <p class="muted small actions-hint">
+        Every Victorian area is included by default. The list is ordered
+        so the cheapest rent (as a share of your income) comes first.
+        Use the filter below the results to narrow down.
+      </p>
     </div>
   </form>
 </template>
@@ -171,7 +156,6 @@ const source            = ref('pension');
 const customIncome      = ref(props.defaultIncome);
 const partPensionWeekly = ref(300);
 const superWeekly       = ref(200);
-const shareInt          = ref(30);
 
 // Keep the custom field aligned with the latest pension default until
 // the user actually changes it themselves.
@@ -199,8 +183,10 @@ function onSubmit() {
   if (!resolvedIncome.value) return;
   // For the pension preset, omit weekly_income so the backend resolves
   // it from pension_rate_config and labels the source correctly. For
-  // 'part' and 'custom' we send the value the user supplied.
-  const payload = { max_rent_share: shareInt.value / 100 };
+  // 'part' and 'custom' we send the value the user supplied. Rent-share
+  // is no longer a primary input - the view layer handles that as an
+  // optional toolbar filter so the default landing isn't pre-filtered.
+  const payload = {};
   if (source.value !== 'pension') {
     payload.weekly_income = resolvedIncome.value;
   }
@@ -408,9 +394,15 @@ legend {
   font-variant-numeric: tabular-nums;
 }
 
+/* Actions row: stack vertically so the button gets a full-width
+   primary surface and the hint sits beneath it as helper copy. The
+   earlier flex-row layout squeezed the button against the hint and
+   broke the label across four lines in the narrow Budget column. */
 .actions {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
 .primary {
   background: #181410;
@@ -419,13 +411,23 @@ legend {
   border-radius: 4px;
   padding: 12px 24px;
   font-family: 'Source Sans 3', sans-serif;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 0.98rem;
+  font-weight: 700;
   cursor: pointer;
-  min-height: 46px;
+  min-height: 48px;
   letter-spacing: 0.02em;
-  transition: background 0.16s;
+  white-space: nowrap;
+  transition: background 0.16s, transform 0.16s;
 }
-.primary:hover:not(:disabled) { background: #BE3B1C; }
-.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.primary:hover:not(:disabled) {
+  background: #BE3B1C;
+  transform: translateY(-1px);
+}
+.primary:active:not(:disabled) { transform: translateY(0); }
+.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.primary:focus-visible {
+  outline: 3px solid #BE3B1C;
+  outline-offset: 2px;
+}
+.actions-hint { margin: 0; }
 </style>

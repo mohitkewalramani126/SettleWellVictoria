@@ -75,9 +75,16 @@
 
       <!-- Error -->
       <section v-else-if="error" class="error" role="alert">
-        <p class="empty-head">Could not load scores</p>
-        <p class="empty-body">{{ error }}</p>
-        <button class="primary-link" type="button" @click="loadAll">Try again</button>
+        <p class="empty-head">We couldn't load community scores</p>
+        <p class="empty-body">
+          The data server didn't respond. Refresh in a moment, or pick
+          a different suburb.
+        </p>
+        <p class="empty-tech">{{ error }}</p>
+        <div class="empty-actions">
+          <button class="primary-link" type="button" @click="loadAll">Try again</button>
+          <RouterLink :to="{ name: 'home' }" class="primary-link secondary">Search another suburb</RouterLink>
+        </div>
       </section>
 
       <!-- Main content -->
@@ -86,30 +93,25 @@
           <IsolationScorePanel :data="primary" />
         </div>
 
-        <!-- Methodology accordion: button toggles a plain-language
-             explanation of how the CCS is built. AC2.1.5. -->
+        <!-- Methodology section: visible by default. Older users were
+             missing the explanation when it sat behind a toggle, so
+             it now sits inline as a regular dashboard section. -->
         <section class="methodology scroll-reveal" aria-labelledby="method-h">
-          <button
-            type="button"
-            class="method-toggle"
-            :aria-expanded="methodOpen ? 'true' : 'false'"
-            aria-controls="method-body"
-            @click="methodOpen = !methodOpen"
-          >
-            <span id="method-h">How is this score calculated?</span>
-            <span class="method-chevron" :class="{ open: methodOpen }" aria-hidden="true">▾</span>
-          </button>
-          <div v-show="methodOpen" id="method-body" class="method-body">
+          <h2 id="method-h" class="method-h2">How this score is built</h2>
+          <div id="method-body" class="method-body">
             <p>
-              The Community Connectedness Score is a 0 to 100 reading
-              of how supported people are likely to feel in an area. It
-              combines five things:
+              The
+              <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>
+              is a 0 to 100 reading of how supported people are likely
+              to feel in an area. It combines four things:
             </p>
             <ul class="method-list">
               <li>
-                <strong>Volunteering rate</strong> from the 2021 ABS
-                Census, ranked against every Victorian SA2 (25% of the
-                score).
+                <strong>Volunteering rate</strong> from the 2021
+                <GlossaryTerm term-key="abs_census">ABS Census</GlossaryTerm>,
+                ranked against every Victorian
+                <GlossaryTerm term-key="sa2">SA2</GlossaryTerm>
+                (25% of the score).
               </li>
               <li>
                 <strong>Lone-person households</strong> as a share of
@@ -119,12 +121,12 @@
               <li>
                 <strong>Community POIs</strong> within the SA2:
                 libraries, community centres, sports clubs and places
-                of worship, sourced from OpenStreetMap (35% combined).
+                of worship, sourced from Victorian Government open data (35% combined).
               </li>
               <li>
                 <strong>Public transport frequency</strong> from PTV
-                schedules, lands in iteration 3. Treated as neutral
-                until then (20%).
+                schedules. Areas without published timetable data are
+                treated as neutral on this measure (20% of the score).
               </li>
             </ul>
             <p class="method-note">
@@ -198,6 +200,15 @@
           class="scroll-reveal"
         />
       </template>
+
+      <NextStepsRow
+        v-if="sa2Code"
+        :links="[
+          { label: 'See healthcare access here', body: 'GP, hospital, pharmacy and aged care nearby', icon: '+', accent: 'green', to: { name: 'health-gap', params: { sa2_code: sa2Code } } },
+          { label: 'Check rent affordability', body: 'How far the Age Pension stretches in each area', icon: '$', accent: 'amber', to: { name: 'affordability' } },
+          { label: 'Compare areas side by side', body: 'Put up to four suburbs next to each other', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+        ]"
+      />
     </main>
 
     <AppFooter />
@@ -212,16 +223,23 @@ import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import IsolationScorePanel from '../components/IsolationScorePanel.vue';
 import ComparePanel from '../components/ComparePanel.vue';
+import NextStepsRow from '../components/NextStepsRow.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import { useFeatures } from '../composables/useFeatures';
 import api from '../services/api';
+import { useAreaStore } from '../stores/area';
 
 useScrollReveal();
 
 const route   = useRoute();
 const router  = useRouter();
+const store   = useAreaStore();
 
-const sa2Code = computed(() => route.params.sa2_code || '');
+// Falls back to the last SA2 the user viewed (from /area or another
+// dashboard) so navigating into Isolation without a URL param keeps
+// context instead of forcing a fresh search.
+const sa2Code = computed(() => route.params.sa2_code || store.lastViewedSa2 || '');
 const features = computed(() => useFeatures(sa2Code.value));
 
 function goBack() {
@@ -235,7 +253,6 @@ const compareCodes = computed(() => {
 });
 
 const primary      = ref(null);
-const methodOpen   = ref(false);
 const compareAreas = ref([]);
 const loading      = ref(false);
 const error        = ref(null);
@@ -255,6 +272,7 @@ async function loadAll() {
   error.value = null;
   try {
     primary.value = await api.getIsolation(sa2Code.value);
+    store.setLastViewedSa2(sa2Code.value);
     if (compareCodes.value.length > 0) {
       const res = await api.compareIsolation(compareCodes.value);
       compareAreas.value = res.areas || [];
@@ -505,6 +523,34 @@ h1 {
   min-height: 44px;
 }
 .primary-link:hover { background: var(--rust); }
+.primary-link:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+.primary-link.secondary {
+  background: transparent;
+  color: var(--black);
+  border: 1.5px solid var(--black);
+}
+.primary-link.secondary:hover {
+  background: var(--surface);
+  color: var(--rust);
+  border-color: var(--rust);
+}
+
+.empty-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.empty-tech {
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 4px 10px;
+  border-radius: 3px;
+  margin: 0 0 14px;
+  font-family: monospace, 'Source Sans 3';
+  display: inline-block;
+}
 
 /* Methodology accordion - collapsed by default, opens on click.
    Patterned button + region for screen readers. */
@@ -515,33 +561,15 @@ h1 {
   border-radius: 6px;
   overflow: hidden;
 }
-.method-toggle {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  background: none;
-  border: 0;
-  padding: 16px 24px;
+.method-h2 {
+  margin: 0;
+  padding: 16px 24px 12px;
   font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--black);
-  cursor: pointer;
-  text-align: left;
-  min-height: 56px;
 }
-.method-toggle:hover { background: var(--surface); color: var(--rust); }
-.method-toggle:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: -2px;
-}
-.method-chevron {
-  font-size: 1.1rem;
-  color: var(--muted);
-  transition: transform 0.2s ease;
-}
-.method-chevron.open { transform: rotate(180deg); color: var(--rust); }
 
 .method-body {
   padding: 4px 24px 22px;

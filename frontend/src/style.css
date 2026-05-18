@@ -10,16 +10,33 @@
   padding: 0;
 }
 
-/* Base body: cream background and DM Sans to match the design system.
-   Individual views override font-size and color as needed. */
+/* Prevent horizontal scroll on mobile if any nested element overflows
+   (e.g. a long un-broken postcode list, a stray inline block). Vertical
+   scroll is preserved. */
+html, body {
+  overflow-x: hidden;
+}
+
+/* Base body: cream background. Source Sans 3 is the body font across
+   the site; individual components override for headings (Bitter). */
 body {
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   font-size: 18px;
   line-height: 1.6;
-  color: #1A1A1A;
-  background: #F5F0E8;
+  color: #181410;
+  background: #FAFAF8;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Images never overflow their container — common mobile-break cause.
+   canvas and svg are excluded: Leaflet sizes its canvas renderer via
+   JS and CSS height:auto collapses it to zero, hiding all map polygons. */
+img, picture, video {
+  max-width: 100%;
+  height: auto;
+  display: block;
 }
 
 /* Links inherit color by default - individual components style them as needed */
@@ -28,7 +45,10 @@ a {
   text-decoration: none;
 }
 
-/* All buttons and inputs meet the 44px minimum tap target from the outset */
+/* All buttons and inputs meet the 44px minimum tap target from the outset.
+   Inline-display buttons (like GlossaryTerm's term wrapper) opt out via
+   their own display: inline rule — min-width/min-height don't apply to
+   inline boxes. */
 button {
   cursor: pointer;
   min-width: 44px;
@@ -41,6 +61,11 @@ input, textarea, select {
   font-size: 1rem;
   font-family: inherit;
   min-height: 44px;
+}
+
+/* iOS Safari: stop zooming in on input focus when font-size < 16px. */
+input, textarea, select {
+  font-size: max(1rem, 16px);
 }
 
 /* Remove default list styles - components opt in to bullets if they need them */

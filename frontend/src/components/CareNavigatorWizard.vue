@@ -49,7 +49,7 @@
 
     <!-- Empty state (no config yet) -->
     <div v-else-if="!ready" class="loading" aria-live="polite">
-      <p>Loading questions</p>
+      <p>Loading questions…</p>
     </div>
 
     <div v-else-if="error" class="error" role="alert">

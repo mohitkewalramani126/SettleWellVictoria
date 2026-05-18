@@ -1,0 +1,79 @@
+"Table","Column Name","Sample 1","Sample 2","Sample 3","Sample 4","Sample 5"
+affordability_metrics,age_pension_weekly,"550.15","550.15","550.15","550.15","550.15"
+affordability_metrics,created_at,"2026-04-29T01:28:13.039832+10:00","2026-04-29T01:28:13.039832+10:00","2026-04-29T01:28:13.039832+10:00","2026-04-29T01:28:13.039832+10:00","2026-04-29T01:28:13.039832+10:00"
+affordability_metrics,data_year,"2021","2021","2021","2021","2021"
+affordability_metrics,median_weekly_rent,"500.00","420.00","420.00","250.00","250.00"
+affordability_metrics,rent_to_pension_ratio,"90.88","76.34","76.34","45.44","45.44"
+affordability_metrics,rental_stress_pct,,,,,
+affordability_metrics,sa2_code,"203031053","203031489","203031490","204011054","204011055"
+affordability_metrics,vacancy_rate,,,,,
+aged_care_metrics,aged_care_places_per_1000,"0.00","79.62","0.00","91.25","0.00"
+aged_care_metrics,home_care_packages,"0","0","0","0","0"
+aged_care_metrics,occupancy_rate_pct,"0.00","0.00","0.00","0.00","0.00"
+aged_care_metrics,residential_places,"0","225","0","144","0"
+aged_care_metrics,sa2_code,"201011001","201011002","201011005","201011006","201011007"
+community_scores,church_count,"0","1","0","0","1"
+community_scores,community_centre_count,"1","0","0","0","0"
+community_scores,community_connectedness_score,"40.95","36.99","48.01","30.57","23.64"
+community_scores,community_poi_count,"1","2","2","0","1"
+community_scores,created_at,"2026-04-29T01:28:14.055482+10:00","2026-04-29T01:28:14.055482+10:00","2026-04-29T01:28:14.055482+10:00","2026-04-29T01:28:14.055482+10:00","2026-04-29T01:28:14.055482+10:00"
+community_scores,data_year,"2021","2021","2021","2021","2021"
+community_scores,library_count,"0","0","0","0","0"
+community_scores,lone_household_percentile,"24.85","87.77","25.44","33.98","81.36"
+community_scores,sa2_code,"201011001","201011002","201011005","201011006","201011008"
+community_scores,sports_club_count,"0","1","2","0","0"
+community_scores,transport_frequency_score,,,,,
+community_scores,volunteering_rate_percentile,"53.95","90.17","84.39","29.48","35.65"
+community_scores,wellbeing_access_score,"12.68","18.22","11.02","16.74","14.32"
+correspondence_sa2_lga,lga_code,"20570","20570","20570","25150","20570"
+correspondence_sa2_lga,population_ratio,"1.0000","1.0000","0.9832","0.0168","1.0000"
+correspondence_sa2_lga,sa2_code,"201011001","201011002","201011005","201011005","201011006"
+facility_locations,address,"185 Baillie Street, HORSHAM, VIC","724 High St, EPPING, VIC","69 Serrell Street, MALVERN EAST, VIC","75 HIGH STREET, WOODEND, VIC","113 MOUNTAIN VIEW ROAD, BRIAR HILL, VIC"
+facility_locations,created_at,"2026-04-29T01:28:13.515275+10:00","2026-04-29T01:28:13.515275+10:00","2026-04-29T01:28:13.515275+10:00","2026-04-29T01:28:13.515275+10:00","2026-04-29T01:28:13.515275+10:00"
+facility_locations,data_source,nhsd,nhsd,nhsd,nhsd,nhsd
+facility_locations,facility_id,"15350","1","2","4","750"
+facility_locations,facility_name,Hazelmere,Health Facility,Margie Ulbrick Counselling,Health Facility,Yarra Trail Medical
+facility_locations,facility_type,aged_care,community_health,community_health,community_health,gp
+facility_locations,geom,"{""crs"": {""type"": ""name"", ""properties"": {""name"": ""EPSG:4326""}}, ""type"": ""Point"", ""coordinates"": [142.197693, -36.712132]}","{""crs"": {""type"": ""name"", ""properties"": {""name"": ""EPSG:4326""}}, ""type"": ""Point"", ""coordinates"": [145.025329, -37.650183]}","{""crs"": {""type"": ""name"", ""properties"": {""name"": ""EPSG:4326""}}, ""type"": ""Point"", ""coordinates"": [145.062256, -37.878799]}","{""crs"": {""type"": ""name"", ""properties"": {""name"": ""EPSG:4326""}}, ""type"": ""Point"", ""coordinates"": [144.526656, -37.357116]}","{""crs"": {""type"": ""name"", ""properties"": {""name"": ""EPSG:4326""}}, ""type"": ""Point"", ""coordinates"": [145.119385, -37.709144]}"
+facility_locations,latitude,-36.712132,-37.650183,-37.878799,-37.357116,-37.709144
+facility_locations,longitude,"142.197693","145.025329","145.062256","144.526656","145.119385"
+facility_locations,osm_id,,,,,
+facility_locations,sa2_code,"215011388","209041432","208041195","202021031","209011202"
+health_indicators,arthritis_pct,"7.58","10.18","8.79","9.29","10.17"
+health_indicators,asthma_pct,"10.25","9.41","9.38","11.68","9.81"
+health_indicators,dementia_pct,"0.24","0.91","0.34","0.75","0.24"
+health_indicators,diabetes_pct,"3.86","4.25","4.10","4.71","4.23"
+health_indicators,heart_disease_pct,"3.23","5.09","3.90","3.93","3.40"
+health_indicators,kidney_disease_pct,"0.59","0.87","0.51","0.88","0.71"
+health_indicators,lung_condition_pct,"1.41","2.15","1.58","2.04","1.80"
+health_indicators,mental_health_pct,"10.50","11.66","9.08","12.30","9.53"
+health_indicators,need_assistance_65_plus,"324","420","145","389","81"
+health_indicators,need_assistance_total,"850","747","315","842","204"
+health_indicators,sa2_code,"201011001","201011002","201011005","201011006","201011007"
+health_indicators,stroke_pct,"0.81","1.14","0.79","1.00","0.69"
+lga_dimension,lga_code,"20570","25150","22490","22910","20260"
+lga_dimension,lga_name,Ballarat,Moorabool,Golden Plains,Hepburn,Ararat
+sa2_lga_map,lga_code,"20570","20570","20570","20570","22490"
+sa2_lga_map,lga_name,Ballarat,Ballarat,Ballarat,Ballarat,Golden Plains
+sa2_lga_map,sa2_code,"201011001","201011002","201011005","201011006","201011007"
+sa2_postcode_map,postcode,"3352","3350","3357","3352","3351"
+sa2_postcode_map,sa2_code,"201011001","201011002","201011005","201011006","201011007"
+sa2_profile,centroid_lat,-36.993666,-37.883060,-38.960145,-37.448139,-37.810109
+sa2_profile,centroid_lng,"148.035803","147.763590","146.367738","146.847803","144.922049"
+sa2_profile,lone_person_household_pct,,,"50.00","37.50",
+sa2_profile,median_household_income,"0.00","0.00","1333.00","699.00","0.00"
+sa2_profile,population_65_plus,"0","0","0","8","0"
+sa2_profile,population_80_plus,"0","0","0","0","0"
+sa2_profile,population_total,"0","0","16","23","0"
+sa2_profile,sa2_code,"205021080","205021083","205031092","205051099","206041127"
+sa2_profile,sa2_name,Alps - East,Lake King,Wilsons Promontory,Alps - West,West Melbourne - Industrial
+sa2_profile,sa3_code,"20502","20502","20503","20505","20604"
+sa2_profile,seifa_irsad,,,,,
+sa2_profile,seifa_irsd,,,,,
+sa2_profile,volunteering_rate,,,"0.00","26.09",
+safety_metrics,crime_data_period,Year Ending Dec 2021,Year Ending Dec 2021,Year Ending Dec 2021,Year Ending Dec 2021,Year Ending Dec 2021
+safety_metrics,family_violence_rate,"937.32","1384.34","998.31","1117.58","1603.25"
+safety_metrics,lga_code,"20660","21180","21890","23110","23270"
+safety_metrics,property_crime_rate,"2713.83","4763.83","4580.93","3598.24","3598.66"
+safety_metrics,total_offences_per_100k,"5597.32","8391.79","7675.31","5990.56","7286.51"
+safety_metrics,violent_crime_rate,"858.96","1233.97","1012.86","862.84","1455.43"
