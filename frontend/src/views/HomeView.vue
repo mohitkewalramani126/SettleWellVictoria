@@ -1962,7 +1962,7 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 
 .footer-legal {
   font-size: 0.75rem;
-  color: rgba(255,255,255,0.22);
+  color: rgba(255,255,255,0.6);
   font-weight: 300;
   margin: 0;
   line-height: 1.6;
