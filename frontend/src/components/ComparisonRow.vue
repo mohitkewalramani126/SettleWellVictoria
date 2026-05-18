@@ -4,7 +4,7 @@
   this component lays out the values.
 -->
 <template>
-  <div class="row" :class="{ 'row-narrow': areas.length >= 3 }">
+  <div class="row">
     <div class="row-label">
       <span class="metric-name">{{ metric.label }}</span>
       <span class="metric-hint" v-if="metric.hint">{{ metric.hint }}</span>
@@ -64,7 +64,6 @@ function formatValue(v, format) {
 }
 .row:last-child { border-bottom: none; }
 
-.row-narrow { --cols: 3; }
 .row-label {
   padding: 18px 18px 18px 0;
   display: flex;
@@ -128,8 +127,7 @@ function formatValue(v, format) {
 .best-icon { font-size: 0.7rem; line-height: 1; }
 
 @media (max-width: 720px) {
-  .row,
-  .row-narrow {
+  .row {
     grid-template-columns: 1fr;
   }
   .row-label {

@@ -115,7 +115,7 @@
         <div class="grid" :style="{ '--cols': data.areas.length }">
 
           <!-- Column headers -->
-          <div class="header-row" :class="{ 'header-narrow': data.areas.length >= 3 }">
+          <div class="header-row">
             <div class="header-label">Indicator</div>
             <div
               v-for="area in data.areas"
@@ -548,7 +548,6 @@ h1 {
   background: var(--black);
   color: #FFFFFF;
 }
-.header-narrow { --cols: 3; }
 .header-label {
   font-size: 0.78rem;
   font-weight: 700;
@@ -619,7 +618,6 @@ h1 {
 
 @media (max-width: 720px) {
   .header-row,
-  .header-narrow,
   .cluster-row {
     grid-template-columns: 1fr;
   }
