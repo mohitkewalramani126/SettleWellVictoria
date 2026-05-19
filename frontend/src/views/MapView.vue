@@ -186,7 +186,7 @@
 
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import LeafletMap from '../components/LeafletMap.vue';
@@ -195,13 +195,27 @@ import MapLayerToggle from '../components/MapLayerToggle.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
 import api from '../services/api';
 
+const route  = useRoute();
 const router = useRouter();
 function goBack() {
   if (window.history.length > 1) router.back();
   else router.push('/');
 }
 
-const activeLayer    = ref('isolation');
+// Validate layer key so a crafted URL can't set an unknown value.
+const VALID_LAYERS = new Set([
+  'isolation', 'affordability', 'health-gap', 'aged-care',
+  'seifa', 'safety', 'clusters', 'forecast-pressure',
+]);
+
+// Read the active layer from the URL on first mount so the browser
+// back button restores the exact layer the user was viewing.
+const queryLayer = route.query.layer;
+const activeLayer = ref(
+  typeof queryLayer === 'string' && VALID_LAYERS.has(queryLayer)
+    ? queryLayer
+    : 'isolation'
+);
 const lgaBoundaries  = ref(null);
 const sa2Boundaries  = ref(null);
 const layerData      = ref(null);
@@ -301,6 +315,8 @@ onMounted(async () => {
 });
 
 watch(activeLayer, (next) => {
+  // Keep the URL in sync so browser back/forward restores the layer.
+  router.replace({ ...route, query: { ...route.query, layer: next } });
   // Layer changes invalidate every cached pin: the new layer's
   // facility cfg likely differs, and the previous layer's pin types
   // may not be in the new option list at all.
