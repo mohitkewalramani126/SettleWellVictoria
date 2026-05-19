@@ -192,23 +192,35 @@
              one-sentence answer; the grid below it underneath shows
              the per-theme leaders so it's easy to see which area
              takes which dimension. -->
-        <aside v-if="verdict" class="verdict" aria-label="Overall comparison summary">
-          <p class="verdict-head">Overall verdict</p>
-          <p class="verdict-body" v-if="verdict.leaders.length === 1">
-            <strong>{{ verdict.leaders[0].name }}</strong> wins on
-            <strong>{{ verdict.wins }} of {{ verdict.total }}</strong>
-            dimensions.
-            <span v-if="verdict.runnerUp" class="verdict-runner">
-              {{ verdict.runnerUp.name }} comes second with
-              {{ verdict.runnerUp.wins }}.
-            </span>
-          </p>
-          <p class="verdict-body" v-else>
-            <strong>{{ verdict.leaders.map(l => l.name).join(' and ') }}</strong>
-            are tied at <strong>{{ verdict.wins }} of {{ verdict.total }}</strong>
-            dimensions each.
-          </p>
+        <aside v-if="verdictFull" class="verdict" aria-label="Overall comparison summary">
+          <p class="verdict-head">How the areas compare</p>
 
+          <!-- Win-count bars: one row per area, bar width proportional to wins -->
+          <div class="verdict-bars" role="list" aria-label="Wins per area">
+            <div
+              v-for="a in verdictFull.areas"
+              :key="a.code"
+              class="vbar-row"
+              role="listitem"
+              :aria-label="`${a.name}: ${a.wins} of ${a.total} indicators`"
+            >
+              <div class="vbar-label">
+                <span class="vbar-name">{{ a.name }}</span>
+                <span v-if="a.rank === 1" class="vbar-badge">Winner</span>
+              </div>
+              <div class="vbar-track" :aria-hidden="true">
+                <div
+                  class="vbar-fill"
+                  :style="{ width: (a.wins / a.total * 100) + '%', background: a.color }"
+                ></div>
+              </div>
+              <span class="vbar-count" :style="{ color: a.color }">
+                {{ a.wins }}<span class="vbar-denom">/{{ a.total }}</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Category chips: which area leads each theme -->
           <ul class="verdict-themes" aria-label="Wins by theme">
             <li
               v-for="cat in winsByCategory"
@@ -216,13 +228,15 @@
               class="verdict-theme"
             >
               <span class="theme-name">{{ cat.name }}</span>
-              <span class="theme-leader">
-                <strong v-if="cat.leader">{{ cat.leader.name }}</strong>
-                <em v-else class="theme-tie">No clear winner</em>
-                <span class="theme-count" v-if="cat.leader">
-                  ({{ cat.leader.wins }} of {{ cat.total }})
-                </span>
+              <span
+                v-if="cat.leader"
+                class="theme-chip"
+                :style="{ background: cat.leader.light, color: cat.leader.color, borderColor: cat.leader.color }"
+              >
+                {{ cat.leader.name }}
+                <span class="theme-chip-count">{{ cat.leader.wins }}/{{ cat.total }}</span>
               </span>
+              <em v-else class="theme-tie">No clear winner</em>
             </li>
           </ul>
         </aside>
@@ -352,11 +366,14 @@ const data    = ref(null);
 const loading = ref(false);
 const error   = ref(null);
 
-// Overall verdict: tally each area's per-metric wins from the
-// view_sa2_comparison `winners` JSONB, then surface the leader (or
-// leaders if tied) and the runner-up so the user gets a one-line
-// answer at the top of the page.
-const verdict = computed(() => {
+// Per-area accent colors for the verdict bars and category chips.
+// Four areas max, one color each.
+const AREA_COLORS = ['#BE3B1C', '#2D9280', '#8B6914', '#5C3D2E'];
+const AREA_LIGHTS = ['#FAEAE5', '#E4F0EE', '#FAF3DC', '#EDE5DF'];
+
+// Full verdict: win-count bars per area sorted by wins, plus metadata
+// used by the visual scorecard.
+const verdictFull = computed(() => {
   if (!data.value?.winners || !data.value?.areas?.length) return null;
   const wins = {};
   for (const m of METRICS) {
@@ -364,25 +381,37 @@ const verdict = computed(() => {
     if (sa2) wins[sa2] = (wins[sa2] || 0) + 1;
   }
   const ranked = data.value.areas
-    .map(a => ({ name: a.sa2_name, wins: wins[a.sa2_code] || 0 }))
+    .map((a, i) => ({
+      code:  a.sa2_code,
+      name:  a.sa2_name,
+      wins:  wins[a.sa2_code] || 0,
+      total: METRICS.length,
+      color: AREA_COLORS[i % AREA_COLORS.length],
+      light: AREA_LIGHTS[i % AREA_LIGHTS.length],
+      rank:  0,
+    }))
     .sort((a, b) => b.wins - a.wins);
   if (!ranked.length || ranked[0].wins === 0) return null;
-  const top    = ranked[0];
-  const tied   = ranked.filter(r => r.wins === top.wins);
-  const runner = ranked.find(r => r.wins < top.wins) || null;
-  return {
-    leaders: tied,
-    wins:    top.wins,
-    total:   METRICS.length,
-    runnerUp: runner,
-  };
+  let rankIdx = 1;
+  for (let i = 0; i < ranked.length; i++) {
+    ranked[i].rank = (i > 0 && ranked[i].wins === ranked[i - 1].wins)
+      ? ranked[i - 1].rank
+      : rankIdx;
+    rankIdx++;
+  }
+  return { areas: ranked, total: METRICS.length };
 });
 
-// Per-theme breakdown: counts wins inside each METRIC_GROUP. The
-// leader of each group reads as "Bendigo wins healthcare 3 of 4",
-// which beats forcing the user to scan twelve pills in the grid.
+// Per-theme breakdown: which area leads each METRIC_GROUP, now with
+// color data so the chip can match the area's verdict bar color.
 const winsByCategory = computed(() => {
   if (!data.value?.winners || !data.value?.areas?.length) return [];
+  const colorByCode = new Map(
+    data.value.areas.map((a, i) => [a.sa2_code, AREA_COLORS[i % AREA_COLORS.length]])
+  );
+  const lightByCode = new Map(
+    data.value.areas.map((a, i) => [a.sa2_code, AREA_LIGHTS[i % AREA_LIGHTS.length]])
+  );
   const nameByCode = new Map(data.value.areas.map(a => [a.sa2_code, a.sa2_name]));
   return METRIC_GROUPS.map(group => {
     const tally = {};
@@ -391,7 +420,13 @@ const winsByCategory = computed(() => {
       if (sa2) tally[sa2] = (tally[sa2] || 0) + 1;
     }
     const ranked = Object.entries(tally)
-      .map(([sa2, w]) => ({ name: nameByCode.get(sa2) || sa2, wins: w }))
+      .map(([sa2, w]) => ({
+        name:  nameByCode.get(sa2) || sa2,
+        code:  sa2,
+        wins:  w,
+        color: colorByCode.get(sa2) || '#706B67',
+        light: lightByCode.get(sa2) || '#F2EDE7',
+      }))
       .sort((a, b) => b.wins - a.wins);
     return {
       name:   group.name,
@@ -642,75 +677,136 @@ h1 {
 }
 .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
-/* Verdict summary - sits above the metric grid. Cream backdrop with a
-   rust left rule. Header line is the one-sentence answer; the theme
-   grid below it shows which area takes each bucket. */
+/* ── Verdict scorecard ────────────────────────────────────────────────────── */
 .verdict {
   margin: 20px 0 18px;
-  padding: 18px 22px 16px;
+  padding: 20px 24px 18px;
   background: #FAFAF8;
   border: 1px solid #E0DAD4;
   border-left: 4px solid #BE3B1C;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 .verdict-head {
-  margin: 0 0 6px;
-  font-size: 0.74rem;
+  margin: 0 0 14px;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #706B67;
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
-.verdict-body {
-  margin: 0;
-  font-size: 1.02rem;
-  line-height: 1.55;
-  color: #181410;
+
+/* Win-count bars */
+.verdict-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
 }
-.verdict-body strong { color: #BE3B1C; }
-.verdict-runner {
-  display: inline;
+.vbar-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+}
+.vbar-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.vbar-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #181410;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vbar-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  background: #BE3B1C;
+  color: #FFFFFF;
+  padding: 2px 7px;
+  border-radius: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.vbar-track {
+  width: 140px;
+  height: 10px;
+  background: #E8E2DC;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.vbar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+.vbar-count {
+  font-family: 'Bitter', Georgia, serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vbar-denom {
+  font-weight: 400;
+  font-size: 0.78rem;
   color: #706B67;
-  font-size: 0.94rem;
 }
 
+/* Category chips */
 .verdict-themes {
   list-style: none;
-  margin: 14px 0 0;
-  padding: 14px 0 0;
+  margin: 0;
+  padding: 16px 0 0;
   border-top: 1px dashed #E0DAD4;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 8px 18px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 16px;
 }
 .verdict-theme {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 6px 0;
+  gap: 5px;
 }
 .theme-name {
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: #706B67;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
 }
-.theme-leader {
-  font-size: 0.94rem;
-  color: #181410;
+.theme-chip {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1.5px solid;
+  align-self: flex-start;
 }
-.theme-leader strong { color: #181410; }
-.theme-count { color: #706B67; font-size: 0.84rem; }
-.theme-tie   { color: #706B67; font-style: italic; }
+.theme-chip-count {
+  font-weight: 400;
+  opacity: 0.8;
+  font-size: 0.75rem;
+}
+.theme-tie {
+  font-size: 0.82rem;
+  color: #706B67;
+  font-style: italic;
+}
 
 @media (max-width: 640px) {
-  .verdict        { padding: 16px 16px 14px; }
-  .verdict-body   { font-size: 0.96rem; }
-  .verdict-themes { grid-template-columns: 1fr; gap: 4px; }
+  .verdict        { padding: 14px 16px 12px; }
+  .vbar-track     { width: 80px; }
+  .verdict-themes { grid-template-columns: 1fr 1fr; gap: 8px; }
 }
 
 .grid {
