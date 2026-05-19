@@ -1,13 +1,7 @@
 <template>
   <div class="page">
 
-    <AppNavbar
-      aria-label="Site navigation"
-      :menu-links="[
-        { label: 'How it works', href: '#how-it-works' },
-        { label: 'About the data', href: '#about-data' },
-      ]"
-    />
+    <AppNavbar aria-label="Site navigation" />
 
     <main id="main-content" role="main">
 
