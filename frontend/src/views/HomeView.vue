@@ -560,7 +560,7 @@ function scoreClass(score) {
 
 function formatPopulation(n) {
   if (!n) return '—';
-  return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + ',000' : String(n);
+  return Number(n).toLocaleString();
 }
 
 function fitFromRentScore(score) {
