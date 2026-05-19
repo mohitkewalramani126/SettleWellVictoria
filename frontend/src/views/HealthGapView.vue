@@ -165,7 +165,7 @@
           <fieldset class="filter-fieldset">
             <legend>How close services need to be (km)</legend>
             <p class="muted small">
-              Distance is from the SA2 centre to the nearest facility.
+              Distance is from the <GlossaryTerm term-key="sa2">SA2</GlossaryTerm> centre to the nearest facility.
               Leave blank to ignore that limit.
             </p>
             <div class="filter-grid">
@@ -192,11 +192,11 @@
             <legend>Wellbeing and budget</legend>
             <div class="filter-grid">
               <div class="filter-row">
-                <label for="t-ccs">Community Connectedness Score (min)</label>
+                <label for="t-ccs"><GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm> (min)</label>
                 <input id="t-ccs" v-model.number="filters.min_ccs" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 50">
               </div>
               <div class="filter-row">
-                <label for="t-rent">Rent vs Age Pension % (max)</label>
+                <label for="t-rent">Rent vs <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm> % (max)</label>
                 <input id="t-rent" v-model.number="filters.max_rent_ratio" type="number" min="10" max="200" step="1" inputmode="numeric" placeholder="e.g. 60">
               </div>
             </div>

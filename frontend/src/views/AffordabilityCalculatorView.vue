@@ -24,7 +24,7 @@
         <h1 class="anim-h1">Best fits for your income</h1>
         <p class="lede anim-lede">
           Every Victorian area, sorted by how far the rent stretches.
-          Enter your own income, or use the Age Pension default.
+          Enter your own income, or use the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm> default.
         </p>
       </header>
 
@@ -61,8 +61,8 @@
             <p class="state-head">Pick a budget to start</p>
             <p class="state-body">
               Defaults are loaded - hit "Find areas in budget" to see
-              which Victorian SA2s have a median rent inside your share
-              of the Age Pension.
+              which Victorian <GlossaryTerm term-key="sa2">SA2</GlossaryTerm>s have a median rent inside your <GlossaryTerm term-key="rent_share">rent share</GlossaryTerm>
+              of the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>.
             </p>
           </div>
 
@@ -357,7 +357,8 @@
 <script setup>
 import { computed, ref, onMounted, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
-import AppNavbar from '../components/AppNavbar.vue';
+import AppNavbar    from '../components/AppNavbar.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import AffordabilityForm from '../components/AffordabilityForm.vue';

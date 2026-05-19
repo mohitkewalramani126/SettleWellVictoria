@@ -264,8 +264,13 @@
       </RouterLink>
 
       <p class="source-note">
-        Scores run 0-100. Higher is better. <RouterLink :to="{ name: 'glossary' }">See how scores are calculated →</RouterLink>
-        · Sources: ABS Census 2021 · AIHW 2024 · GEN Aged Care · DFFH Sep 2025 · NHSD
+        Scores run 0–100. Higher is better. <RouterLink :to="{ name: 'glossary' }">See how scores are calculated →</RouterLink>
+        · Sources:
+        <GlossaryTerm term-key="abs_census">ABS Census 2021</GlossaryTerm> ·
+        <GlossaryTerm term-key="aihw">AIHW 2024</GlossaryTerm> ·
+        GEN Aged Care ·
+        <GlossaryTerm term-key="dffh">DFFH Sep 2025</GlossaryTerm> ·
+        <GlossaryTerm term-key="nhsd">NHSD</GlossaryTerm>
       </p>
 
       <NextStepsRow
@@ -311,6 +316,7 @@ import { computed, onMounted, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useAreaStore } from '../stores/area';
 import AppNavbar       from '../components/AppNavbar.vue';
+import GlossaryTerm    from '../components/GlossaryTerm.vue';
 import MetricCard      from '../components/MetricCard.vue';
 import ServiceCard     from '../components/ServiceCard.vue';
 import ShortlistButton from '../components/ShortlistButton.vue';
