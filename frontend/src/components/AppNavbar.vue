@@ -104,6 +104,25 @@
                 </span>
               </RouterLink>
             </div>
+
+            <!-- Help column: glossary and site orientation links -->
+            <div class="mega-group mega-group-help">
+              <p class="mega-group-label">Help</p>
+              <RouterLink
+                v-for="link in helpLinks"
+                :key="link.key"
+                :to="link.to"
+                class="mega-tool mega-tool-help"
+                @click="closeMega"
+                @keydown.escape="closeMega"
+              >
+                <span class="tool-icon" aria-hidden="true">{{ link.icon }}</span>
+                <span class="tool-text">
+                  <span class="tool-label">{{ link.label }}</span>
+                  <span class="tool-desc">{{ link.description }}</span>
+                </span>
+              </RouterLink>
+            </div>
           </div>
         </Transition>
       </div>
@@ -204,6 +223,26 @@
           </ul>
         </div>
 
+        <!-- Help links in mobile drawer -->
+        <div class="mobile-group">
+          <p class="mobile-group-label">Help</p>
+          <ul class="mobile-menu-list">
+            <li v-for="link in helpLinks" :key="link.key">
+              <RouterLink
+                :to="link.to"
+                class="mobile-menu-link"
+                @click="closeMenu"
+              >
+                <span class="mobile-link-text">
+                  <span class="mobile-link-title">{{ link.label }}</span>
+                  <span class="mobile-link-desc">{{ link.description }}</span>
+                </span>
+                <span class="mobile-arrow" aria-hidden="true">→</span>
+              </RouterLink>
+            </li>
+          </ul>
+        </div>
+
         <template v-if="menuLinks.length">
           <p class="mobile-group-label">On this page</p>
           <ul class="mobile-menu-list">
@@ -217,25 +256,29 @@
         </template>
       </div>
     </Transition>
+
+    <!-- Mega backdrop: kept INSIDE the nav so it shares the navbar's
+         stacking context (z-index 100). The panel at z-index 200
+         (local) stays above it. If this were outside the nav it would
+         sit at z-index 150 in the root context, above the navbar's
+         z-index 100 context, and intercept mouse events on the panel. -->
+    <Transition name="fade-bg">
+      <div
+        v-if="megaOpen"
+        class="mega-backdrop"
+        aria-hidden="true"
+        @click="closeMega"
+      ></div>
+    </Transition>
   </nav>
 
-  <!-- Mobile backdrop -->
+  <!-- Mobile backdrop (root context is fine here - no conflict) -->
   <Transition name="fade-bg">
     <div
       v-if="menuOpen"
       class="mobile-backdrop"
       aria-hidden="true"
       @click="closeMenu"
-    ></div>
-  </Transition>
-
-  <!-- Mega-menu backdrop (closes on outside click) -->
-  <Transition name="fade-bg">
-    <div
-      v-if="megaOpen"
-      class="mega-backdrop"
-      aria-hidden="true"
-      @click="closeMega"
     ></div>
   </Transition>
 
@@ -302,6 +345,32 @@ const CATEGORY_ORDER = [
   { key: 'health',    label: 'Health' },
   { key: 'community', label: 'Community' },
 ];
+
+// Help links are not "features" (they don't have API data behind them)
+// so they live here rather than in useFeatures.
+const helpLinks = [
+  {
+    key:         'glossary',
+    label:       'Glossary',
+    description: 'Plain-language definitions for every term and score on the site.',
+    icon:        '≡',
+    to:          { name: 'glossary' },
+  },
+  {
+    key:         'how-it-works',
+    label:       'How it works',
+    description: 'A quick guide to the six tools and how to use them together.',
+    icon:        '?',
+    to:          { name: 'home', hash: '#how-it-works' },
+  },
+  {
+    key:         'about-data',
+    label:       'About the data',
+    description: 'Where the rent, health, community and safety data comes from.',
+    icon:        'i',
+    to:          { name: 'home', hash: '#about-data' },
+  },
+];
 const toolGroups = computed(() => {
   const feats = resolvedFeatures.value;
   return CATEGORY_ORDER
@@ -342,7 +411,7 @@ function toggleMega() {
 function scheduleMegaClose() {
   megaCloseTimer = setTimeout(() => {
     megaOpen.value = false;
-  }, 120);
+  }, 250);
 }
 
 function cancelMegaClose() {
@@ -583,16 +652,16 @@ onUnmounted(() => {
 
 .mega-panel {
   position: fixed;
-  top: 72px;   /* navbar min-height: 72px (border-box) */
+  top: 72px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(760px, 96vw);
+  width: min(920px, 96vw);
   background: #FAFAF8;
   border: 1px solid #E0DAD4;
   border-radius: 0 0 10px 10px;
   box-shadow: 0 12px 40px rgba(24,20,16,0.14);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, 1fr) 200px;
   gap: 0;
   z-index: 200;
   overflow: hidden;
@@ -672,6 +741,17 @@ onUnmounted(() => {
 .mega-tool.active .tool-label,
 .mega-tool.active .tool-desc { color: #FFFFFF; }
 .mega-tool.active .tool-desc { color: rgba(255,255,255,0.75); }
+
+.mega-group-help {
+  background: #F5F1EC;
+  border-left: 1px solid #E0DAD4;
+}
+.mega-tool-help .tool-label { font-weight: 600; }
+.mega-tool-help .tool-icon {
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+}
 
 .mega-backdrop {
   position: fixed;
