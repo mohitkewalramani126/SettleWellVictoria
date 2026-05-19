@@ -362,9 +362,9 @@ watch(() => route.params.sa2_code, (newCode) => {
 function ratingClass(label) {
   if (!label) return 'muted';
   const l = label.toLowerCase();
-  if (l.includes('good'))                                       return 'green';
-  if (l.includes('moderate') || l.includes('some') || l.includes('fair')) return 'amber';
-  if (l.includes('limited')  || l.includes('poor'))            return 'red';
+  if (l.includes('good') || l.includes('well'))                            return 'green';
+  if (l.includes('moderate') || l.includes('some') || l.includes('fair'))  return 'amber';
+  if (l.includes('limited') || l.includes('poor') || l.includes('less'))   return 'red';
   return 'muted';
 }
 

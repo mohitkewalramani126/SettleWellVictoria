@@ -32,6 +32,16 @@
 
       <div class="controls" role="toolbar" aria-label="Map controls">
         <p class="layer-hint">Pick a topic to colour the map.</p>
+
+        <!-- Geography note: constant across all tabs so it sits above the toggle. -->
+        <p class="geo-inline-note">
+          <GlossaryTerm term-key="lga"><strong>LGA</strong></GlossaryTerm>
+          = Local Government Area (Victoria's 79 councils, like Ballarat or Yarra Ranges).
+          <GlossaryTerm term-key="sa2"><strong>SA2</strong></GlossaryTerm>
+          = Statistical Area Level 2 (smaller suburb-sized areas inside each LGA).
+          Communities and Future Health Needs use SA2. All other layers use LGA.
+        </p>
+
         <div class="controls-row controls-row-primary">
           <MapLayerToggle v-model="activeLayer" />
         </div>
@@ -89,20 +99,6 @@
         <p class="geo-hint-text" v-html="layerDescription"></p>
       </div>
 
-      <!-- Geography legend - explains the two grains used on the map -->
-      <div class="geo-hint" role="note" aria-label="What LGA and SA2 mean">
-        <span class="geo-hint-icon" aria-hidden="true">i</span>
-        <p class="geo-hint-text">
-          <GlossaryTerm term-key="lga"><strong>LGA</strong></GlossaryTerm>
-          = Local Government Area (Victoria's 79 councils, like Ballarat
-          or Yarra Ranges).
-          <GlossaryTerm term-key="sa2"><strong>SA2</strong></GlossaryTerm>
-          = Statistical Area Level 2 (smaller ABS geographies inside each
-          LGA, roughly suburb-sized).
-          The Communities and Future Health Needs
-          layers use SA2. Everything else is at LGA level.
-        </p>
-      </div>
 
       <div class="map-wrap" :class="{ loading: loading }">
         <p v-if="loadError" class="banner error" role="alert">
@@ -626,6 +622,16 @@ h1 {
   font-size: 0.88rem;
   color: var(--muted);
   margin: 0 0 8px;
+}
+.geo-inline-note {
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-radius: 4px;
+  border-left: 3px solid var(--border);
 }
 
 .facility-toggle {
