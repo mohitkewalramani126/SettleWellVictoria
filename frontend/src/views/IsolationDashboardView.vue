@@ -88,6 +88,47 @@
 
       <!-- Main content -->
       <template v-else-if="primary">
+
+        <!-- Area switcher: change the primary area without going back to home. -->
+        <div class="area-switch scroll-reveal">
+          <div class="as-row">
+            <div class="as-current">
+              <span class="as-viewing">Viewing</span>
+              <strong class="as-name">{{ primary.sa2_name }}</strong>
+            </div>
+            <div class="as-field-wrap">
+              <label for="area-switch-input" class="sr-only">Search for a different area</label>
+              <input
+                id="area-switch-input"
+                v-model="switchQuery"
+                type="search"
+                class="as-input"
+                placeholder="Switch to another area…"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+          <ul
+            v-if="switchResults.length > 0"
+            class="as-results"
+            role="listbox"
+            aria-label="Matching areas"
+          >
+            <li
+              v-for="r in switchResults"
+              :key="r.sa2_code"
+              class="as-result"
+              role="option"
+              tabindex="0"
+              @click="selectPrimaryArea(r.sa2_code)"
+              @keyup.enter="selectPrimaryArea(r.sa2_code)"
+            >
+              <span class="as-result-name">{{ r.sa2_name }}</span>
+              <span v-if="r.lga_name" class="as-result-lga">{{ r.lga_name }}</span>
+            </li>
+          </ul>
+        </div>
+
         <div class="scroll-reveal">
           <IsolationScorePanel :data="primary" />
         </div>
@@ -355,6 +396,31 @@ function clearCompare() {
     params: { sa2_code: sa2Code.value },
     query: {},
   });
+}
+
+// Primary area switcher: replaces the whole view with a new area.
+const switchQuery   = ref('');
+const switchResults = ref([]);
+let switchTimer = null;
+
+watch(switchQuery, (val) => {
+  clearTimeout(switchTimer);
+  const trimmed = val.trim();
+  if (trimmed.length < 2) { switchResults.value = []; return; }
+  switchTimer = setTimeout(async () => {
+    try {
+      const rows = await api.searchAreas(trimmed);
+      switchResults.value = rows.filter(r => r.sa2_code !== sa2Code.value).slice(0, 6);
+    } catch {
+      switchResults.value = [];
+    }
+  }, 280);
+});
+
+function selectPrimaryArea(code) {
+  switchQuery.value = '';
+  switchResults.value = [];
+  router.push({ name: 'isolation', params: { sa2_code: code } });
 }
 </script>
 
@@ -692,8 +758,85 @@ h1 {
   clip: rect(0,0,0,0); border: 0;
 }
 
+/* Area switcher strip */
+.area-switch {
+  margin-bottom: 16px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 18px;
+}
+.as-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.as-current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.as-viewing {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.as-name {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.as-field-wrap { flex: 1; min-width: 180px; }
+.as-input {
+  width: 100%;
+  padding: 10px 14px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  border: 1.5px solid var(--border);
+  border-radius: 5px;
+  background: #FAFAF8;
+  outline: none;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.as-input:focus { border-color: var(--rust); background: #FFFFFF; }
+.as-results {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px;
+  background: #FFFFFF;
+  border: 2px solid var(--black);
+  border-radius: 5px;
+  box-shadow: 3px 3px 0 var(--black);
+  position: relative;
+  z-index: 5;
+}
+.as-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 12px;
+  border-radius: 3px;
+  cursor: pointer;
+  min-height: 48px;
+  transition: background 0.12s;
+}
+.as-result + .as-result { border-top: 1px solid var(--surface); }
+.as-result:hover,
+.as-result:focus { background: var(--surface); outline: none; }
+.as-result:focus-visible { outline: 2px solid var(--rust); outline-offset: -2px; }
+.as-result-name { font-weight: 600; font-size: 0.95rem; }
+.as-result-lga { font-size: 0.8rem; color: var(--muted); }
+
 @media (max-width: 640px) {
   .content { padding: 32px 16px 48px; }
   .picker-wrap { padding: 18px 18px; }
+  .as-row { gap: 10px; }
+  .as-current { width: 100%; }
+  .as-field-wrap { width: 100%; }
 }
 </style>

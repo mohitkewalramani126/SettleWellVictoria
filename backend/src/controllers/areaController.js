@@ -77,9 +77,9 @@ function communityScore(dbScore, volunteeringPct, lonePct) {
 
 function communityScoreLabel(score) {
   if (score == null) return null;
-  if (score >= 65) return 'Good support';
-  if (score >= 40) return 'Some support';
-  return 'Limited support';
+  if (score >= 50) return 'Well connected';
+  if (score >= 35) return 'Moderately connected';
+  return 'Less connected';
 }
 
 function healthcareRating(gpCount, pop65) {

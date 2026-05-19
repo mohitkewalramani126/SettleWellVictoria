@@ -77,22 +77,16 @@
         </div>
       </div>
 
-      <!-- SEIFA explanation shown only when that layer is active. -->
+      <!-- Per-layer description: plain-English guide to what the colours mean. -->
       <div
-        v-if="activeLayer === 'seifa'"
-        class="geo-hint seifa-hint"
+        v-if="layerDescription"
+        class="geo-hint layer-desc-hint"
         role="note"
-        aria-label="What SEIFA means"
+        :aria-label="`What the ${activeLayer} layer shows`"
+        :key="activeLayer"
       >
         <span class="geo-hint-icon" aria-hidden="true">i</span>
-        <p class="geo-hint-text">
-          <strong>SEIFA</strong> is a set of indexes the ABS publishes after each Census. The score shown here
-          is the <strong>IRSD</strong> (Index of Relative Socio-economic Disadvantage),
-          published for every suburb in Australia. A <strong>lower score means more
-          disadvantage</strong> in that area: lower incomes, less education, higher unemployment.
-          A higher score means the area is relatively better off. It measures the area's overall
-          character, not individual people.
-        </p>
+        <p class="geo-hint-text" v-html="layerDescription"></p>
       </div>
 
       <!-- Geography legend - explains the two grains used on the map -->
@@ -296,6 +290,30 @@ const groupMarkers = ref(true);
 let viewportBbox = null;
 
 const activeLayerLabel = computed(() => layerData.value?.label || activeLayer.value);
+
+// Plain-English guide to what each layer's colours mean. Shown just above
+// the map so users know how to read what they're looking at. Uses v-html
+// so bold phrases can be embedded without extra components.
+const LAYER_DESCRIPTIONS = {
+  isolation:
+    'Areas coloured <strong>green have stronger community ties</strong> - more volunteering, more places to gather, and better transport links. <strong>Red areas have fewer</strong> of these connections. Score runs 0-100.',
+  affordability:
+    'Shows how far <strong>weekly rent stretches on the Age Pension</strong>. <strong>Green areas</strong> take roughly 30% or less of pension income on rent; <strong>red areas</strong> take 45% or more.',
+  'health-gap':
+    'Shows the number of <strong>GP clinics within reach</strong> of each area. <strong>Red areas have fewer doctors</strong> per resident. <strong>Green areas have better access</strong> to primary care.',
+  'aged-care':
+    '<strong>Residential aged-care places per 1,000 residents aged 65+</strong>. <strong>Green areas</strong> have more places available nearby; <strong>red areas</strong> have fewer.',
+  seifa:
+    '<strong>SEIFA</strong> is the ABS socio-economic index from the 2021 Census. The score here is the <strong>IRSD</strong> (Index of Relative Socio-economic Disadvantage). A <strong>lower score (red) means more disadvantage</strong> - lower incomes, less education, higher unemployment. A higher score means the area is relatively better off. It reflects the area overall, not individual people.',
+  safety:
+    'Total <strong>recorded offences per 100,000 residents</strong>. <strong>Green areas have lower crime rates</strong>; <strong>red areas have more recorded offences</strong>. Crime data comes from the Crime Statistics Agency Victoria.',
+  clusters:
+    'Areas are <strong>grouped by how similar they are</strong> across all scores. Areas in the <strong>same colour share a similar community profile</strong> - useful for finding places comparable to somewhere you already know.',
+  'forecast-pressure':
+    'Projected <strong>demand for health services in 2026</strong>, based on population ageing and current access levels. <strong>Very High or High pressure</strong> areas are likely to face service shortages if nothing changes.',
+};
+
+const layerDescription = computed(() => LAYER_DESCRIPTIONS[activeLayer.value] || null);
 
 // CSV export endpoint for the 2026 forecast layer (AC3.4.8).
 // Uses the same base URL the axios client points at so a relative
