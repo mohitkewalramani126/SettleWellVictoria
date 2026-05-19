@@ -383,6 +383,7 @@
               <div class="step-content">
                 <h3 class="step-title">Start with the map</h3>
                 <p class="step-body">Open the map to colour Victoria by rent, community life, healthcare, safety or <GlossaryTerm term-key="seifa">SEIFA</GlossaryTerm> disadvantage. Areas are grouped by <GlossaryTerm term-key="lga">LGA</GlossaryTerm> (Victoria's 79 councils). Click any council to see the smaller <GlossaryTerm term-key="sa2">SA2</GlossaryTerm> neighbourhoods inside it. Useful early on, before you have a shortlist.</p>
+                <RouterLink :to="{ name: 'map' }" class="step-link">Open the map <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
 
@@ -394,6 +395,7 @@
               <div class="step-content">
                 <h3 class="step-title">Go deep on an area</h3>
                 <p class="step-body">Type a suburb name or postcode to open its insights page. It shows rent as a share of the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>, a <GlossaryTerm term-key="was">Wellbeing Access Score</GlossaryTerm>, the <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>, aged-care places nearby, hospital distance and recorded crime rates. All on one page, no clicking around.</p>
+                <button type="button" class="step-link" @click="scrollToSearch">Search for an area <span class="step-link-arrow" aria-hidden="true">↑</span></button>
               </div>
             </div>
 
@@ -405,6 +407,7 @@
               <div class="step-content">
                 <h3 class="step-title">Check if rent fits your budget</h3>
                 <p class="step-body">The Rent &amp; Budget tool ranks every Victorian area by how far the rent stretches on your income. The <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm> is pre-filled as a starting point; enter your own figure if you have other income. Use the <GlossaryTerm term-key="rent_share">rent share</GlossaryTerm> slider to hide areas that exceed your limit. Green means under 30% of income on rent, amber is 30 to 45%, red is over 45%.</p>
+                <RouterLink :to="{ name: 'affordability' }" class="step-link">Check rent and budget <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
 
@@ -416,6 +419,7 @@
               <div class="step-content">
                 <h3 class="step-title">Check healthcare access</h3>
                 <p class="step-body">The Healthcare Access finder shows how many GP clinics, hospitals, pharmacies and aged-care facilities are within range of each area. Filter by minimum GP count, distance or <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm> to narrow the list. Data comes from the <GlossaryTerm term-key="nhsd">NHSD</GlossaryTerm> and <GlossaryTerm term-key="aihw">AIHW</GlossaryTerm>, the sources health planners use.</p>
+                <RouterLink :to="{ name: 'health-gap' }" class="step-link">Find healthcare access <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
 
@@ -427,6 +431,7 @@
               <div class="step-content">
                 <h3 class="step-title">See how connected an area is</h3>
                 <p class="step-body">The Community Life page shows the <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm> for any area. It runs 0 to 100 and draws on volunteering rates from the <GlossaryTerm term-key="abs_census">ABS Census</GlossaryTerm>, the share of people living alone, nearby libraries and community venues, and how often public transport runs. Add a second or third area to compare scores side by side.</p>
+                <RouterLink :to="{ name: 'isolation' }" class="step-link">See community life <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
 
@@ -438,6 +443,7 @@
               <div class="step-content">
                 <h3 class="step-title">Compare your shortlist</h3>
                 <p class="step-body">Tap "Add to shortlist" on any insights page to save up to 4 areas, then open Compare. The table puts <GlossaryTerm term-key="was">Wellbeing Access Score</GlossaryTerm>, <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>, rent, GP count, aged-care places, safety and <GlossaryTerm term-key="seifa">SEIFA</GlossaryTerm> side by side. One overall winner is named at the top, with a breakdown of which area leads on healthcare, affordability, community and safety.</p>
+                <RouterLink :to="{ name: 'compare' }" class="step-link">Compare areas <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
 
@@ -449,6 +455,10 @@
               <div class="step-content">
                 <h3 class="step-title">Find support and take the next step</h3>
                 <p class="step-body">Two tools help with the next step. The <strong>Care Advisor</strong> is a short quiz that matches you to the right service: home care, residential care or respite, with a separate path for carers. The <strong>Renter Support</strong> finder lists programs for older Victorians, including <GlossaryTerm term-key="cra">Commonwealth Rent Assistance</GlossaryTerm>, bond loans and tenancy support, filtered by eligibility.</p>
+                <div class="step-links">
+                  <RouterLink :to="{ name: 'care-navigator' }" class="step-link">Care Advisor <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
+                  <RouterLink :to="{ name: 'renter-support' }" class="step-link">Renter Support <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
+                </div>
               </div>
             </div>
 
@@ -850,6 +860,11 @@ function postcodeLabel(area) {
 
 // Smooth-scroll to the tools section when the user clicks the cue.
 // Honours prefers-reduced-motion (jumps instantly instead of animating).
+function scrollToSearch() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => document.getElementById('location-input')?.focus(), 600);
+}
+
 function scrollToSection(id) {
   const target = document.getElementById(id);
   if (!target) return;
@@ -1774,6 +1789,41 @@ function scrollToTools() { scrollToSection('explore-tools'); }
   font-weight: 300;
   max-width: 560px;
 }
+
+/* Step action link - takes the user to the relevant tool */
+.step-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--rust);
+  text-decoration: none;
+  background: none;
+  border: none;
+  padding: 6px 0;
+  cursor: pointer;
+  font-family: var(--font-body);
+  min-height: 44px;
+  letter-spacing: 0.01em;
+  transition: color 0.14s;
+}
+.step-link:hover { color: #98300F; }
+.step-link:focus-visible { outline: 2px solid var(--rust); border-radius: 3px; outline-offset: 3px; }
+.step-link-arrow {
+  display: inline-block;
+  transition: transform 0.16s ease;
+}
+.step-link:hover .step-link-arrow { transform: translateX(3px); }
+
+/* When a step has two links (step 7) */
+.step-links {
+  display: flex;
+  gap: 6px 24px;
+  flex-wrap: wrap;
+}
+.step-links .step-link { margin-top: 14px; }
 
 .steps-cue-wrap {
   display: flex;
