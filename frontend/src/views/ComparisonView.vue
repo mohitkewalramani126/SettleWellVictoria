@@ -226,16 +226,27 @@
             </div>
           </div>
 
-          <!-- Category breakdown: what each category covers and who leads it -->
-          <p class="verdict-section-label" style="margin-top: 18px;">What each category covers</p>
-          <ul class="verdict-themes" aria-label="Wins by theme">
+          <!-- Category breakdown: 2-col grid, description revealed on tap -->
+          <p class="verdict-section-label" style="margin-top: 18px;">Who leads each category</p>
+          <ul class="verdict-themes" aria-label="Wins by category">
             <li
               v-for="cat in winsByCategory"
               :key="cat.name"
               class="verdict-theme"
+              :style="cat.leader ? { borderLeftColor: cat.leader.color } : {}"
             >
-              <span class="theme-name">{{ cat.name }}</span>
-              <span v-if="cat.description" class="theme-desc">{{ cat.description }}</span>
+              <div class="theme-header">
+                <span class="theme-name">{{ cat.name }}</span>
+                <button
+                  v-if="cat.description"
+                  type="button"
+                  class="theme-info-btn"
+                  :aria-expanded="expandedCategory === cat.name ? 'true' : 'false'"
+                  :aria-label="`What does ${cat.name} cover?`"
+                  @click="expandedCategory = expandedCategory === cat.name ? null : cat.name"
+                >{{ expandedCategory === cat.name ? 'Hide' : 'What\'s this?' }}</button>
+              </div>
+              <p v-if="expandedCategory === cat.name" class="theme-desc">{{ cat.description }}</p>
               <div class="theme-leader-row">
                 <span
                   v-if="cat.leader"
@@ -375,6 +386,9 @@ const METRIC_GROUPS = [
 const data    = ref(null);
 const loading = ref(false);
 const error   = ref(null);
+
+// Tracks which category description is expanded in the verdict section.
+const expandedCategory = ref(null);
 
 // Per-area accent colors for the verdict bars and category chips.
 const AREA_COLORS = ['#BE3B1C', '#2D9280', '#8B6914', '#5C3D2E'];
@@ -839,33 +853,65 @@ h1 {
   color: #706B67;
 }
 
-/* Category chips */
+/* Category chips - 2-column compact grid */
 .verdict-themes {
   list-style: none;
   margin: 0;
   padding: 16px 0 0;
   border-top: 1px dashed #E0DAD4;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+/* Odd last item spans full width */
+.verdict-theme:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .verdict-theme {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 7px;
+  padding: 11px 13px;
+  background: #FFFFFF;
+  border: 1.5px solid #E0DAD4;
+  border-left: 3px solid #E0DAD4; /* overridden inline with leader color */
+  border-radius: 5px;
+}
+.theme-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 .theme-name {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #181410;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  line-height: 1.3;
 }
+.theme-info-btn {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #706B67;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  font-family: inherit;
+  flex-shrink: 0;
+  min-height: 28px;
+}
+.theme-info-btn:hover { color: #BE3B1C; }
+.theme-info-btn:focus-visible { outline: 2px solid #BE3B1C; border-radius: 2px; }
 .theme-desc {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: #706B67;
   line-height: 1.4;
-  margin-bottom: 5px;
+  margin: 0;
 }
 .theme-leader-row {
   display: flex;
@@ -875,28 +921,30 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  padding: 5px 11px;
+  padding: 4px 10px;
   border-radius: 4px;
   border: 1.5px solid;
 }
 .theme-chip-count {
   font-weight: 400;
   opacity: 0.8;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 .theme-tie {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: #9E9A97;
   font-style: italic;
 }
 
 @media (max-width: 640px) {
-  .verdict         { padding: 14px 16px 12px; }
-  .verdict-winner  { padding: 13px 14px; }
-  .vbar-track      { width: 80px; }
-  .verdict-winner-name { font-size: 1.2rem; }
+  .verdict              { padding: 14px 16px 12px; }
+  .verdict-winner       { padding: 13px 14px; }
+  .verdict-winner-name  { font-size: 1.2rem; }
+  .vbar-track           { width: 80px; }
+  .verdict-themes       { grid-template-columns: 1fr; }
+  .verdict-theme:last-child:nth-child(odd) { grid-column: auto; }
 }
 
 .grid {
