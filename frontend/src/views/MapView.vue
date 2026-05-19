@@ -23,24 +23,15 @@
 
       <header class="hero">
         <span class="hero-rule anim-rule" aria-hidden="true"></span>
-        <h1 class="anim-h1">Interactive Victoria Map</h1>
+        <h1 class="anim-h1">Explore Victoria</h1>
         <p class="lede anim-lede">
-          Switch between isolation, affordability, health access,
-          aged-care capacity and SEIFA disadvantage across Victoria's
-          79 Local Government Areas (LGAs). Toggle facility pins to
-          see what is on the ground, and use the filter to grey out
-          areas that do not meet your minimums.
+          Pick a topic below to colour the map, then click any area to
+          see what's on the ground.
         </p>
       </header>
 
       <div class="controls" role="toolbar" aria-label="Map controls">
-        <!-- Row 1: layer toggle always gets its own row so the
-             facility + pin-display controls below it sit in a
-             consistent place across every layer. Earlier behaviour
-             let narrow layers (Safety has one facility type, Aged
-             care has two) wrap their toggles up next to the layer
-             buttons, which made the controls feel different per
-             layer. -->
+        <p class="layer-hint">Pick a topic to colour the map.</p>
         <div class="controls-row controls-row-primary">
           <MapLayerToggle v-model="activeLayer" />
         </div>
@@ -61,15 +52,15 @@
             </label>
           </fieldset>
 
-          <fieldset v-if="facilityOptions.length" class="cluster-toggle" role="radiogroup" aria-label="How to display pins">
-            <legend>Pin display</legend>
+          <fieldset v-if="facilityOptions.length" class="cluster-toggle" role="radiogroup" aria-label="How to show places on the map">
+            <legend>Show places as</legend>
             <label class="cluster-opt" :class="{ active: groupMarkers }">
               <input type="radio" :value="true"  v-model="groupMarkers" />
-              <span>Group nearby pins</span>
+              <span>Grouped by area</span>
             </label>
             <label class="cluster-opt" :class="{ active: !groupMarkers }">
               <input type="radio" :value="false" v-model="groupMarkers" />
-              <span>Show every pin</span>
+              <span>Individual locations</span>
             </label>
           </fieldset>
 
@@ -78,63 +69,13 @@
             class="csv-btn"
             :href="forecastCsvUrl"
             download
-            aria-label="Download the 2026 health-service pressure forecast as CSV"
+            aria-label="Download the 2026 Future Health Needs forecast as CSV"
           >
             <span class="csv-icon" aria-hidden="true">↓</span>
             Export forecast CSV
           </a>
         </div>
       </div>
-
-      <!-- Filter bar: isolation gets CCS + rent, affordability gets rent only.
-           All other tabs (safety, seifa, health-gap, aged-care) and SA2
-           layers (communities, forecast-pressure) get no filter bar. -->
-      <fieldset
-        v-if="activeLayer === 'isolation' || activeLayer === 'affordability'"
-        class="filter-bar"
-        aria-label="Wellbeing filter"
-      >
-        <legend>Filter areas</legend>
-        <div class="filter-inner">
-          <div v-if="activeLayer === 'isolation'" class="filter-cell">
-            <label for="map-min-ccs">Min Community Connectedness Score</label>
-            <input
-              id="map-min-ccs"
-              v-model.number="minCcs"
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              inputmode="numeric"
-              placeholder="any"
-            />
-          </div>
-          <div class="filter-cell">
-            <label for="map-max-rent">Max rent vs Age Pension %</label>
-            <input
-              id="map-max-rent"
-              v-model.number="maxRentRatio"
-              type="number"
-              min="10"
-              max="200"
-              step="1"
-              inputmode="numeric"
-              placeholder="any"
-            />
-          </div>
-          <div class="filter-summary" aria-live="polite">
-            <strong>{{ qualifyingCount }}</strong>
-            of {{ totalLgaCount }} LGAs match
-            <span class="filter-hint" v-if="!hasFilter">(enter a value above to filter)</span>
-          </div>
-          <button
-            v-if="hasFilter"
-            type="button"
-            class="text-btn"
-            @click="clearFilter"
-          >Clear filter</button>
-        </div>
-      </fieldset>
 
       <!-- SEIFA explanation shown only when that layer is active. -->
       <div
@@ -164,8 +105,7 @@
           <GlossaryTerm term-key="sa2"><strong>SA2</strong></GlossaryTerm>
           = Statistical Area Level 2 (smaller ABS geographies inside each
           LGA, roughly suburb-sized).
-          The Communities and
-          <GlossaryTerm term-key="future_demand">Future Demand</GlossaryTerm>
+          The Communities and Future Health Needs
           layers use SA2. Everything else is at LGA level.
         </p>
       </div>
@@ -184,7 +124,6 @@
           :layer-data="layerData"
           :facilities="facilities"
           :active-layer="activeLayer"
-          :dimmed-codes="dimmedCodes"
           :group-markers="groupMarkers"
           @select-lga="onSelectLga"
           @select-sa2="onSelectSa2"
@@ -234,7 +173,7 @@
 
       <NextStepsRow
         :links="[
-          { label: 'Search a specific suburb', body: 'Type a suburb or 4-digit postcode', icon: '🔍', accent: 'rust', to: { name: 'home' } },
+          { label: 'Search a Victorian area', body: 'Type a suburb name or 4-digit postcode', icon: '🔍', accent: 'rust', to: { name: 'home' } },
           { label: 'Compare areas side by side', body: 'Pick a handful and weigh up the trade-offs', icon: '⇆', accent: 'blue', to: { name: 'compare' } },
           { label: 'Find rent help', body: 'Programs for older Victorian renters', icon: '$', accent: 'green', to: { name: 'renter-support' } },
         ]"
@@ -255,8 +194,6 @@ import GlossaryTerm from '../components/GlossaryTerm.vue';
 import MapLayerToggle from '../components/MapLayerToggle.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
 import api from '../services/api';
-
-const STORAGE_KEY = 'sw-map-filter';
 
 const router = useRouter();
 function goBack() {
@@ -344,64 +281,6 @@ let prevSelectedTypes = [...selectedFacilityTypes.value];
 const groupMarkers = ref(true);
 let viewportBbox = null;
 
-// Filter state - rehydrate from sessionStorage so the filter survives
-// layer toggles and panning. AC2.4.8.
-const minCcs       = ref(null);
-const maxRentRatio = ref(null);
-try {
-  const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
-  if (saved) {
-    if (Number.isFinite(saved.minCcs))       minCcs.value       = saved.minCcs;
-    if (Number.isFinite(saved.maxRentRatio)) maxRentRatio.value = saved.maxRentRatio;
-  }
-} catch { /* ignore corrupt storage */ }
-
-watch([minCcs, maxRentRatio], ([c, r]) => {
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ minCcs: c, maxRentRatio: r }));
-  } catch { /* private mode etc. - filter still works in-memory */ }
-});
-
-// Cache of supporting layer values so the filter doesn't depend on
-// which layer is currently rendered. Loaded once on mount.
-const ccsByLga         = ref(new Map());   // lga_code → CCS
-const rentRatioByLga   = ref(new Map());   // lga_code → rent-to-pension ratio
-const filterDataLoaded = ref(false);
-
-const hasFilter = computed(() =>
-  (minCcs.value > 0) || (maxRentRatio.value > 0)
-);
-
-// Set of LGA codes that DO NOT meet the filter. Empty when no filter
-// is active OR when the supporting data hasn't loaded yet (avoids the
-// brief "everything is dimmed" flash on hard refresh while ccsByLga
-// is still loading). AC2.4.6. Only meaningful on LGA-grain layers; the
-// filter doesn't make sense on the SA2 cluster layer so it's skipped.
-const dimmedCodes = computed(() => {
-  if (!hasFilter.value || !boundaries.value) return new Set();
-  if (!filterDataLoaded.value) return new Set();
-  if (layerData.value?.grain === 'sa2') return new Set();
-  const out = new Set();
-  for (const f of boundaries.value.features) {
-    const code  = f.properties.lga_code;
-    const ccs   = ccsByLga.value.get(code);
-    const rent  = rentRatioByLga.value.get(code);
-    let dimmed = false;
-    if (minCcs.value > 0       && (ccs == null  || ccs  < minCcs.value))       dimmed = true;
-    if (maxRentRatio.value > 0 && (rent == null || rent > maxRentRatio.value)) dimmed = true;
-    if (dimmed) out.add(code);
-  }
-  return out;
-});
-
-const totalLgaCount = computed(() =>
-  boundaries.value?.features?.length ?? 0
-);
-
-const qualifyingCount = computed(() =>
-  totalLgaCount.value - dimmedCodes.value.size
-);
-
 const activeLayerLabel = computed(() => layerData.value?.label || activeLayer.value);
 
 // CSV export endpoint for the 2026 forecast layer (AC3.4.8).
@@ -413,7 +292,7 @@ const forecastCsvUrl = computed(() => {
 });
 
 onMounted(async () => {
-  await Promise.all([loadLgaBoundaries(), loadLayer(), loadFilterData()]);
+  await Promise.all([loadLgaBoundaries(), loadLayer()]);
   // Load facilities for the initial viewport without waiting for a
   // pan/zoom event. The LeafletMap also emits its initial viewport
   // after mount, but calling here guarantees facilities load even if
@@ -512,31 +391,6 @@ async function loadLayer() {
   }
 }
 
-// Pull the isolation + affordability layers once so the filter has
-// data regardless of which layer the user is currently viewing.
-async function loadFilterData() {
-  try {
-    const [iso, aff] = await Promise.all([
-      api.getMapLayer('isolation'),
-      api.getMapLayer('affordability'),
-    ]);
-    ccsByLga.value = new Map((iso?.values || []).map(v => [v.lga_code, v.value]));
-    // Affordability layer returns median weekly rent. Convert to
-    // rent-to-pension ratio (the field the filter expects).
-    // Mirrors Sheng's pension_rate_config seed.
-    const PENSION_WEEKLY = 550.15;
-    rentRatioByLga.value = new Map(
-      (aff?.values || []).map(v => [
-        v.lga_code,
-        v.value == null ? null : (v.value / PENSION_WEEKLY) * 100,
-      ])
-    );
-    filterDataLoaded.value = true;
-  } catch {
-    /* filter just doesn't activate; map still works */
-  }
-}
-
 async function loadFacilities() {
   if (!selectedFacilityTypes.value.length) {
     facilityCache.value = new Map();
@@ -591,11 +445,6 @@ function clearSelection() {
 function onSelectSa2({ sa2_code }) {
   if (!sa2_code) return;
   router.push({ name: 'area', params: { sa2_code } });
-}
-
-function clearFilter() {
-  minCcs.value = null;
-  maxRentRatio.value = null;
 }
 
 function onViewportChange({ bbox }) {
@@ -739,6 +588,12 @@ h1 {
   font-weight: 700;
 }
 
+.layer-hint {
+  font-size: 0.88rem;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
 .facility-toggle {
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -828,65 +683,6 @@ h1 {
 .cluster-opt:focus-within {
   outline: 3px solid var(--rust);
   outline-offset: 2px;
-}
-
-/* Filter bar: sits between the layer/facility toggles and the map. */
-.filter-bar {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 10px 16px 14px;
-  background: #FFFFFF;
-  margin-bottom: 16px;
-}
-.filter-bar legend {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 0 6px;
-}
-.filter-inner {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto auto;
-  gap: 14px;
-  align-items: end;
-}
-.filter-cell { display: flex; flex-direction: column; gap: 6px; }
-.filter-cell label {
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-.filter-cell input {
-  border: 2px solid var(--border);
-  border-radius: 4px;
-  padding: 8px 10px;
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-  background: #FFFFFF;
-  min-height: 42px;
-}
-.filter-cell input:focus-visible {
-  outline: 3px solid var(--rust);
-  outline-offset: 2px;
-  border-color: var(--rust);
-}
-.filter-summary {
-  font-size: 0.92rem;
-  align-self: center;
-  padding: 4px 0;
-}
-.filter-hint {
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-.filter-summary strong {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.15rem;
-  color: var(--rust);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ── Geography hint (LGA + SA2 explainer) ────────────────────────────────── */
@@ -1071,12 +867,6 @@ h1 {
   .content { padding: 24px 12px 48px; }
   .controls { flex-direction: column; align-items: stretch; }
   .facility-toggle { gap: 4px 14px; }
-  .filter-inner {
-    grid-template-columns: 1fr 1fr;
-    align-items: stretch;
-  }
-  .filter-summary { grid-column: 1 / -1; }
-  .filter-bar .text-btn { grid-column: 1 / -1; width: 100%; }
 }
 
 @media (max-width: 480px) {
@@ -1085,12 +875,6 @@ h1 {
 }
 
 @media (max-width: 360px) {
-  /* Single-column filter on very narrow phones. */
-  .filter-inner {
-    grid-template-columns: 1fr;
-  }
-  .filter-summary { grid-column: 1; }
-  .filter-bar .text-btn { width: 100%; }
   .controls { gap: 10px; }
 }
 </style>

@@ -23,19 +23,8 @@
         <span class="hero-rule anim-rule" aria-hidden="true"></span>
         <h1 class="anim-h1">Best fits for your income</h1>
         <p class="lede anim-lede">
-          Enter a weekly income or use the
-          <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>
-          default. Every Victorian area appears in the list, ordered so
-          the cheapest
-          <GlossaryTerm term-key="rent_share">rent (as a share of your income)</GlossaryTerm>
-          lands first. Use the filter under the results to narrow down.
-          Age Pension default is sourced from
-          <a
-            href="https://www.servicesaustralia.gov.au/how-much-age-pension-you-can-get"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="ext-link"
-          >Services Australia<span class="ext-icon" aria-hidden="true">↗</span></a>.
+          Every Victorian area, sorted by how far the rent stretches.
+          Enter your own income, or use the Age Pension default.
         </p>
       </header>
 
@@ -189,10 +178,10 @@
                   <button
                     type="button"
                     class="picker-open"
-                    :aria-label="`Open ${r.sa2_name} dashboard`"
+                    :aria-label="`More insights on ${r.sa2_name}`"
                     @click="goToArea(r.sa2_code)"
                   >
-                    Open dashboard
+                    More insights
                     <span class="picker-arrow" aria-hidden="true">→</span>
                   </button>
                 </li>
@@ -372,7 +361,6 @@ import AppNavbar from '../components/AppNavbar.vue';
 import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import AffordabilityForm from '../components/AffordabilityForm.vue';
-import GlossaryTerm from '../components/GlossaryTerm.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';

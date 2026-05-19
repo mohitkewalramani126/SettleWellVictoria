@@ -33,14 +33,14 @@
       <section v-if="!enoughCodes" class="empty" role="status">
         <p class="empty-head">Add at least 2 areas to compare.</p>
         <p class="empty-body">
-          Search for a suburb below and add up to 4 areas.
-          You can also open a suburb's dashboard and tap "Add to shortlist" from there.
+          Search for a Victorian area below and add up to 4.
+          You can also open an area's insights page and tap "Add to shortlist" from there.
         </p>
 
         <!-- Inline area search -->
         <div class="add-search" :class="{ 'add-search-active': searchResults.length > 0 || searchNoResults }">
           <div class="add-search-row">
-            <label for="compare-search" class="add-search-label">Search for a suburb</label>
+            <label for="compare-search" class="add-search-label">Search for a Victorian area</label>
             <div class="add-input-wrap">
               <input
                 id="compare-search"
@@ -242,8 +242,8 @@
               <RouterLink
                 class="area-link"
                 :to="{ name: 'area', params: { sa2_code: area.sa2_code } }"
-                aria-label="Open this area's dashboard"
-              >Open dashboard →</RouterLink>
+                aria-label="More insights on this area"
+              >More insights →</RouterLink>
             </div>
           </div>
 
@@ -282,7 +282,7 @@
         :links="[
           { label: 'See programs for older renters', body: 'Rent assistance, bond loans, tenancy support', icon: '$', accent: 'green', to: { name: 'renter-support' } },
           { label: 'Open the map', body: 'Browse every Victorian area visually', icon: '◎', accent: 'blue', to: { name: 'map' } },
-          { label: 'Search another suburb', body: 'Add more areas to your shortlist', icon: '🔍', accent: 'rust', to: { name: 'home' } },
+          { label: 'Search another area', body: 'Add more areas to your shortlist', icon: '🔍', accent: 'rust', to: { name: 'home' } },
         ]"
       />
     </main>

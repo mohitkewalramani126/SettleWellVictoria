@@ -103,11 +103,11 @@
         <p class="state-head">We couldn't load healthcare data</p>
         <p class="state-body">
           The data server didn't respond. Refresh in a moment, or pick
-          a different suburb.
+          a different area.
         </p>
         <div class="state-actions">
           <button class="state-btn" type="button" @click="loadGap">Try again</button>
-          <RouterLink :to="{ name: 'home' }" class="state-btn secondary">Search another suburb</RouterLink>
+          <RouterLink :to="{ name: 'home' }" class="state-btn secondary">Search another area</RouterLink>
         </div>
       </section>
 
@@ -116,9 +116,9 @@
         class="state empty"
         aria-label="Pick an area to see a comparison"
       >
-        <p class="state-head">Start with a suburb</p>
+        <p class="state-head">Start with a Victorian area</p>
         <p class="state-body">
-          Type a suburb or 4-digit postcode below and we'll show GP,
+          Type a suburb name or 4-digit postcode below and we'll show GP,
           hospital, pharmacy and aged-care coverage compared against
           the Greater Melbourne baseline.
         </p>
@@ -305,7 +305,7 @@
         v-if="sa2Code"
         :links="[
           { label: 'Community life here', body: 'Connectedness, volunteering and isolation risk', icon: '◇', accent: 'brown', to: { name: 'isolation', params: { sa2_code: sa2Code } } },
-          { label: 'Future demand on the map', body: 'See which areas will be stretched by 2026', icon: '⏱', accent: 'teal', to: { name: 'map' } },
+          { label: 'Future health needs on the map', body: 'See which areas will face more demand by 2026', icon: '⏱', accent: 'teal', to: { name: 'map' } },
           { label: 'Compare areas side by side', body: 'Add this area to a shortlist and compare', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
         ]"
       />

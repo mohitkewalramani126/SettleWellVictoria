@@ -38,10 +38,9 @@
       <section v-if="!sa2Code" class="empty" aria-label="Pick an area to start">
         <p class="empty-head">Choose an area to begin</p>
         <p class="empty-body">
-          Search by suburb name or postcode, then come back here from the
-          area dashboard.
+          Search for any Victorian suburb name or postcode to get started.
         </p>
-        <RouterLink to="/" class="primary-link">Open search</RouterLink>
+        <RouterLink to="/" class="primary-link">Search an area</RouterLink>
       </section>
 
       <!-- Loading - skeleton matches the IsolationScorePanel layout
@@ -78,12 +77,12 @@
         <p class="empty-head">We couldn't load community scores</p>
         <p class="empty-body">
           The data server didn't respond. Refresh in a moment, or pick
-          a different suburb.
+          a different area.
         </p>
         <p class="empty-tech">{{ error }}</p>
         <div class="empty-actions">
           <button class="primary-link" type="button" @click="loadAll">Try again</button>
-          <RouterLink :to="{ name: 'home' }" class="primary-link secondary">Search another suburb</RouterLink>
+          <RouterLink :to="{ name: 'home' }" class="primary-link secondary">Search another area</RouterLink>
         </div>
       </section>
 
@@ -206,7 +205,7 @@
         :links="[
           { label: 'See healthcare access here', body: 'GP, hospital, pharmacy and aged care nearby', icon: '+', accent: 'green', to: { name: 'health-gap', params: { sa2_code: sa2Code } } },
           { label: 'Check rent affordability', body: 'How far the Age Pension stretches in each area', icon: '$', accent: 'amber', to: { name: 'affordability' } },
-          { label: 'Compare areas side by side', body: 'Put up to four suburbs next to each other', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Compare areas side by side', body: 'Put up to four areas next to each other', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
         ]"
       />
     </main>

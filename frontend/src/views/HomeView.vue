@@ -27,9 +27,9 @@
           </h1>
 
           <p class="hero-sub anim-3">
-            If you're 60 or older and thinking about leaving Melbourne for
-            a regional town, look the area up first. Rent, healthcare, community
-            life and safety - all from public data, no account needed.
+            If you're 60 or older and thinking about moving to a new area,
+            look it up first. Rent, healthcare, community life and safety -
+            all from public data, no account needed.
           </p>
 
           <div
@@ -239,9 +239,9 @@
                     :to="{ name: 'area', params: { sa2_code: card.sa2Code } }"
                     class="what-cta"
                     :tabindex="i !== carouselIdx ? -1 : null"
-                    :aria-label="`Open ${card.name} dashboard`"
+                    :aria-label="`More insights on ${card.name}`"
                   >
-                    Open {{ card.name }} dashboard →
+                    More insights on {{ card.name }} →
                   </RouterLink>
                 </div>
               </div>
@@ -316,9 +316,9 @@
            ───────────────────────────────────────────────────────────────── -->
       <section id="explore-tools" class="tools-section" aria-labelledby="tools-h2">
         <div class="section-inner">
-          <h2 id="tools-h2" class="section-h2 scroll-reveal">Explore the tools</h2>
+          <h2 id="tools-h2" class="section-h2 scroll-reveal">What matters most to you?</h2>
           <p class="section-lead scroll-reveal">
-            Seven ways to dig into the data without leaving the site.
+            Pick a starting point. Every tool covers all of Victoria, no account needed.
           </p>
           <div class="tools-grid">
             <RouterLink
@@ -491,7 +491,7 @@ const searched     = ref(false);
 const inputFocused = ref(false);
 
 // Carousel of 3 sample areas: one good fit, one mid, one tight.
-// Real SA2 codes so the "Open dashboard" link works. Data is representative
+// Real SA2 codes so the "More insights" link works. Data is representative
 // of each area's actual scores from the database.
 const carouselIdx = ref(0);
 const sampleAreas = [
@@ -583,8 +583,8 @@ const steps = [
   {
     num: '02',
     icon: '📋',
-    title: 'Open an area dashboard',
-    body: 'Each suburb\'s dashboard gives you a full picture: GP and hospital access, median weekly rent as a share of the Age Pension, the Community Connectedness Score, aged-care places nearby, and recorded crime rates.',
+    title: 'See more insights on an area',
+    body: 'Each area\'s insights page gives you a full picture: GP and hospital access, median weekly rent as a share of the Age Pension, the Community Connectedness Score, aged-care places nearby, and recorded crime rates.',
   },
   {
     num: '03',
@@ -671,48 +671,48 @@ const ICON_SUPPORT = `
 
 const tools = [
   {
-    key:   'map',
-    title: 'Interactive map',
-    body:  "Browse every Victorian area in one view. Switch layers between affordability, isolation, healthcare and 2026 service pressure.",
-    cta:   'Open map',
-    to:    { name: 'map' },
-    icon:  ICON_MAP,
-  },
-  {
-    key:   'compare',
-    title: 'Compare areas',
-    body:  'Put 2-4 suburbs side by side and see which one wins on rent, healthcare, community life and safety.',
-    cta:   'Open the comparison',
-    to:    { name: 'compare' },
-    icon:  ICON_COMPARE,
-  },
-  {
     key:   'affordability',
-    title: 'Affordability calculator',
-    body:  'Enter a weekly income, or use the Age Pension default. See which areas fit the budget.',
-    cta:   'Try the calculator',
+    title: 'Money & rent',
+    body:  'See how far the Age Pension stretches in each area. Every Victorian area is ranked by affordability.',
+    cta:   'Check affordability',
     to:    { name: 'affordability' },
     icon:  ICON_AFFORD,
   },
   {
-    key:   'isolation',
-    title: 'Community life',
-    body:  "See an area's Community Connectedness Score, volunteering rate and nearby places to gather.",
-    cta:   'Open the dashboard',
-    to:    { name: 'isolation' },
-    icon:  ICON_ISOLATION,
-  },
-  {
     key:   'health-gap',
-    title: 'Health gap finder',
+    title: 'Healthcare access',
     body:  'GP, hospital, pharmacy and aged care, compared against the Greater Melbourne baseline.',
-    cta:   'Check coverage',
+    cta:   'Find good coverage',
     to:    { name: 'health-gap' },
     icon:  ICON_HEALTH,
   },
   {
+    key:   'isolation',
+    title: 'Community life',
+    body:  "See an area's connectedness score, volunteering rate and nearby places to gather.",
+    cta:   'See community life',
+    to:    { name: 'isolation' },
+    icon:  ICON_ISOLATION,
+  },
+  {
+    key:   'compare',
+    title: 'Compare areas',
+    body:  'Put 2-4 areas side by side and see which one fits best across rent, healthcare, community and safety.',
+    cta:   'Start comparing',
+    to:    { name: 'compare' },
+    icon:  ICON_COMPARE,
+  },
+  {
+    key:   'map',
+    title: 'Explore the map',
+    body:  'Browse every Victorian area visually. Switch layers between affordability, connectedness, healthcare and more.',
+    cta:   'Open the map',
+    to:    { name: 'map' },
+    icon:  ICON_MAP,
+  },
+  {
     key:   'care',
-    title: 'Care navigator',
+    title: 'Care advisor',
     body:  'A short questionnaire that points you to the right care service, with a separate path for carers.',
     cta:   'Start the quiz',
     to:    { name: 'care-navigator' },
@@ -738,7 +738,7 @@ const dataSources = [
   { name: 'GEN Aged Care 2026',                    desc: 'Residential aged care places and home care packages at local council level.' },
   { name: 'Victorian Government open data 2026',   desc: 'Libraries, community centres, sports clubs, places of worship, cultural venues, swimming pools, and police stations.' },
   { name: 'PTV GTFS 2026',                         desc: 'Bus, train and tram timetables and stop locations across Victoria.' },
-  { name: 'Service pressure forecast 2026',        desc: 'Our demand forecast for GP, hospital, aged care and pharmacy services across Victoria. Built in-house.' },
+  { name: 'Future health needs forecast 2026',      desc: 'Our in-house forecast of GP, hospital, aged care and pharmacy demand across Victoria by 2026.' },
 ];
 
 // Scroll-reveal using IntersectionObserver - triggers once per element

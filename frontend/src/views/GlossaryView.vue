@@ -67,7 +67,7 @@
 
       <NextStepsRow :links="[
         { label: 'Open the map', body: 'See every Victorian area at a glance', icon: '◎', accent: 'blue', to: { name: 'map' } },
-        { label: 'Compare areas', body: 'Put 2-4 suburbs side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+        { label: 'Compare areas', body: 'Put 2-4 areas side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
         { label: 'Find rent help', body: 'Programs for older Victorian renters', icon: '$', accent: 'green', to: { name: 'renter-support' } },
       ]" />
     </main>
