@@ -215,10 +215,10 @@
                     </div>
                     <div class="preview-score-divider" aria-hidden="true"></div>
                     <div class="preview-score">
-                      <span class="preview-score-val" :class="card.safeClass">
-                        {{ card.safeScore }}<span class="preview-denom">/100</span>
+                      <span class="preview-score-val muted">
+                        {{ card.gps }}<span class="preview-denom"> GPs</span>
                       </span>
-                      <span class="preview-score-label">Safety score</span>
+                      <span class="preview-score-label">Clinics nearby</span>
                     </div>
                   </div>
                   <div class="what-facts">
@@ -370,23 +370,73 @@
           <h2 id="steps-h2" class="section-h2 scroll-reveal">How it works</h2>
           <p class="section-lead scroll-reveal">Six ways to use the tool. No account, no login, no cost.</p>
           <div class="steps-table">
-            <div
-              class="step-row scroll-reveal"
-              v-for="(step, i) in steps"
-              :key="step.num"
-              :style="{ '--reveal-delay': (i * 0.12) + 's' }"
-            >
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0s">
               <div class="step-tag-col">
-                <div class="step-icon-wrap" aria-hidden="true">
-                  <span class="step-icon">{{ step.icon }}</span>
-                </div>
-                <span class="step-tag" :aria-label="'Step ' + step.num">{{ step.num }}</span>
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🔍</span></div>
+                <span class="step-tag" aria-label="Step 01">01</span>
               </div>
               <div class="step-content">
-                <h3 class="step-title">{{ step.title }}</h3>
-                <p class="step-body">{{ step.body }}</p>
+                <h3 class="step-title">Search or browse</h3>
+                <p class="step-body">Type a suburb name or postcode to go straight to an area. Or open the interactive map to browse all 79 Victorian council areas by rent, community life, health access, safety, or <GlossaryTerm term-key="seifa">SEIFA</GlossaryTerm> disadvantage.</p>
               </div>
             </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.12s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">📋</span></div>
+                <span class="step-tag" aria-label="Step 02">02</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">See more insights on an area</h3>
+                <p class="step-body">Each area's insights page gives you a full picture: GP and hospital access, median weekly rent as a share of the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>, the <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>, aged-care places nearby, and recorded crime rates.</p>
+              </div>
+            </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.24s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">💰</span></div>
+                <span class="step-tag" aria-label="Step 03">03</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">Check what you can afford</h3>
+                <p class="step-body">The Rent &amp; Budget tool lists every Victorian area sorted by affordability for your income. Adjust the <GlossaryTerm term-key="rent_share">rent share</GlossaryTerm> slider to filter areas that exceed your limit.</p>
+              </div>
+            </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.36s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🏥</span></div>
+                <span class="step-tag" aria-label="Step 04">04</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">Find health services</h3>
+                <p class="step-body">The Healthcare Access finder shows GP-to-population ratios for every area and lets you filter by minimum doctor count, distance, or vacancy rate. Facility markers on the map show clinics, hospitals, pharmacies and aged-care centres. Data from the <GlossaryTerm term-key="nhsd">NHSD</GlossaryTerm> and <GlossaryTerm term-key="aihw">AIHW</GlossaryTerm>.</p>
+              </div>
+            </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.48s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">⇆</span></div>
+                <span class="step-tag" aria-label="Step 05">05</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">Compare areas side by side</h3>
+                <p class="step-body">Add up to 4 areas to your shortlist from any insights page, then open Compare to see them side by side across all measures. The <GlossaryTerm term-key="was">Wellbeing Access Score</GlossaryTerm>, <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>, <GlossaryTerm term-key="seifa">SEIFA</GlossaryTerm> and rent are all shown in one view.</p>
+              </div>
+            </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.60s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🤝</span></div>
+                <span class="step-tag" aria-label="Step 06">06</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">Find support programs</h3>
+                <p class="step-body">The Renter Support finder lists financial help including <GlossaryTerm term-key="cra">Commonwealth Rent Assistance</GlossaryTerm>, housing options and community programs for older Victorians, filtered by eligibility and location.</p>
+              </div>
+            </div>
+
           </div>
         </div>
       </section>
@@ -480,8 +530,9 @@
 import { ref, watch, onMounted } from 'vue';
 import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAreaStore } from '../stores/area';
-import AppNavbar from '../components/AppNavbar.vue';
+import AppNavbar    from '../components/AppNavbar.vue';
 import GlossaryTerm from '../components/GlossaryTerm.vue';
+import api          from '../services/api.js';
 
 const store        = useAreaStore();
 const router       = useRouter();
@@ -490,60 +541,71 @@ const query        = ref('');
 const searched     = ref(false);
 const inputFocused = ref(false);
 
-// Carousel of 3 sample areas: one good fit, one mid, one tight.
-// Real SA2 codes so the "More insights" link works. Data is representative
-// of each area's actual scores from the database.
+// Carousel of 3 sample areas — one good fit, one mid, one tight.
+// Data is fetched live from the API so scores always match the dashboard.
 const carouselIdx = ref(0);
-const sampleAreas = [
-  {
-    name:      'Ballarat',
-    sa2Code:   '201011002',
-    gradient:  'linear-gradient(135deg, #2D6A4F 0%, #1A5748 50%, #40916C 100%)',
-    fitLabel:  'Good fit',
-    fitClass:  'fit-good',
-    rent:      320,
-    rentScore: 72,
-    rentClass: 'green',
-    ccsScore:  61,
-    ccsClass:  'amber',
-    safeScore: 68,
-    safeClass: 'amber',
-    gps:       '14',
-    pop65:     '4,200',
-  },
-  {
-    name:      'Shepparton - North',
-    sa2Code:   '216031416',
-    gradient:  'linear-gradient(135deg, #B5832A 0%, #A05010 50%, #C49010 100%)',
-    fitLabel:  'Moderate fit',
-    fitClass:  'fit-mid',
-    rent:      365,
-    rentScore: 54,
-    rentClass: 'amber',
-    ccsScore:  44,
-    ccsClass:  'amber',
-    safeScore: 45,
-    safeClass: 'amber',
-    gps:       '22',
-    pop65:     '5,800',
-  },
-  {
-    name:      'Warrnambool - North',
-    sa2Code:   '217041479',
-    gradient:  'linear-gradient(135deg, #8E1C14 0%, #7A2C1E 50%, #CC5025 100%)',
-    fitLabel:  'Tight fit',
-    fitClass:  'fit-tight',
-    rent:      420,
-    rentScore: 38,
-    rentClass: 'red',
-    ccsScore:  55,
-    ccsClass:  'amber',
-    safeScore: 72,
-    safeClass: 'green',
-    gps:       '18',
-    pop65:     '4,900',
-  },
+
+const SAMPLE_CONFIGS = [
+  { sa2Code: '201011002', gradient: 'linear-gradient(135deg, #2D6A4F 0%, #1A5748 50%, #40916C 100%)' },
+  { sa2Code: '216031416', gradient: 'linear-gradient(135deg, #B5832A 0%, #A05010 50%, #C49010 100%)' },
+  { sa2Code: '217041479', gradient: 'linear-gradient(135deg, #8E1C14 0%, #7A2C1E 50%, #CC5025 100%)' },
 ];
+
+function scoreClass(score) {
+  if (score == null) return 'muted';
+  if (score >= 65) return 'green';
+  if (score >= 40) return 'amber';
+  return 'red';
+}
+
+function formatPopulation(n) {
+  if (!n) return '—';
+  return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + ',000' : String(n);
+}
+
+function fitFromRentScore(score) {
+  if (score == null) return { label: 'Loading…', cls: '' };
+  if (score >= 65) return { label: 'Good fit',     cls: 'fit-good' };
+  if (score >= 40) return { label: 'Moderate fit', cls: 'fit-mid' };
+  return            { label: 'Tight fit',    cls: 'fit-tight' };
+}
+
+const sampleAreas = ref(SAMPLE_CONFIGS.map(c => ({
+  sa2Code:  c.sa2Code,
+  gradient: c.gradient,
+  name:     '…',
+  fitLabel: 'Loading',
+  fitClass: '',
+  rent:     null,
+  rentScore: null, rentClass: 'muted',
+  ccsScore:  null, ccsClass:  'muted',
+  gps:      '—',
+  pop65:    '—',
+})));
+
+async function loadCarouselArea(index) {
+  const cfg = SAMPLE_CONFIGS[index];
+  try {
+    const data = await api.getArea(cfg.sa2Code);
+    const fit  = fitFromRentScore(data.rent_affordability_score);
+    sampleAreas.value[index] = {
+      sa2Code:   cfg.sa2Code,
+      gradient:  cfg.gradient,
+      name:      data.sa2_name || cfg.sa2Code,
+      fitLabel:  fit.label,
+      fitClass:  fit.cls,
+      rent:      data.median_weekly_rent,
+      rentScore: data.rent_affordability_score,
+      rentClass: scoreClass(data.rent_affordability_score),
+      ccsScore:  data.community_score,
+      ccsClass:  scoreClass(data.community_score),
+      gps:       data.gp_count != null ? String(data.gp_count) : '—',
+      pop65:     formatPopulation(data.population_65_plus),
+    };
+  } catch {
+    // Keep the placeholder; don't break the page.
+  }
+}
 
 // Real-time search: fires 350ms after the user stops typing and just
 // updates the results list. Auto-navigation only happens when the
@@ -573,44 +635,6 @@ const coverageStats = [
   { number: 'Open', desc: 'no account required' },
 ];
 
-const steps = [
-  {
-    num: '01',
-    icon: '🔍',
-    title: 'Search or browse',
-    body: 'Type a suburb name or postcode to go straight to an area. Or open the interactive map to browse all 79 Victorian council areas by rent, community life, health access, safety, or SEIFA disadvantage.',
-  },
-  {
-    num: '02',
-    icon: '📋',
-    title: 'See more insights on an area',
-    body: 'Each area\'s insights page gives you a full picture: GP and hospital access, median weekly rent as a share of the Age Pension, the Community Connectedness Score, aged-care places nearby, and recorded crime rates.',
-  },
-  {
-    num: '03',
-    icon: '💰',
-    title: 'Check what you can afford',
-    body: 'The Rent & Budget tool lists every Victorian area sorted by affordability for your income. Adjust the rent cap slider to filter out areas that exceed your share limit.',
-  },
-  {
-    num: '04',
-    icon: '🏥',
-    title: 'Find health services',
-    body: 'The Health Access finder shows GP-to-population ratios for every area and lets you filter by minimum doctor count, distance, or vacancy rate. Facility pins on the map show clinics, hospitals, pharmacies and aged-care centres.',
-  },
-  {
-    num: '05',
-    icon: '⇆',
-    title: 'Compare areas side by side',
-    body: 'Add up to 4 areas to your shortlist from any dashboard, then open Compare to see them side by side across all six measures. The tool highlights which area leads on each metric.',
-  },
-  {
-    num: '06',
-    icon: '🤝',
-    title: 'Find support programs',
-    body: 'The Renter Support finder lists financial help, housing options and community programs for older Victorians, filtered by eligibility and location.',
-  },
-];
 
 // Inline SVG icons keep the home-page bundle free of image files.
 // Each path uses currentColor so the per-tool accent drives both the
@@ -744,6 +768,9 @@ const dataSources = [
 // Scroll-reveal using IntersectionObserver - triggers once per element
 // as it enters the viewport. CSS transition handles the visual effect.
 onMounted(() => {
+  // Fetch real data for the sample area carousel.
+  SAMPLE_CONFIGS.forEach((_, i) => loadCarouselArea(i));
+
   // store.searchResults is global Pinia state, so the dropdown was
   // re-appearing whenever the user came back to home from /area or /map.
   // Clear it on mount; if ?q= is present below, handleSearch refills it.
