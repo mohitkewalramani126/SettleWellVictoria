@@ -330,13 +330,17 @@
               :style="{ '--reveal-delay': (i * 0.08) + 's' }"
               :aria-label="tool.title + '. ' + tool.body"
             >
-              <span class="tool-icon" aria-hidden="true" v-html="tool.icon"></span>
-              <h3 class="tool-title">{{ tool.title }}</h3>
-              <p class="tool-body">{{ tool.body }}</p>
-              <span class="tool-cta">
-                {{ tool.cta }}
-                <span class="cta-arrow" aria-hidden="true">→</span>
-              </span>
+              <div class="tool-header">
+                <span class="tool-icon" aria-hidden="true" v-html="tool.icon"></span>
+                <h3 class="tool-title">{{ tool.title }}</h3>
+              </div>
+              <div class="tool-body-wrap">
+                <p class="tool-body">{{ tool.body }}</p>
+                <span class="tool-cta">
+                  {{ tool.cta }}
+                  <span class="cta-arrow" aria-hidden="true">→</span>
+                </span>
+              </div>
             </RouterLink>
           </div>
 
@@ -1786,47 +1790,115 @@ function scrollToTools() { scrollToSection('explore-tools'); }
   scroll-margin-top: 80px;
 }
 
+/* ── 2 + 3 + 2 bento grid ────────────────────────────────────────────────
+   Row 1: 2 wide cards (each span 3 of 6 cols) — the two most-used tools
+   Row 2: 3 regular cards (each span 2 of 6 cols) — secondary tools
+   Row 3: 2 wide cards (each span 3 of 6 cols) — support + care
+   No orphan, intentional hierarchy, varied rhythm without odd sizes. */
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 20px;
   margin-top: 40px;
 }
+.tool-card:nth-child(1),
+.tool-card:nth-child(2) { grid-column: span 3; }
 
-/* Brutalist tool card - hard-shadow box that lifts on hover.
-   Per-tool accent drives the icon block and CTA arrow colour. */
+.tool-card:nth-child(3),
+.tool-card:nth-child(4),
+.tool-card:nth-child(5) { grid-column: span 2; }
+
+.tool-card:nth-child(6),
+.tool-card:nth-child(7) { grid-column: span 3; }
+
+/* Wide cards (top/bottom rows) get a larger icon and slightly bigger title
+   to use the extra horizontal space and signal visual hierarchy. */
+.tool-card:nth-child(1) .tool-icon,
+.tool-card:nth-child(2) .tool-icon,
+.tool-card:nth-child(6) .tool-icon,
+.tool-card:nth-child(7) .tool-icon {
+  width: 64px;
+  height: 64px;
+}
+.tool-card:nth-child(1) .tool-icon :deep(svg),
+.tool-card:nth-child(2) .tool-icon :deep(svg),
+.tool-card:nth-child(6) .tool-icon :deep(svg),
+.tool-card:nth-child(7) .tool-icon :deep(svg) {
+  width: 34px;
+  height: 34px;
+}
+.tool-card:nth-child(1) .tool-title,
+.tool-card:nth-child(2) .tool-title,
+.tool-card:nth-child(6) .tool-title,
+.tool-card:nth-child(7) .tool-title {
+  font-size: 1.25rem;
+}
+
+/* Tool card: coloured header strip + white body + button CTA.
+   Each card has a distinct accent colour so older users can
+   re-find a favourite tool by colour, not just by reading. */
 .tool-card {
-  --tool-accent: var(--rust);
+  --tool-accent: #BE3B1C;
+  --tool-light:  #FAEAE5;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
-  border: 2px solid var(--black);
-  border-radius: 6px;
-  padding: 26px 22px;
+  background: #FFFFFF;
+  border: 1.5px solid #E0DAD4;
+  border-radius: 12px;
   text-decoration: none;
   color: var(--black);
-  box-shadow: 4px 4px 0 var(--black);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s;
-  min-height: 220px;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 2px 10px rgba(24,20,16,0.07);
 }
-
 .tool-card:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 var(--black);
-  background: var(--white);
+  transform: translateY(-4px);
+  box-shadow: 0 10px 28px rgba(24,20,16,0.13);
 }
 .tool-card:focus-visible {
-  outline: 3px solid var(--rust);
+  outline: 3px solid var(--tool-accent);
   outline-offset: 3px;
 }
 
-/* Per-tool accent colour. Reuses the four palette colours already
-   anchored to the categories grid below, plus warm earth for care. */
-.tool-card[data-tool="map"]           { --tool-accent: #2D4B8E; }
-.tool-card[data-tool="isolation"]     { --tool-accent: #5C4030; }
-.tool-card[data-tool="affordability"] { --tool-accent: #A05010; }
-.tool-card[data-tool="health-gap"]    { --tool-accent: #256840; }
-.tool-card[data-tool="care"]          { --tool-accent: #7A2C1E; }
+/* Per-card accent + light background tint */
+.tool-card[data-tool="affordability"] { --tool-accent: #A05010; --tool-light: #FBF0E4; }
+.tool-card[data-tool="health-gap"]    { --tool-accent: #256840; --tool-light: #E8F3EE; }
+.tool-card[data-tool="isolation"]     { --tool-accent: #2D6A4F; --tool-light: #E6F2EC; }
+.tool-card[data-tool="compare"]       { --tool-accent: #BE3B1C; --tool-light: #FAEAE5; }
+.tool-card[data-tool="map"]           { --tool-accent: #2D4B8E; --tool-light: #E8EDF7; }
+.tool-card[data-tool="care"]          { --tool-accent: #7A2C1E; --tool-light: #F5E8E5; }
+.tool-card[data-tool="support"]       { --tool-accent: #5C4030; --tool-light: #F2EBE5; }
+
+/* Header strip: coloured background + icon + title side by side.
+   The ::after overlay adds a diagonal highlight that gives the flat
+   colour some depth without needing a real gradient. */
+.tool-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 22px 18px;
+  background: var(--tool-light);
+  border-bottom: 2.5px solid var(--tool-accent);
+  position: relative;
+  overflow: hidden;
+}
+.tool-header::before {
+  content: '';
+  position: absolute;
+  top: -30px; right: -30px;
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  background: var(--tool-accent);
+  opacity: 0.07;
+  pointer-events: none;
+}
+.tool-header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 50%, rgba(255,255,255,0.3) 100%);
+  pointer-events: none;
+}
 
 .tool-icon {
   display: inline-flex;
@@ -1834,57 +1906,69 @@ function scrollToTools() { scrollToSection('explore-tools'); }
   justify-content: center;
   width: 52px;
   height: 52px;
-  margin-bottom: 18px;
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: 4px;
-  color: var(--tool-accent);
-  transition: background 0.18s, border-color 0.18s;
-}
-.tool-card:hover .tool-icon {
+  flex-shrink: 0;
   background: #FFFFFF;
-  border-color: var(--tool-accent);
+  border-radius: 10px;
+  color: var(--tool-accent);
+  box-shadow: 0 2px 6px rgba(24,20,16,0.10);
 }
 .tool-icon :deep(svg) {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   display: block;
 }
 
 .tool-title {
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   font-weight: 800;
-  margin: 0 0 8px;
+  margin: 0;
   letter-spacing: -0.01em;
   line-height: 1.25;
+  color: var(--black);
+}
+
+/* Body area: description + button */
+.tool-body-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 20px 22px 22px;
 }
 
 .tool-body {
-  font-size: 0.92rem;
-  color: var(--muted);
-  line-height: 1.55;
+  font-size: 0.97rem;
+  color: #5A5450;
+  line-height: 1.6;
   margin: 0 0 20px;
   flex: 1;
 }
 
+/* Full-width filled button CTA */
 .tool-cta {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.82rem;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 0.97rem;
   font-weight: 700;
-  color: var(--tool-accent);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
+  color: #FFFFFF;
+  background: var(--tool-accent);
+  padding: 12px 18px;
+  border-radius: 6px;
+  min-height: 48px;
+  letter-spacing: 0.01em;
+  transition: filter 0.16s ease;
+}
+.tool-card:hover .tool-cta {
+  filter: brightness(1.1);
 }
 
 .cta-arrow {
   display: inline-block;
+  font-size: 1rem;
   transition: transform 0.18s ease;
-  font-size: 0.95rem;
 }
 .tool-card:hover .cta-arrow,
 .tool-card:focus-visible .cta-arrow {
@@ -2185,6 +2269,17 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 }
 
 @media (max-width: 860px) {
+  /* Collapse to 4-col so the 2+3+2 rhythm holds at tablet:
+     wide cards span 2, narrow cards span 2 → 2 per row. */
+  .tools-grid                    { grid-template-columns: repeat(4, 1fr); }
+  .tool-card:nth-child(1),
+  .tool-card:nth-child(2)        { grid-column: span 2; }
+  .tool-card:nth-child(3),
+  .tool-card:nth-child(4),
+  .tool-card:nth-child(5)        { grid-column: span 2; }
+  .tool-card:nth-child(6),
+  .tool-card:nth-child(7)        { grid-column: span 2; }
+
   .hero          { grid-template-columns: 1fr; gap: 40px; }
   .hero-right    { position: static; }
   .carousel-track { height: 380px; }
@@ -2215,8 +2310,20 @@ function scrollToTools() { scrollToSection('explore-tools'); }
   .tools-section,
   .sources-section { padding: 64px 0; }
 
-  .tools-grid { gap: 12px; margin-top: 28px; }
-  .tool-card  { min-height: auto; padding: 22px 20px; }
+  /* Single column on mobile — reset all column spans */
+  .tools-grid              { grid-template-columns: 1fr; gap: 12px; margin-top: 28px; }
+  .tool-card:nth-child(n)  { grid-column: span 1; }
+  /* Reset wide-card icon sizes back to standard on mobile */
+  .tool-card:nth-child(1) .tool-icon,
+  .tool-card:nth-child(2) .tool-icon,
+  .tool-card:nth-child(6) .tool-icon,
+  .tool-card:nth-child(7) .tool-icon  { width: 48px; height: 48px; }
+  .tool-card:nth-child(1) .tool-icon :deep(svg),
+  .tool-card:nth-child(2) .tool-icon :deep(svg),
+  .tool-card:nth-child(6) .tool-icon :deep(svg),
+  .tool-card:nth-child(7) .tool-icon :deep(svg) { width: 26px; height: 26px; }
+  .tool-header    { padding: 18px 18px 14px; gap: 12px; }
+  .tool-body-wrap { padding: 16px 18px 18px; }
 
   .step-row  { grid-template-columns: 80px 1fr; padding: 28px 12px; margin: 0 -12px; }
   .step-content { padding-left: 20px; }

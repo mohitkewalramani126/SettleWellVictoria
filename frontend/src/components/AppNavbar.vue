@@ -70,7 +70,12 @@
               :class="{ active: isActive(tool) }"
               @click="closeMega"
             >
-              <span class="tool-icon" aria-hidden="true">{{ tool.icon }}</span>
+              <span
+                class="tool-icon"
+                aria-hidden="true"
+                v-html="tool.icon"
+                :style="!isActive(tool) ? { background: tool.light, borderColor: tool.accent + '55', color: tool.accent } : {}"
+              ></span>
               <span class="tool-text">
                 <span class="tool-label">{{ tool.label }}</span>
                 <span class="tool-desc">{{ tool.description }}</span>
@@ -498,12 +503,21 @@ onUnmounted(() => {
 .mega-tool:focus-visible { outline: 2px solid #BE3B1C; outline-offset: 1px; border-radius: 6px; }
 
 .tool-icon {
-  font-size: 1rem; width: 24px; height: 24px;
+  width: 30px; height: 30px;
   display: flex; align-items: center; justify-content: center;
-  background: #FFFFFF; border: 1px solid #E0DAD4; border-radius: 5px;
+  border: 1px solid #E0DAD4; border-radius: 6px;
   flex-shrink: 0; margin-top: 1px;
+  /* background/border/color overridden inline per tool */
 }
-.mega-tool.active .tool-icon { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.2); }
+.tool-icon :deep(svg) {
+  width: 16px; height: 16px;
+  display: block; flex-shrink: 0;
+}
+.mega-tool.active .tool-icon {
+  background: rgba(255,255,255,0.15) !important;
+  border-color: rgba(255,255,255,0.25) !important;
+  color: #FFFFFF !important;
+}
 
 .tool-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tool-label {
