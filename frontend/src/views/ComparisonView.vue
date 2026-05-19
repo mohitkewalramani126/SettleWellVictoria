@@ -188,14 +188,20 @@
           </div>
         </div>
 
-        <!-- Overall verdict + per-theme breakdown. Verdict line is the
-             one-sentence answer; the grid below it underneath shows
-             the per-theme leaders so it's easy to see which area
-             takes which dimension. -->
+        <!-- Overall verdict + per-theme breakdown. -->
         <aside v-if="verdictFull" class="verdict" aria-label="Overall comparison summary">
-          <p class="verdict-head">How the areas compare</p>
 
-          <!-- Win-count bars: one row per area, bar width proportional to wins -->
+          <!-- Clear winner callout -->
+          <div class="verdict-winner" :style="{ borderLeftColor: verdictFull.winner.color }">
+            <span class="verdict-winner-label" aria-hidden="true">Overall winner</span>
+            <p class="verdict-winner-name" :style="{ color: verdictFull.winner.color }">
+              {{ verdictFull.winner.name }}
+            </p>
+            <p class="verdict-winner-summary">{{ winnerSummary }}</p>
+          </div>
+
+          <!-- Win-count bars: one row per area -->
+          <p class="verdict-section-label">Score breakdown</p>
           <div class="verdict-bars" role="list" aria-label="Wins per area">
             <div
               v-for="a in verdictFull.areas"
@@ -206,7 +212,7 @@
             >
               <div class="vbar-label">
                 <span class="vbar-name">{{ a.name }}</span>
-                <span v-if="a.rank === 1" class="vbar-badge">Winner</span>
+                <span v-if="a.code === verdictFull.winner.code" class="vbar-badge">Winner</span>
               </div>
               <div class="vbar-track" :aria-hidden="true">
                 <div
@@ -220,7 +226,8 @@
             </div>
           </div>
 
-          <!-- Category chips: which area leads each theme -->
+          <!-- Category breakdown: what each category covers and who leads it -->
+          <p class="verdict-section-label" style="margin-top: 18px;">What each category covers</p>
           <ul class="verdict-themes" aria-label="Wins by theme">
             <li
               v-for="cat in winsByCategory"
@@ -228,15 +235,18 @@
               class="verdict-theme"
             >
               <span class="theme-name">{{ cat.name }}</span>
-              <span
-                v-if="cat.leader"
-                class="theme-chip"
-                :style="{ background: cat.leader.light, color: cat.leader.color, borderColor: cat.leader.color }"
-              >
-                {{ cat.leader.name }}
-                <span class="theme-chip-count">{{ cat.leader.wins }}/{{ cat.total }}</span>
-              </span>
-              <em v-else class="theme-tie">No clear winner</em>
+              <span v-if="cat.description" class="theme-desc">{{ cat.description }}</span>
+              <div class="theme-leader-row">
+                <span
+                  v-if="cat.leader"
+                  class="theme-chip"
+                  :style="{ background: cat.leader.light, color: cat.leader.color, borderColor: cat.leader.color }"
+                >
+                  {{ cat.leader.name }}
+                  <span class="theme-chip-count">{{ cat.leader.wins }}/{{ cat.total }}</span>
+                </span>
+                <em v-else class="theme-tie">No clear winner</em>
+              </div>
             </li>
           </ul>
         </aside>
@@ -355,11 +365,11 @@ const METRICS = [
 // comparison reads at a glance ("Bendigo on healthcare, Ballarat on
 // community") instead of forcing the reader to count pills.
 const METRIC_GROUPS = [
-  { name: 'Healthcare access', keys: ['wellbeing_access_score', 'gp_count', 'aged_care_places_per_1000', 'nearest_hospital_km'] },
-  { name: 'Affordability',     keys: ['median_weekly_rent', 'rent_to_pension_ratio'] },
-  { name: 'Community life',    keys: ['community_connectedness_score', 'volunteering_rate', 'transport_frequency_score'] },
-  { name: 'Safety',            keys: ['safety_score', 'total_offences_per_100k'] },
-  { name: 'Socioeconomic',     keys: ['seifa_irsd'] },
+  { name: 'Healthcare access', description: 'GPs, hospitals, aged care places and distance to the nearest hospital', keys: ['wellbeing_access_score', 'gp_count', 'aged_care_places_per_1000', 'nearest_hospital_km'] },
+  { name: 'Affordability',     description: 'How far weekly rent goes relative to the Age Pension', keys: ['median_weekly_rent', 'rent_to_pension_ratio'] },
+  { name: 'Community life',    description: 'Community connectedness, volunteering and public transport links', keys: ['community_connectedness_score', 'volunteering_rate', 'transport_frequency_score'] },
+  { name: 'Safety',            description: 'Recorded offences and the overall safety score', keys: ['safety_score', 'total_offences_per_100k'] },
+  { name: 'Socioeconomic',     description: 'Overall level of disadvantage based on ABS Census data', keys: ['seifa_irsd'] },
 ];
 
 const data    = ref(null);
@@ -367,12 +377,33 @@ const loading = ref(false);
 const error   = ref(null);
 
 // Per-area accent colors for the verdict bars and category chips.
-// Four areas max, one color each.
 const AREA_COLORS = ['#BE3B1C', '#2D9280', '#8B6914', '#5C3D2E'];
 const AREA_LIGHTS = ['#FAEAE5', '#E4F0EE', '#FAF3DC', '#EDE5DF'];
 
-// Full verdict: win-count bars per area sorted by wins, plus metadata
-// used by the visual scorecard.
+// Category weight for tie-breaking: healthcare matters most for older users.
+const CATEGORY_WEIGHTS = {
+  'Healthcare access': 4,
+  'Affordability':     3,
+  'Community life':    2,
+  'Safety':            2,
+  'Socioeconomic':     1,
+};
+
+// Builds a plain-language summary sentence for the winner.
+// e.g. "leads on healthcare and community life"
+function buildWinnerSummary(winnerCode, categories) {
+  const leading = categories
+    .filter(c => c.leader?.code === winnerCode)
+    .map(c => c.name.toLowerCase());
+  if (!leading.length) return 'leads overall on the most measures';
+  if (leading.length === 1) return `leads on ${leading[0]}`;
+  const last = leading.pop();
+  return `leads on ${leading.join(', ')} and ${last}`;
+}
+
+// Full verdict: win-count bars per area sorted by wins.
+// Tiebreaker: weighted score across METRIC_GROUPs so there is always
+// exactly one overall winner even when raw wins are equal.
 const verdictFull = computed(() => {
   if (!data.value?.winners || !data.value?.areas?.length) return null;
   const wins = {};
@@ -380,39 +411,47 @@ const verdictFull = computed(() => {
     const sa2 = data.value.winners[m.key];
     if (sa2) wins[sa2] = (wins[sa2] || 0) + 1;
   }
+
+  // Compute weighted score per area across all METRIC_GROUPs.
+  const weightedScore = {};
+  const nameByCode = new Map(data.value.areas.map(a => [a.sa2_code, a.sa2_name]));
+  for (const group of METRIC_GROUPS) {
+    const tally = {};
+    for (const key of group.keys) {
+      const sa2 = data.value.winners[key];
+      if (sa2) tally[sa2] = (tally[sa2] || 0) + 1;
+    }
+    const ranked = Object.entries(tally).sort((a, b) => b[1] - a[1]);
+    if (ranked.length > 0) {
+      const [topCode] = ranked[0];
+      const weight = CATEGORY_WEIGHTS[group.name] || 1;
+      weightedScore[topCode] = (weightedScore[topCode] || 0) + weight;
+    }
+  }
+
   const ranked = data.value.areas
     .map((a, i) => ({
-      code:  a.sa2_code,
-      name:  a.sa2_name,
-      wins:  wins[a.sa2_code] || 0,
-      total: METRICS.length,
-      color: AREA_COLORS[i % AREA_COLORS.length],
-      light: AREA_LIGHTS[i % AREA_LIGHTS.length],
-      rank:  0,
+      code:    a.sa2_code,
+      name:    a.sa2_name,
+      wins:    wins[a.sa2_code] || 0,
+      wScore:  weightedScore[a.sa2_code] || 0,
+      total:   METRICS.length,
+      color:   AREA_COLORS[i % AREA_COLORS.length],
+      light:   AREA_LIGHTS[i % AREA_LIGHTS.length],
     }))
-    .sort((a, b) => b.wins - a.wins);
+    .sort((a, b) => b.wins - a.wins || b.wScore - a.wScore || a.name.localeCompare(b.name));
+
   if (!ranked.length || ranked[0].wins === 0) return null;
-  let rankIdx = 1;
-  for (let i = 0; i < ranked.length; i++) {
-    ranked[i].rank = (i > 0 && ranked[i].wins === ranked[i - 1].wins)
-      ? ranked[i - 1].rank
-      : rankIdx;
-    rankIdx++;
-  }
-  return { areas: ranked, total: METRICS.length };
+
+  return { areas: ranked, total: METRICS.length, winner: ranked[0] };
 });
 
-// Per-theme breakdown: which area leads each METRIC_GROUP, now with
-// color data so the chip can match the area's verdict bar color.
+// Per-theme breakdown with color data, description, and all-area leaders.
 const winsByCategory = computed(() => {
   if (!data.value?.winners || !data.value?.areas?.length) return [];
-  const colorByCode = new Map(
-    data.value.areas.map((a, i) => [a.sa2_code, AREA_COLORS[i % AREA_COLORS.length]])
-  );
-  const lightByCode = new Map(
-    data.value.areas.map((a, i) => [a.sa2_code, AREA_LIGHTS[i % AREA_LIGHTS.length]])
-  );
-  const nameByCode = new Map(data.value.areas.map(a => [a.sa2_code, a.sa2_name]));
+  const colorByCode = new Map(data.value.areas.map((a, i) => [a.sa2_code, AREA_COLORS[i % AREA_COLORS.length]]));
+  const lightByCode = new Map(data.value.areas.map((a, i) => [a.sa2_code, AREA_LIGHTS[i % AREA_LIGHTS.length]]));
+  const nameByCode  = new Map(data.value.areas.map(a => [a.sa2_code, a.sa2_name]));
   return METRIC_GROUPS.map(group => {
     const tally = {};
     for (const key of group.keys) {
@@ -429,11 +468,18 @@ const winsByCategory = computed(() => {
       }))
       .sort((a, b) => b.wins - a.wins);
     return {
-      name:   group.name,
-      total:  group.keys.length,
-      leader: ranked[0] || null,
+      name:        group.name,
+      description: group.description,
+      total:       group.keys.length,
+      leader:      ranked[0] || null,
     };
   });
+});
+
+// Plain-language winner sentence, computed after winsByCategory is ready.
+const winnerSummary = computed(() => {
+  if (!verdictFull.value) return '';
+  return buildWinnerSummary(verdictFull.value.winner.code, winsByCategory.value);
 });
 
 // Code resolution priority: URL ?codes= wins so a shared link reproduces
@@ -683,16 +729,50 @@ h1 {
   padding: 20px 24px 18px;
   background: #FAFAF8;
   border: 1px solid #E0DAD4;
-  border-left: 4px solid #BE3B1C;
   border-radius: 6px;
 }
-.verdict-head {
-  margin: 0 0 14px;
+
+/* Overall winner callout */
+.verdict-winner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  background: #FFFFFF;
+  border: 1.5px solid #E0DAD4;
+  border-left: 4px solid; /* color set via inline style */
+  border-radius: 6px;
+}
+.verdict-winner-label {
   font-size: 0.72rem;
   font-weight: 800;
-  color: #706B67;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
+  color: #706B67;
+}
+.verdict-winner-name {
+  margin: 0;
+  font-family: 'Bitter', Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.verdict-winner-summary {
+  margin: 0;
+  font-size: 0.97rem;
+  color: #706B67;
+  line-height: 1.5;
+}
+
+.verdict-section-label {
+  margin: 0 0 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #706B67;
 }
 
 /* Win-count bars */
@@ -765,48 +845,58 @@ h1 {
   margin: 0;
   padding: 16px 0 0;
   border-top: 1px dashed #E0DAD4;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .verdict-theme {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 .theme-name {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #706B67;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #181410;
   text-transform: uppercase;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
+}
+.theme-desc {
+  font-size: 0.85rem;
+  color: #706B67;
+  line-height: 1.4;
+  margin-bottom: 5px;
+}
+.theme-leader-row {
+  display: flex;
+  align-items: center;
 }
 .theme-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 4px;
   border: 1.5px solid;
-  align-self: flex-start;
 }
 .theme-chip-count {
   font-weight: 400;
   opacity: 0.8;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
 }
 .theme-tie {
-  font-size: 0.82rem;
-  color: #706B67;
+  font-size: 0.85rem;
+  color: #9E9A97;
   font-style: italic;
 }
 
 @media (max-width: 640px) {
-  .verdict        { padding: 14px 16px 12px; }
-  .vbar-track     { width: 80px; }
-  .verdict-themes { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .verdict         { padding: 14px 16px 12px; }
+  .verdict-winner  { padding: 13px 14px; }
+  .vbar-track      { width: 80px; }
+  .verdict-winner-name { font-size: 1.2rem; }
 }
 
 .grid {
