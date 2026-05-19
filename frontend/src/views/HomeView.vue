@@ -147,7 +147,7 @@
             <button
               type="button"
               class="scroll-cue"
-              aria-label="More below — scroll to the tools section"
+              aria-label="More below, scroll to the tools section"
               @click="scrollToTools"
             >
               <span class="scroll-cue-label">More below</span>
@@ -349,7 +349,7 @@
             <button
               type="button"
               class="scroll-cue steps-cue"
-              aria-label="How it works — see how to use the tools"
+              aria-label="How it works - see how to use the tools"
               @click="scrollToSection('how-it-works')"
             >
               <span class="scroll-cue-label">How it works</span>
@@ -372,72 +372,83 @@
       <section id="how-it-works" class="steps-section" aria-labelledby="steps-h2">
         <div class="section-inner">
           <h2 id="steps-h2" class="section-h2 scroll-reveal">How it works</h2>
-          <p class="section-lead scroll-reveal">Six ways to use the tool. No account, no login, no cost.</p>
+          <p class="section-lead scroll-reveal">Seven steps, from first look to final decision. No account, no login, no cost.</p>
           <div class="steps-table">
 
             <div class="step-row scroll-reveal" style="--reveal-delay:0s">
               <div class="step-tag-col">
-                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🔍</span></div>
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🗺️</span></div>
                 <span class="step-tag" aria-label="Step 01">01</span>
               </div>
               <div class="step-content">
-                <h3 class="step-title">Search or browse</h3>
-                <p class="step-body">Type a suburb name or postcode to go straight to an area. Or open the interactive map to browse all 79 Victorian council areas by rent, community life, health access, safety, or <GlossaryTerm term-key="seifa">SEIFA</GlossaryTerm> disadvantage.</p>
+                <h3 class="step-title">Start with the map</h3>
+                <p class="step-body">Open the map to colour Victoria by rent, community life, healthcare, safety or <GlossaryTerm term-key="seifa">SEIFA</GlossaryTerm> disadvantage. Areas are grouped by <GlossaryTerm term-key="lga">LGA</GlossaryTerm> (Victoria's 79 councils). Click any council to see the smaller <GlossaryTerm term-key="sa2">SA2</GlossaryTerm> neighbourhoods inside it. Useful early on, before you have a shortlist.</p>
               </div>
             </div>
 
-            <div class="step-row scroll-reveal" style="--reveal-delay:0.12s">
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.11s">
               <div class="step-tag-col">
                 <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">📋</span></div>
                 <span class="step-tag" aria-label="Step 02">02</span>
               </div>
               <div class="step-content">
-                <h3 class="step-title">See more insights on an area</h3>
-                <p class="step-body">Each area's insights page gives you a full picture: GP and hospital access, median weekly rent as a share of the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>, the <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>, aged-care places nearby, and recorded crime rates.</p>
+                <h3 class="step-title">Go deep on an area</h3>
+                <p class="step-body">Type a suburb name or postcode to open its insights page. It shows rent as a share of the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>, a <GlossaryTerm term-key="was">Wellbeing Access Score</GlossaryTerm>, the <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>, aged-care places nearby, hospital distance and recorded crime rates. All on one page, no clicking around.</p>
               </div>
             </div>
 
-            <div class="step-row scroll-reveal" style="--reveal-delay:0.24s">
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.22s">
               <div class="step-tag-col">
                 <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">💰</span></div>
                 <span class="step-tag" aria-label="Step 03">03</span>
               </div>
               <div class="step-content">
-                <h3 class="step-title">Check what you can afford</h3>
-                <p class="step-body">The Rent &amp; Budget tool lists every Victorian area sorted by affordability for your income. Adjust the <GlossaryTerm term-key="rent_share">rent share</GlossaryTerm> slider to filter areas that exceed your limit.</p>
+                <h3 class="step-title">Check if rent fits your budget</h3>
+                <p class="step-body">The Rent &amp; Budget tool ranks every Victorian area by how far the rent stretches on your income. The <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm> is pre-filled as a starting point; enter your own figure if you have other income. Use the <GlossaryTerm term-key="rent_share">rent share</GlossaryTerm> slider to hide areas that exceed your limit. Green means under 30% of income on rent, amber is 30 to 45%, red is over 45%.</p>
               </div>
             </div>
 
-            <div class="step-row scroll-reveal" style="--reveal-delay:0.36s">
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.33s">
               <div class="step-tag-col">
                 <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🏥</span></div>
                 <span class="step-tag" aria-label="Step 04">04</span>
               </div>
               <div class="step-content">
-                <h3 class="step-title">Find health services</h3>
-                <p class="step-body">The Healthcare Access finder shows GP-to-population ratios for every area and lets you filter by minimum doctor count, distance, or vacancy rate. Facility markers on the map show clinics, hospitals, pharmacies and aged-care centres. Data from the <GlossaryTerm term-key="nhsd">NHSD</GlossaryTerm> and <GlossaryTerm term-key="aihw">AIHW</GlossaryTerm>.</p>
+                <h3 class="step-title">Check healthcare access</h3>
+                <p class="step-body">The Healthcare Access finder shows how many GP clinics, hospitals, pharmacies and aged-care facilities are within range of each area. Filter by minimum GP count, distance or <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm> to narrow the list. Data comes from the <GlossaryTerm term-key="nhsd">NHSD</GlossaryTerm> and <GlossaryTerm term-key="aihw">AIHW</GlossaryTerm>, the sources health planners use.</p>
               </div>
             </div>
 
-            <div class="step-row scroll-reveal" style="--reveal-delay:0.48s">
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.44s">
               <div class="step-tag-col">
-                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">⇆</span></div>
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🤝</span></div>
                 <span class="step-tag" aria-label="Step 05">05</span>
               </div>
               <div class="step-content">
-                <h3 class="step-title">Compare areas side by side</h3>
-                <p class="step-body">Add up to 4 areas to your shortlist from any insights page, then open Compare to see them side by side across all measures. The <GlossaryTerm term-key="was">Wellbeing Access Score</GlossaryTerm>, <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>, <GlossaryTerm term-key="seifa">SEIFA</GlossaryTerm> and rent are all shown in one view.</p>
+                <h3 class="step-title">See how connected an area is</h3>
+                <p class="step-body">The Community Life page shows the <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm> for any area. It runs 0 to 100 and draws on volunteering rates from the <GlossaryTerm term-key="abs_census">ABS Census</GlossaryTerm>, the share of people living alone, nearby libraries and community venues, and how often public transport runs. Add a second or third area to compare scores side by side.</p>
               </div>
             </div>
 
-            <div class="step-row scroll-reveal" style="--reveal-delay:0.60s">
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.55s">
               <div class="step-tag-col">
-                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🤝</span></div>
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">⇆</span></div>
                 <span class="step-tag" aria-label="Step 06">06</span>
               </div>
               <div class="step-content">
-                <h3 class="step-title">Find support programs</h3>
-                <p class="step-body">The Renter Support finder lists financial help including <GlossaryTerm term-key="cra">Commonwealth Rent Assistance</GlossaryTerm>, housing options and community programs for older Victorians, filtered by eligibility and location.</p>
+                <h3 class="step-title">Compare your shortlist</h3>
+                <p class="step-body">Tap "Add to shortlist" on any insights page to save up to 4 areas, then open Compare. The table puts <GlossaryTerm term-key="was">Wellbeing Access Score</GlossaryTerm>, <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>, rent, GP count, aged-care places, safety and <GlossaryTerm term-key="seifa">SEIFA</GlossaryTerm> side by side. One overall winner is named at the top, with a breakdown of which area leads on healthcare, affordability, community and safety.</p>
+              </div>
+            </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.66s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🏠</span></div>
+                <span class="step-tag" aria-label="Step 07">07</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">Find support and take the next step</h3>
+                <p class="step-body">Two tools help with the next step. The <strong>Care Advisor</strong> is a short quiz that matches you to the right service: home care, residential care or respite, with a separate path for carers. The <strong>Renter Support</strong> finder lists programs for older Victorians, including <GlossaryTerm term-key="cra">Commonwealth Rent Assistance</GlossaryTerm>, bond loans and tenancy support, filtered by eligibility.</p>
               </div>
             </div>
 
@@ -545,7 +556,7 @@ const query        = ref('');
 const searched     = ref(false);
 const inputFocused = ref(false);
 
-// Carousel of 3 sample areas — one good fit, one mid, one tight.
+// Carousel of 3 sample areas: one good fit, one mid, one tight.
 // Data is fetched live from the API so scores always match the dashboard.
 const carouselIdx = ref(0);
 
@@ -563,7 +574,7 @@ function scoreClass(score) {
 }
 
 function formatPopulation(n) {
-  if (!n) return '—';
+  if (!n) return '--';
   return Number(n).toLocaleString();
 }
 
@@ -583,8 +594,8 @@ const sampleAreas = ref(SAMPLE_CONFIGS.map(c => ({
   rent:     null,
   rentScore: null, rentClass: 'muted',
   ccsScore:  null, ccsClass:  'muted',
-  gps:      '—',
-  pop65:    '—',
+  gps:      '--',
+  pop65:    '--',
 })));
 
 async function loadCarouselArea(index) {
@@ -603,7 +614,7 @@ async function loadCarouselArea(index) {
       rentClass: scoreClass(data.rent_affordability_score),
       ccsScore:  data.community_score,
       ccsClass:  scoreClass(data.community_score),
-      gps:       data.gp_count != null ? String(data.gp_count) : '—',
+      gps:       data.gp_count != null ? String(data.gp_count) : '--',
       pop65:     formatPopulation(data.population_65_plus),
     };
   } catch {
@@ -1342,7 +1353,7 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 .carousel-dot.active { background: var(--black); }
 .carousel-dot:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
 
-/* Photo header — gradient-based, no image dependency */
+/* Photo header - gradient-based, no image dependency */
 .what-photo-header {
   height: 100px;
   position: relative;
@@ -1791,9 +1802,9 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 }
 
 /* ── 2 + 3 + 2 bento grid ────────────────────────────────────────────────
-   Row 1: 2 wide cards (each span 3 of 6 cols) — the two most-used tools
-   Row 2: 3 regular cards (each span 2 of 6 cols) — secondary tools
-   Row 3: 2 wide cards (each span 3 of 6 cols) — support + care
+   Row 1: 2 wide cards (each span 3 of 6 cols) - the two most-used tools
+   Row 2: 3 regular cards (each span 2 of 6 cols) - secondary tools
+   Row 3: 2 wide cards (each span 3 of 6 cols) - support + care
    No orphan, intentional hierarchy, varied rhythm without odd sizes. */
 .tools-grid {
   display: grid;
@@ -2310,7 +2321,7 @@ function scrollToTools() { scrollToSection('explore-tools'); }
   .tools-section,
   .sources-section { padding: 64px 0; }
 
-  /* Single column on mobile — reset all column spans */
+  /* Single column on mobile - reset all column spans */
   .tools-grid              { grid-template-columns: 1fr; gap: 12px; margin-top: 28px; }
   .tool-card:nth-child(n)  { grid-column: span 1; }
   /* Reset wide-card icon sizes back to standard on mobile */

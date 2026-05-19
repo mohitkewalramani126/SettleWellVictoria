@@ -236,7 +236,7 @@ watch(searchQuery, (val) => {
 function addArea(code, name) {
   if (shortlist.isFull.value && !shortlist.has(code)) return;
   shortlist.add(code, name);
-  // Leave results open — user may want to add a second area right away.
+  // Leave results open - user may want to add a second area right away.
 }
 
 function clearSearch() {

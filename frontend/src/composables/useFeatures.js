@@ -1,7 +1,7 @@
 // Single source of truth for the global feature set. Used by:
-//   AppNavbar  — desktop mega-menu + mobile drawer
-//   HomeView   — tools strip and priority cards
-//   AreaDashboardView — contextual SA2 links
+//   AppNavbar  - desktop mega-menu + mobile drawer
+//   HomeView   - tools strip and priority cards
+//   AreaDashboardView - contextual SA2 links
 //
 // SA2-contextual pages can pass an `sa2Code` so route params land on
 // the user's current area where it makes sense.

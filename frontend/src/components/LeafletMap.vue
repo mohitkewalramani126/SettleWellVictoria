@@ -142,7 +142,7 @@ const CLUSTER_PALETTE = ['#2D4B8E', '#2B5420', '#A05010', '#7A2C1E', '#5C4030'];
 // worst (Very High) to best (Minimal). Mirrors the main brand PALETTE
 // brick-to-teal sweep. Keys MUST match the priority_category strings
 // Mohit's pipeline writes to the DB ('Very High' / 'High' / 'Medium' /
-// 'Low' / 'Minimal') — case-sensitive lookup or the polygons fall
+// 'Low' / 'Minimal') - case-sensitive lookup or the polygons fall
 // back to the no-data fill and the layer renders colour-less.
 const PRESSURE_COLORS = {
   'Very High': '#8E1C14',

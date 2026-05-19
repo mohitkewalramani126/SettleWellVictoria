@@ -57,7 +57,7 @@ const groups = [
   {
     label: 'Community',
     options: [
-      { key: 'isolation', label: 'Connectedness', hint: 'Community Connectedness Score — volunteers, venues, transport' },
+      { key: 'isolation', label: 'Connectedness', hint: 'Community Connectedness Score - volunteers, venues, transport' },
       { key: 'clusters',  label: 'Area types',    hint: 'Areas grouped by overall wellbeing and community profile' },
     ],
   },

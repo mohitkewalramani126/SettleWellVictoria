@@ -184,6 +184,12 @@
           <ul class="mobile-menu-list">
             <li v-for="tool in group.tools" :key="tool.key">
               <RouterLink :to="tool.to" class="mobile-menu-link" :class="{ active: isActive(tool) }" @click="closeMenu">
+                <span
+                  class="mobile-tool-icon"
+                  aria-hidden="true"
+                  v-html="tool.icon"
+                  :style="!isActive(tool) ? { background: tool.light, borderColor: tool.accent + '55', color: tool.accent } : {}"
+                ></span>
                 <span class="mobile-link-text">
                   <span class="mobile-link-title">{{ tool.label }}</span>
                   <span class="mobile-link-desc">{{ tool.description }}</span>
@@ -417,7 +423,7 @@ onUnmounted(() => {
 .primary-nav {
   display: flex;
   align-items: center;
-  /* No position:relative — mega-panel positions relative to the navbar
+  /* No position:relative - mega-panel positions relative to the navbar
      (position:sticky) so left:50% centers on the full viewport width. */
 }
 
@@ -442,7 +448,7 @@ onUnmounted(() => {
 .mega-wrap.is-open .chevron,
 .mega-wrap:hover .chevron { transform: rotate(180deg); }
 
-/* ── Mega-menu (CSS hover — no JS timers) ──────────────────────────────────── */
+/* ── Mega-menu (CSS hover - no JS timers) ──────────────────────────────────── */
 .mega-wrap { position: static; }
 
 .mega-panel {
@@ -462,7 +468,7 @@ onUnmounted(() => {
   gap: 0;
   z-index: 200;
   overflow: hidden;
-  /* Hidden by default — shown by CSS hover or .is-open class */
+  /* Hidden by default - shown by CSS hover or .is-open class */
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -670,7 +676,7 @@ onUnmounted(() => {
 }
 .mobile-menu-list { list-style: none; padding: 0 0 6px; margin: 0; }
 .mobile-menu-link {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; gap: 12px; justify-content: space-between;
   padding: 13px 24px;
   font-family: 'Source Sans 3', system-ui, sans-serif;
   font-size: 0.95rem; font-weight: 600; color: #181410;
@@ -683,11 +689,22 @@ onUnmounted(() => {
 .mobile-menu-link.active { background: #181410; color: #FFFFFF; }
 .mobile-menu-link.active .mobile-arrow { color: #FFFFFF; }
 .mobile-menu-link:focus-visible { outline: 2px solid #BE3B1C; outline-offset: -2px; background: #F2EDE7; }
-.mobile-arrow { color: #706B67; font-size: 0.9rem; flex-shrink: 0; }
-.mobile-link-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mobile-arrow { color: #706B67; font-size: 0.9rem; flex-shrink: 0; margin-left: auto; }
+.mobile-link-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .mobile-link-title { font-weight: 700; }
 .mobile-link-desc { font-size: 0.79rem; font-weight: 400; color: #706B67; line-height: 1.4; }
 .mobile-menu-link.active .mobile-link-desc { color: rgba(255,255,255,0.7); }
+.mobile-tool-icon {
+  width: 32px; height: 32px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid #E0DAD4; border-radius: 7px;
+}
+.mobile-tool-icon :deep(svg) { width: 17px; height: 17px; display: block; }
+.mobile-menu-link.active .mobile-tool-icon {
+  background: rgba(255,255,255,0.15) !important;
+  border-color: rgba(255,255,255,0.25) !important;
+  color: #FFFFFF !important;
+}
 
 /* ── Backdrop ──────────────────────────────────────────────────────────────── */
 .mobile-backdrop {

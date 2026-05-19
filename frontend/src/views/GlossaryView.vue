@@ -2,7 +2,7 @@
   Full glossary listing. Every term defined in useGlossary.js renders
   here. The popover component links here with a hash like
   #term-sa2 so the user lands on the right card. Keep this view
-  scannable — older readers should be able to skim the bold labels and
+  scannable - older readers should be able to skim the bold labels and
   decide whether to read the longer body.
 -->
 <template>
