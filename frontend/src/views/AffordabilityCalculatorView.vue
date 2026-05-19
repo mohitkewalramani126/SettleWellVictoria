@@ -255,7 +255,7 @@
                   </p>
                 </div>
                 <div class="rent">
-                  <span class="rent-num">{{ formatCurrency(r.median_weekly_rent) }}</span>
+                  <span class="rent-num">{{ formatCurrency(r.median_weekly_rent) }}<span class="rent-pw">/wk</span></span>
                   <span class="rent-sub">{{ r.rent_to_income_pct }}% of income</span>
                   <span class="rent-vac" v-if="r.vacancy_rate != null">
                     {{ formatVacancy(r.vacancy_rate) }} vacancy
@@ -1237,6 +1237,13 @@ h1 {
   font-size: 1.15rem;
   color: var(--black);
   font-variant-numeric: tabular-nums;
+}
+.rent-pw {
+  font-size: 0.62em;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  margin-left: 1px;
 }
 .rent-sub {
   font-size: 0.78rem;
