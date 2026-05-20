@@ -661,37 +661,15 @@ h1 {
   display: grid;
   grid-template-columns: minmax(300px, 380px) 1fr;
   gap: 32px;
-  align-items: start;
 }
 
 .form-col {
   position: sticky;
   top: 88px;
-  /* Cap the sticky column to its own sticky region. Without this, a
-     form taller than viewport-88px breaks sticky positioning: the
-     whole page has to scroll past the form before the results column
-     can move independently. That's the "scroll through all 25 rows
-     before the left panel reacts" trap. With max-height + overflow,
-     the form becomes its own scrollable strip, so the user can pan
-     between inputs and results without first scrolling 25 suburbs. */
-  /* vh first as a fallback; dvh tracks the visible viewport on iOS
-     Safari so the sticky form column doesn't get cropped when the
-     URL bar collapses. */
-  max-height: calc(100vh - 88px - 24px);
-  max-height: calc(100dvh - 88px - 24px);
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  /* Bring the scroll-snap a bit inside so the focus rings on form
-     fields aren't clipped by the overflow container. */
-  padding-right: 6px;
 }
-/* Thin scrollbar matching the brand neutrals, only on browsers
-   that honour the custom scrollbar pseudo. */
-.form-col::-webkit-scrollbar         { width: 8px; }
-.form-col::-webkit-scrollbar-thumb   { background: var(--border); border-radius: 4px; }
-.form-col::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
 .meta-card {
   background: #FFFFFF;
@@ -1287,7 +1265,7 @@ h1 {
 
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
-  .form-col { position: static; }
+  .form-col { position: static; max-height: none; overflow-y: visible; padding-right: 0; }
 }
 
 @media (max-width: 640px) {
