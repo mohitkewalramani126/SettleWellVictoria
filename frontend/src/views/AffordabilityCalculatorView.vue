@@ -23,19 +23,8 @@
         <span class="hero-rule anim-rule" aria-hidden="true"></span>
         <h1 class="anim-h1">Best fits for your income</h1>
         <p class="lede anim-lede">
-          Enter a weekly income or use the
-          <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>
-          default. Every Victorian area appears in the list, ordered so
-          the cheapest
-          <GlossaryTerm term-key="rent_share">rent (as a share of your income)</GlossaryTerm>
-          lands first. Use the filter under the results to narrow down.
-          Age Pension default is sourced from
-          <a
-            href="https://www.servicesaustralia.gov.au/how-much-age-pension-you-can-get"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="ext-link"
-          >Services Australia<span class="ext-icon" aria-hidden="true">↗</span></a>.
+          Every Victorian area, sorted by how far the rent stretches.
+          Enter your own income, or use the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm> default.
         </p>
       </header>
 
@@ -72,8 +61,8 @@
             <p class="state-head">Pick a budget to start</p>
             <p class="state-body">
               Defaults are loaded - hit "Find areas in budget" to see
-              which Victorian SA2s have a median rent inside your share
-              of the Age Pension.
+              which Victorian <GlossaryTerm term-key="sa2">SA2</GlossaryTerm>s have a median rent inside your <GlossaryTerm term-key="rent_share">rent share</GlossaryTerm>
+              of the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>.
             </p>
           </div>
 
@@ -189,10 +178,10 @@
                   <button
                     type="button"
                     class="picker-open"
-                    :aria-label="`Open ${r.sa2_name} dashboard`"
+                    :aria-label="`More insights on ${r.sa2_name}`"
                     @click="goToArea(r.sa2_code)"
                   >
-                    Open dashboard
+                    More insights
                     <span class="picker-arrow" aria-hidden="true">→</span>
                   </button>
                 </li>
@@ -266,7 +255,7 @@
                   </p>
                 </div>
                 <div class="rent">
-                  <span class="rent-num">{{ formatCurrency(r.median_weekly_rent) }}</span>
+                  <span class="rent-num">{{ formatCurrency(r.median_weekly_rent) }}<span class="rent-pw">/wk</span></span>
                   <span class="rent-sub">{{ r.rent_to_income_pct }}% of income</span>
                   <span class="rent-vac" v-if="r.vacancy_rate != null">
                     {{ formatVacancy(r.vacancy_rate) }} vacancy
@@ -368,11 +357,11 @@
 <script setup>
 import { computed, ref, onMounted, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
-import AppNavbar from '../components/AppNavbar.vue';
+import AppNavbar    from '../components/AppNavbar.vue';
+import GlossaryTerm from '../components/GlossaryTerm.vue';
 import AppFooter from '../components/AppFooter.vue';
 import AppSkeleton from '../components/AppSkeleton.vue';
 import AffordabilityForm from '../components/AffordabilityForm.vue';
-import GlossaryTerm from '../components/GlossaryTerm.vue';
 import NextStepsRow from '../components/NextStepsRow.vue';
 import { useScrollReveal } from '../composables/useScrollReveal';
 import api from '../services/api';
@@ -1248,6 +1237,13 @@ h1 {
   font-size: 1.15rem;
   color: var(--black);
   font-variant-numeric: tabular-nums;
+}
+.rent-pw {
+  font-size: 0.62em;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  margin-left: 1px;
 }
 .rent-sub {
   font-size: 0.78rem;

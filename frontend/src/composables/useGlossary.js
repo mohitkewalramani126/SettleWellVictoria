@@ -136,17 +136,16 @@ export const GLOSSARY_TERMS = {
   },
 
   future_demand: {
-    label: 'Future Demand',
+    label: 'Future Health Needs',
     short:
-      'A 2026 forecast of pressure on GPs, hospitals, aged care and ' +
-      'pharmacies, based on projected over-65 population growth.',
+      'A 2026 forecast of where health services may face higher demand, ' +
+      'based on projected over-65 population growth.',
     long:
-      'The Future Demand layer is a 2026 forecast of pressure on health ' +
-      'services. Built in-house from an ensemble model using Extra Trees, ' +
-      'Random Forest and Gradient Boosting. Categories are Very High, High, ' +
-      'Moderate and Low, based on projected over-65 ' +
-      'population growth and current service capacity per 1,000 elderly ' +
-      'residents.',
+      'The Future Health Needs layer shows where GPs, hospitals, aged care ' +
+      'and pharmacies are likely to face more pressure by 2026. Built from ' +
+      'an in-house model using projected over-65 population growth and current ' +
+      'service capacity per 1,000 elderly residents. Categories are ' +
+      'Very High, High, Moderate and Low.',
   },
 
   abs_census: {

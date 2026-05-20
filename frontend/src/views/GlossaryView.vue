@@ -2,7 +2,7 @@
   Full glossary listing. Every term defined in useGlossary.js renders
   here. The popover component links here with a hash like
   #term-sa2 so the user lands on the right card. Keep this view
-  scannable — older readers should be able to skim the bold labels and
+  scannable - older readers should be able to skim the bold labels and
   decide whether to read the longer body.
 -->
 <template>
@@ -67,7 +67,7 @@
 
       <NextStepsRow :links="[
         { label: 'Open the map', body: 'See every Victorian area at a glance', icon: '◎', accent: 'blue', to: { name: 'map' } },
-        { label: 'Compare areas', body: 'Put 2-4 suburbs side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+        { label: 'Compare areas', body: 'Put 2-4 areas side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
         { label: 'Find rent help', body: 'Programs for older Victorian renters', icon: '$', accent: 'green', to: { name: 'renter-support' } },
       ]" />
     </main>

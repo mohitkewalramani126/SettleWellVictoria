@@ -2,26 +2,48 @@
   Toggle button used on Area Dashboard (and anywhere we want to let
   the user add the currently-viewed SA2 to the compare shortlist).
   States: not in list (action: add) / in list (action: remove) / list
-  full and not in (disabled with a count tooltip).
+  full and not in (disabled with count).
+
+  When this area is in the shortlist, a contextual chip appears below
+  the button guiding the user to the next step: compare if count >= 2,
+  or a soft hint to add one more if count === 1.
 -->
 <template>
-  <button
-    type="button"
-    class="shortlist-btn"
-    :class="{ 'is-active': inList, 'is-disabled': disabled }"
-    :disabled="disabled"
-    :aria-pressed="String(inList)"
-    :aria-label="ariaLabel"
-    @click="onClick"
-  >
-    <span class="icon" aria-hidden="true">{{ inList ? '✓' : '+' }}</span>
-    <span class="label">{{ buttonLabel }}</span>
-    <span class="count">({{ shortlist.count.value }}/{{ shortlist.MAX_CODES }})</span>
-  </button>
+  <div class="shortlist-wrap">
+    <button
+      type="button"
+      class="shortlist-btn"
+      :class="{ 'is-active': inList, 'is-disabled': disabled }"
+      :disabled="disabled"
+      :aria-pressed="String(inList)"
+      :aria-label="ariaLabel"
+      @click="onClick"
+    >
+      <span class="icon" aria-hidden="true">{{ inList ? '✓' : '+' }}</span>
+      <span class="label">{{ buttonLabel }}</span>
+      <span class="count">({{ shortlist.count.value }}/{{ shortlist.MAX_CODES }})</span>
+    </button>
+
+    <transition name="nudge">
+      <div v-if="inList" class="next-nudge" aria-live="polite">
+        <RouterLink
+          v-if="shortlist.canCompare.value"
+          :to="{ name: 'compare' }"
+          class="nudge-link"
+        >
+          Compare your saved areas →
+        </RouterLink>
+        <span v-else class="nudge-hint">
+          Add one more area to start comparing.
+        </span>
+      </div>
+    </transition>
+  </div>
 </template>
 
 <script setup>
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import { useShortlist } from '../composables/useShortlist';
 
 const props = defineProps({
@@ -35,7 +57,7 @@ const inList   = computed(() => shortlist.has(props.sa2Code));
 const disabled = computed(() => !inList.value && shortlist.isFull.value);
 
 const buttonLabel = computed(() => {
-  if (inList.value) return 'In shortlist';
+  if (inList.value) return 'Saved to shortlist';
   if (disabled.value) return 'Shortlist full';
   return 'Add to shortlist';
 });
@@ -49,13 +71,18 @@ const ariaLabel = computed(() => {
 
 function onClick() {
   if (disabled.value) return;
-  // Pass the suburb name through so the drawer never falls back to
-  // showing the bare SA2 code.
   shortlist.toggle(props.sa2Code, props.sa2Name);
 }
 </script>
 
 <style scoped>
+.shortlist-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .shortlist-btn {
   display: inline-flex;
   align-items: center;
@@ -121,4 +148,36 @@ function onClick() {
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
+
+/* Contextual next-step chip */
+.next-nudge {
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 0.88rem;
+}
+
+.nudge-link {
+  display: inline-block;
+  color: #2B5420;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  padding: 2px 0;
+  border-radius: 2px;
+}
+.nudge-link:hover { color: #BE3B1C; }
+.nudge-link:focus-visible {
+  outline: 2px solid #BE3B1C;
+  outline-offset: 2px;
+}
+
+.nudge-hint {
+  color: #706B67;
+  font-style: italic;
+}
+
+/* Slide-down transition */
+.nudge-enter-active { transition: opacity 0.2s ease, transform 0.2s ease; }
+.nudge-leave-active { transition: opacity 0.15s ease; }
+.nudge-enter-from   { opacity: 0; transform: translateY(-4px); }
+.nudge-leave-to     { opacity: 0; }
 </style>
