@@ -12,6 +12,8 @@ const router = createRouter({
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition;
     if (to.hash)       return { el: to.hash, top: 96, behavior: 'smooth' };
+    // Same route, only query params changed (e.g. map layer switch) - stay put.
+    if (from && to.name === from.name && to.path === from.path) return false;
     return { top: 0, left: 0 };
   },
   routes: [
