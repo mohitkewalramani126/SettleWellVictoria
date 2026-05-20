@@ -376,7 +376,7 @@
               </div>
               <div class="step-content">
                 <h3 class="step-title">Start with the map</h3>
-                <p class="step-body">Open the map to colour Victoria by rent, community life, healthcare, safety or <GlossaryTerm term-key="seifa">SEIFA</GlossaryTerm> disadvantage. Areas are grouped by <GlossaryTerm term-key="lga">LGA</GlossaryTerm> (Victoria's 79 councils). Click any council to see the smaller <GlossaryTerm term-key="sa2">SA2</GlossaryTerm> neighbourhoods inside it. Useful early on, before you have a shortlist.</p>
+                <p class="step-body">The map shows all of Victoria shaded from red to green. Pick a topic - rent, healthcare, community life or safety - and the shading updates to show which areas score well and which don't. Click any area that looks promising to open its details.</p>
                 <RouterLink :to="{ name: 'map' }" class="step-link">Open the map <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
@@ -387,8 +387,8 @@
                 <span class="step-tag" aria-label="Step 02">02</span>
               </div>
               <div class="step-content">
-                <h3 class="step-title">Go deep on an area</h3>
-                <p class="step-body">Type a suburb name or postcode to open its insights page. It shows rent as a share of the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>, a <GlossaryTerm term-key="was">Wellbeing Access Score</GlossaryTerm>, the <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>, aged-care places nearby, hospital distance and recorded crime rates. All on one page, no clicking around.</p>
+                <h3 class="step-title">Open an area's full picture</h3>
+                <p class="step-body">Type a suburb or postcode in the search bar above to open that area's page. It shows what rent typically costs as a share of the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>, how good healthcare access is, how connected the community is and what crime rates look like. Green, amber and red make it easy to see at a glance where an area is strong or weak.</p>
                 <button type="button" class="step-link" @click="scrollToSearch">Search for an area <span class="step-link-arrow" aria-hidden="true">↑</span></button>
               </div>
             </div>
@@ -400,7 +400,7 @@
               </div>
               <div class="step-content">
                 <h3 class="step-title">Check if rent fits your budget</h3>
-                <p class="step-body">The Rent &amp; Budget tool ranks every Victorian area by how far the rent stretches on your income. The <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm> is pre-filled as a starting point; enter your own figure if you have other income. Use the <GlossaryTerm term-key="rent_share">rent share</GlossaryTerm> slider to hide areas that exceed your limit. Green means under 30% of income on rent, amber is 30 to 45%, red is over 45%.</p>
+                <p class="step-body">Enter your weekly income and the tool ranks every Victorian area by how far rent stretches. The <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm> is the default starting point. Each result is colour-coded: green means rent is under 30% of income (manageable), amber is 30 to 45% (a stretch), red is over 45% (housing stress). Use the slider to hide the red ones.</p>
                 <RouterLink :to="{ name: 'affordability' }" class="step-link">Check rent and budget <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
@@ -412,7 +412,7 @@
               </div>
               <div class="step-content">
                 <h3 class="step-title">Check healthcare access</h3>
-                <p class="step-body">The Healthcare Access finder shows how many GP clinics, hospitals, pharmacies and aged-care facilities are within range of each area. Filter by minimum GP count, distance or <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm> to narrow the list. Data comes from the <GlossaryTerm term-key="nhsd">NHSD</GlossaryTerm> and <GlossaryTerm term-key="aihw">AIHW</GlossaryTerm>, the sources health planners use.</p>
+                <p class="step-body">Lists every area with a count of GP clinics, hospitals, pharmacies and aged-care places within a set distance. Set a minimum number of doctors and a maximum travel distance to filter the list down to areas that would actually work for you.</p>
                 <RouterLink :to="{ name: 'health-gap' }" class="step-link">Find healthcare access <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
@@ -424,7 +424,7 @@
               </div>
               <div class="step-content">
                 <h3 class="step-title">See how connected an area is</h3>
-                <p class="step-body">The Community Life page shows the <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm> for any area. It runs 0 to 100 and draws on volunteering rates from the <GlossaryTerm term-key="abs_census">ABS Census</GlossaryTerm>, the share of people living alone, nearby libraries and community venues, and how often public transport runs. Add a second or third area to compare scores side by side.</p>
+                <p class="step-body">The <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm> runs 0 to 100 and reflects how socially supported people tend to feel. A higher score means more people volunteer locally, more community spaces nearby and better public transport. You can add a second area to compare scores directly.</p>
                 <RouterLink :to="{ name: 'isolation' }" class="step-link">See community life <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
@@ -436,7 +436,7 @@
               </div>
               <div class="step-content">
                 <h3 class="step-title">Compare your shortlist</h3>
-                <p class="step-body">Tap "Add to shortlist" on any insights page to save up to 4 areas, then open Compare. The table puts <GlossaryTerm term-key="was">Wellbeing Access Score</GlossaryTerm>, <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm>, rent, GP count, aged-care places, safety and <GlossaryTerm term-key="seifa">SEIFA</GlossaryTerm> side by side. One overall winner is named at the top, with a breakdown of which area leads on healthcare, affordability, community and safety.</p>
+                <p class="step-body">As you browse, tap "Add to shortlist" on any area. Once you have 2 to 4 saved, open Compare to see them next to each other. Rent, healthcare, community and safety all sit in one table so you can spot the differences quickly. An overall winner is called at the top.</p>
                 <RouterLink :to="{ name: 'compare' }" class="step-link">Compare areas <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
@@ -447,8 +447,8 @@
                 <span class="step-tag" aria-label="Step 07">07</span>
               </div>
               <div class="step-content">
-                <h3 class="step-title">Find support and take the next step</h3>
-                <p class="step-body">Two tools help with the next step. The <strong>Care Advisor</strong> is a short quiz that matches you to the right service: home care, residential care or respite, with a separate path for carers. The <strong>Renter Support</strong> finder lists programs for older Victorians, including <GlossaryTerm term-key="cra">Commonwealth Rent Assistance</GlossaryTerm>, bond loans and tenancy support, filtered by eligibility.</p>
+                <h3 class="step-title">Get help with the next step</h3>
+                <p class="step-body">The <strong>Care Advisor</strong> asks a few short questions and tells you which type of care fits your situation: home help, residential care or respite, with a separate path for carers. The <strong>Renter Support</strong> finder shows what financial help you may be able to access, including <GlossaryTerm term-key="cra">Commonwealth Rent Assistance</GlossaryTerm> and bond loan schemes.</p>
                 <div class="step-links">
                   <RouterLink :to="{ name: 'care-navigator' }" class="step-link">Care Advisor <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
                   <RouterLink :to="{ name: 'renter-support' }" class="step-link">Renter Support <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
