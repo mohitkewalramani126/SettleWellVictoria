@@ -157,15 +157,6 @@ export const GLOSSARY_TERMS = {
       "site come from the 2021 Census.",
   },
 
-  aihw: {
-    label: 'AIHW',
-    title: 'Australian Institute of Health and Welfare',
-    short:
-      'Federal agency that publishes data on hospital activity, health ' +
-      'service use and aged-care outcomes. Most of the healthcare ' +
-      'figures on the site come from the AIHW 2024 release.',
-  },
-
   dffh: {
     label: 'DFFH',
     title: 'Department of Families, Fairness and Housing (Victoria)',

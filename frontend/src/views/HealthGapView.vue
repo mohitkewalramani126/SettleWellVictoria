@@ -30,8 +30,7 @@
           across services to find areas that hit a minimum on each.
           Counts come from the
           <GlossaryTerm term-key="nhsd">National Health Services Directory</GlossaryTerm>;
-          aged-care places from
-          <GlossaryTerm term-key="aihw">AIHW</GlossaryTerm>.
+          aged-care places from GEN Aged Care.
         </p>
       </header>
 

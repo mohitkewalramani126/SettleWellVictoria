@@ -37,7 +37,7 @@
 
       <p class="footer-copy">
         Built for Victorians planning their next move.
-        Data from ABS 2021, DFFH 2025, AIHW 2024, the National Health Services Directory and Crime Statistics Agency Victoria.
+        Data from ABS 2021, DFFH 2025, GEN Aged Care, the National Health Services Directory and Crime Statistics Agency Victoria.
       </p>
       <p class="footer-legal">
         General information only. Not financial or medical advice.
