@@ -109,7 +109,7 @@
                 class="item-link"
                 :to="{ name: 'area', params: { sa2_code: code } }"
                 @click="$emit('close')"
-              >Open</RouterLink>
+              >More insights</RouterLink>
               <button
                 type="button"
                 class="item-remove"
@@ -121,23 +121,25 @@
         </ul>
 
         <div v-else class="empty">
-          <p class="empty-head">Nothing added yet.</p>
+          <p class="empty-head">No areas saved yet.</p>
           <p class="empty-body">
-            Search above to add areas, or open a suburb dashboard and
-            tap "Add to shortlist".
+            Search above to add areas, or open any area's insights page
+            and tap "Add to shortlist".
           </p>
         </div>
 
         <footer class="drawer-foot">
           <RouterLink
+            v-if="shortlist.canCompare.value"
             class="btn-primary"
-            :class="{ 'is-disabled': !shortlist.canCompare.value }"
-            :to="shortlist.canCompare.value ? { name: 'compare' } : ''"
-            :aria-disabled="!shortlist.canCompare.value"
+            :to="{ name: 'compare' }"
             @click="onCompareClick"
           >
-            Compare {{ shortlist.count.value }} {{ shortlist.count.value === 1 ? 'area' : 'areas' }}
+            Compare your saved areas →
           </RouterLink>
+          <p v-else-if="shortlist.count.value === 1" class="one-area-hint">
+            Add one more area to start comparing.
+          </p>
           <button
             v-if="shortlist.count.value > 0"
             type="button"
@@ -234,7 +236,7 @@ watch(searchQuery, (val) => {
 function addArea(code, name) {
   if (shortlist.isFull.value && !shortlist.has(code)) return;
   shortlist.add(code, name);
-  // Leave results open — user may want to add a second area right away.
+  // Leave results open - user may want to add a second area right away.
 }
 
 function clearSearch() {
@@ -430,6 +432,14 @@ watch(() => props.open, (isOpen) => {
 }
 .btn-text:hover { color: #BE3B1C; border-color: #BE3B1C; }
 .btn-text:focus-visible { outline: 3px solid #BE3B1C; outline-offset: 2px; }
+
+.one-area-hint {
+  font-size: 0.84rem;
+  color: #706B67;
+  font-style: italic;
+  margin: 0;
+  align-self: center;
+}
 
 /* ── Drawer search ────────────────────────────────────────────────────────── */
 .drawer-search {

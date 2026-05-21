@@ -77,7 +77,7 @@ export function useShortlist() {
     if (!has(code)) return;
     codes.value = codes.value.filter(c => c !== code);
     persistCodes(codes.value);
-    // Drop the cached name too — it's tied to the membership.
+    // Drop the cached name too - it's tied to the membership.
     if (names.value[code]) {
       const next = { ...names.value };
       delete next[code];

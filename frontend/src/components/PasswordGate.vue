@@ -75,7 +75,7 @@
       </form>
 
       <p class="gate-footnote anim-5">
-        Public data from the Australian Bureau of Statistics, AIHW, DFFH
+        Public data from the Australian Bureau of Statistics, GEN Aged Care, DFFH
         and Crime Statistics Agency Victoria.
       </p>
 
@@ -137,7 +137,7 @@ function attemptUnlock() {
 }
 
 /* =====================================================================
-   Background layer 1 — slow-drifting warm gradient mesh
+   Background layer 1 - slow-drifting warm gradient mesh
    ===================================================================== */
 .gate-mesh {
   position: absolute;
@@ -159,7 +159,7 @@ function attemptUnlock() {
 }
 
 /* =====================================================================
-   Background layer 2 — topographic contour lines, CSS-only
+   Background layer 2 - topographic contour lines, CSS-only
    ===================================================================== */
 .gate-topo {
   position: absolute;
@@ -185,7 +185,7 @@ function attemptUnlock() {
 }
 
 /* =====================================================================
-   Background layer 3 — vignette to settle the eye on the stage
+   Background layer 3 - vignette to settle the eye on the stage
    ===================================================================== */
 .gate-vignette {
   position: absolute;
@@ -222,7 +222,7 @@ function attemptUnlock() {
 }
 
 /* =====================================================================
-   Stage (no card chrome — content sits directly on the backdrop)
+   Stage (no card chrome - content sits directly on the backdrop)
    ===================================================================== */
 .gate-stage {
   position: relative;
@@ -237,7 +237,7 @@ function attemptUnlock() {
 }
 
 /* =====================================================================
-   Logo — no box, sits directly on the backdrop with a warm glow
+   Logo - no box, sits directly on the backdrop with a warm glow
    ===================================================================== */
 .gate-logo-wrap {
   position: relative;
@@ -450,7 +450,7 @@ function attemptUnlock() {
 }
 
 /* =====================================================================
-   Entry animations — staggered fade-up
+   Entry animations - staggered fade-up
    ===================================================================== */
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(14px); }

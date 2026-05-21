@@ -113,7 +113,7 @@
     <footer class="data-footer">
       <p class="data-source">
         <strong>Sources.</strong> Facility counts: National Health Services Directory, current snapshot.
-        Aged-care places: AIHW GEN data, 2024 release.
+        Aged-care places: GEN Aged Care, 2024 release.
         Population aged 65+: ABS Census 2021.
       </p>
       <p class="data-source muted">

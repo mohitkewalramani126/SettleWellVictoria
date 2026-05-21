@@ -147,7 +147,7 @@
           :show-bar="true"
           :show-denom="true"
           icon="🏠"
-          info-text="How we score rent affordability: We take the median weekly rent in this area and divide it by the current single Age Pension rate (sourced from Services Australia). A score of 100 means rent is 25% or less of the pension, which is very manageable. A score of 0 means rent takes 85% or more, which is serious financial pressure. The Rent &amp; Budget tool on this site lets you adjust the income to match your own situation."
+          info-text="Scores run from 0 to 100. A higher score means this area is more affordable compared to the rest of Victoria - 70 or above means it's in the top 30% statewide. Use the Rent &amp; Budget tool to adjust for your own income."
         />
 
         <MetricCard
@@ -158,7 +158,7 @@
           :show-bar="true"
           :show-denom="true"
           icon="🤝"
-          info-text="How we score community connections: This score (0 to 100) combines four things: how many locals volunteer (25%), the share of people living alone (20%), how many community venues like libraries and sports clubs are nearby (35%), and access to public transport (20%). A score of 70 means this area ranks higher than 70 out of 100 Victorian areas for community life. Open the Community Life tab to see the full breakdown."
+          info-text="Scores run from 0 to 100. A higher score means stronger community connections - more volunteers, more local venues, better public transport. A score of 70 means this area ranks above 70% of Victorian areas for community life."
         />
 
       </div>
@@ -256,35 +256,25 @@
         <div class="compare-cta-text">
           <span class="compare-cta-label">Compare with another area</span>
           <span class="compare-cta-hint">
-            See how {{ area.sa2_name }} stacks up on community connectedness,
+            See how {{ area.sa2_name }} compares on community connectedness,
             volunteering rates and transport against any other Victorian area.
           </span>
         </div>
         <span class="compare-cta-arrow" aria-hidden="true">→</span>
       </RouterLink>
 
-      <!-- Context note - tells the user what the scores actually mean -->
-      <div class="context-box anim-4">
-        <p class="context-heading">How to read these scores</p>
-        <p class="context-body">
-          Scores run from 0 to 100 and compare this area against all other Victorian
-          <GlossaryTerm term-key="sa2">SA2</GlossaryTerm> regions.
-          A score of 70 means this area sits in the top 30% statewide for that measure.
-          All figures come from
-          <GlossaryTerm term-key="abs_census">ABS Census 2021</GlossaryTerm>,
-          <GlossaryTerm term-key="aihw">AIHW 2024</GlossaryTerm>,
-          <GlossaryTerm term-key="dffh">DFFH 2025</GlossaryTerm> and the
-          <GlossaryTerm term-key="nhsd">National Health Services Directory</GlossaryTerm>.
-        </p>
-      </div>
-
       <p class="source-note">
-        ABS Census 2021 · AIHW 2024 · GEN Aged Care · DFFH Sep 2025 · National Health Services Directory
+        Scores run 0 to 100. Higher is better. <RouterLink :to="{ name: 'glossary' }">See how scores are calculated →</RouterLink>
+        · Sources:
+        <GlossaryTerm term-key="abs_census">ABS Census 2021</GlossaryTerm> ·
+        GEN Aged Care ·
+        <GlossaryTerm term-key="dffh">DFFH Sep 2025</GlossaryTerm> ·
+        <GlossaryTerm term-key="nhsd">NHSD</GlossaryTerm>
       </p>
 
       <NextStepsRow
         :links="[
-          { label: 'Compare this area', body: 'Add another suburb and see them side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
+          { label: 'Compare this area', body: 'Add another area and see them side by side', icon: '⇆', accent: 'rust', to: { name: 'compare' } },
           { label: 'Community life here', body: 'Connectedness, volunteering and places to gather', icon: '◇', accent: 'brown', to: { name: 'isolation', params: { sa2_code: area.sa2_code } } },
           { label: 'Healthcare access here', body: 'GP, hospital, pharmacy and aged care nearby', icon: '+', accent: 'green', to: { name: 'health-gap', params: { sa2_code: area.sa2_code } } },
         ]"
@@ -312,7 +302,7 @@
         outside Victoria, or the link you followed might be out of date.
       </p>
       <div class="state-actions">
-        <RouterLink :to="{ name: 'home' }" class="retry-btn">Search a suburb</RouterLink>
+        <RouterLink :to="{ name: 'home' }" class="retry-btn">Search an area</RouterLink>
         <RouterLink :to="{ name: 'map' }" class="retry-btn secondary">Open the map</RouterLink>
       </div>
     </main>
@@ -325,12 +315,12 @@ import { computed, onMounted, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useAreaStore } from '../stores/area';
 import AppNavbar       from '../components/AppNavbar.vue';
+import GlossaryTerm    from '../components/GlossaryTerm.vue';
 import MetricCard      from '../components/MetricCard.vue';
 import ServiceCard     from '../components/ServiceCard.vue';
 import ShortlistButton from '../components/ShortlistButton.vue';
 import SafetySection   from '../components/SafetySection.vue';
 import NextStepsRow    from '../components/NextStepsRow.vue';
-import GlossaryTerm    from '../components/GlossaryTerm.vue';
 import { useFeatures } from '../composables/useFeatures';
 
 const store  = useAreaStore();
@@ -371,16 +361,17 @@ watch(() => route.params.sa2_code, (newCode) => {
 function ratingClass(label) {
   if (!label) return 'muted';
   const l = label.toLowerCase();
-  if (l.includes('good'))                                       return 'green';
-  if (l.includes('moderate') || l.includes('some') || l.includes('fair')) return 'amber';
-  if (l.includes('limited')  || l.includes('poor'))            return 'red';
+  if (l.includes('good') || l.includes('well'))                            return 'green';
+  if (l.includes('moderate') || l.includes('some') || l.includes('fair'))  return 'amber';
+  if (l.includes('limited') || l.includes('poor') || l.includes('less'))   return 'red';
   return 'muted';
 }
 
 function gpStatusLabel(count) {
   const n = count ?? 0;
   if (n >= 8) return 'Good access';
-  if (n >= 4) return 'Limited access';
+  if (n >= 4) return 'Fair access';
+  if (n >= 1) return 'Limited access';
   return 'Poor access';
 }
 

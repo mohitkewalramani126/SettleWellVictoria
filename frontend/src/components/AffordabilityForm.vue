@@ -89,24 +89,28 @@
 
       <!-- Custom amount - one input -->
       <div v-else class="row">
-        <label for="income">Weekly income (after tax)</label>
-        <div class="input-row">
+        <label for="income">Your weekly income (after tax)</label>
+        <div class="input-row" :class="{ 'input-row-empty': customIncome == null }">
           <span class="prefix" aria-hidden="true">$</span>
           <input
             id="income"
+            ref="incomeInput"
             v-model.number="customIncome"
             type="number"
             min="100"
             max="5000"
             step="1"
             inputmode="decimal"
+            placeholder="e.g. 600"
             required
+            :aria-describedby="customIncome == null ? 'income-hint' : undefined"
           />
           <span class="suffix">per week</span>
         </div>
-        <p class="muted small">
-          Decimals are fine. Enter the amount that lands in your bank
-          each week after tax.
+        <p id="income-hint" class="muted small" :class="{ 'hint-prompt': customIncome == null }">
+          {{ customIncome == null
+            ? 'Type the amount that lands in your bank each week after tax.'
+            : 'Decimals are fine.' }}
         </p>
       </div>
     </fieldset>
@@ -125,7 +129,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 
 const props = defineProps({
   defaultIncome: { type: Number, default: 550.15 },
@@ -153,18 +157,18 @@ const sourceOptions = [
 ];
 
 const source            = ref('pension');
-const customIncome      = ref(props.defaultIncome);
+const customIncome      = ref(null);
 const partPensionWeekly = ref(300);
 const superWeekly       = ref(200);
+const incomeInput       = ref(null);
 
-// Keep the custom field aligned with the latest pension default until
-// the user actually changes it themselves.
-const customTouched = ref(false);
-watch(() => props.defaultIncome, (val) => {
-  if (!customTouched.value) customIncome.value = val;
-});
-watch(customIncome, (val) => {
-  if (val !== props.defaultIncome) customTouched.value = true;
+// Clear the custom field and focus it whenever the user switches to custom
+// so they are never left with the pension rate pre-filled in their box.
+watch(source, (next, prev) => {
+  if (next === 'custom' && prev !== 'custom') {
+    customIncome.value = null;
+    nextTick(() => incomeInput.value?.focus());
+  }
 });
 
 const combinedIncome = computed(() => {
@@ -372,6 +376,22 @@ legend {
 
 .muted { color: #706B67; }
 .small { font-size: 0.82rem; }
+
+/* When the custom field is freshly cleared, give the input a gentle
+   amber border so the user's eye is drawn to it immediately. */
+.input-row-empty {
+  border-color: #C97A2C;
+}
+.input-row-empty:focus-within {
+  border-color: #BE3B1C;
+}
+
+/* Prompt text shown when the field is empty: slightly darker so it
+   reads as instruction rather than passive helper copy. */
+.hint-prompt {
+  color: #5A5450;
+  font-weight: 600;
+}
 
 .slider-row {
   display: flex;

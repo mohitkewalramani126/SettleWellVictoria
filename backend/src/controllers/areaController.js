@@ -35,18 +35,18 @@ function topConditions(row, n = 3) {
 }
 
 // Migration 030 pre-computes rent_affordability_score_pct as the
-// inverse percentile of rent_to_pension_ratio across Victoria. The
-// score (0-100) is great for sorting and visualisation but reads
-// "Good affordability" for every top-percentile area regardless of
-// the absolute rent burden. The label below uses the absolute
-// rent-to-pension ratio with the standard housing-stress thresholds
-// so "Good fit" actually means rent fits comfortably in the pension.
-function rentAffordabilityLabel(rentToPensionRatio) {
-  if (rentToPensionRatio == null) return null;
-  const r = parseFloat(rentToPensionRatio);
-  if (!Number.isFinite(r)) return null;
-  if (r <= 30) return 'Good affordability';
-  if (r <= 45) return 'Moderate affordability';
+// inverse percentile rank of rent_to_pension_ratio across Victoria
+// (score 100 = most affordable SA2, score 0 = least affordable).
+// The label uses the same percentile thresholds that migration 030
+// specified: ≥70 = Good (top 30% of Victoria), ≥45 = Moderate,
+// <45 = Limited. Passing the raw ratio instead caused every area
+// to read "Limited" after the DFFH 2025 rent refresh.
+function rentAffordabilityLabel(percentileScore) {
+  if (percentileScore == null) return null;
+  const s = parseFloat(percentileScore);
+  if (!Number.isFinite(s)) return null;
+  if (s >= 70) return 'Good affordability';
+  if (s >= 45) return 'Moderate affordability';
   return 'Limited affordability';
 }
 
@@ -77,9 +77,9 @@ function communityScore(dbScore, volunteeringPct, lonePct) {
 
 function communityScoreLabel(score) {
   if (score == null) return null;
-  if (score >= 65) return 'Good support';
-  if (score >= 40) return 'Some support';
-  return 'Limited support';
+  if (score >= 50) return 'Well connected';
+  if (score >= 35) return 'Moderately connected';
+  return 'Less connected';
 }
 
 function healthcareRating(gpCount, pop65) {
@@ -331,7 +331,7 @@ async function getAreaProfile(req, res, next) {
       hospital_count:           facilities.hospital,
       pharmacy_count:           facilities.pharmacy,
       rent_affordability_score: rentScore,
-      rent_affordability_label: rentAffordabilityLabel(a.rent_to_pension_ratio),
+      rent_affordability_label: rentAffordabilityLabel(rentScore),
       community_score:          cScore,
       community_score_label:    communityScoreLabel(cScore),
       healthcare_rating:        healthcareRating(gpCount, p.population_65_plus),

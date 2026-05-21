@@ -1,13 +1,7 @@
 <template>
   <div class="page">
 
-    <AppNavbar
-      aria-label="Site navigation"
-      :menu-links="[
-        { label: 'How it works', href: '#how-it-works' },
-        { label: 'About the data', href: '#about-data' },
-      ]"
-    />
+    <AppNavbar aria-label="Site navigation" />
 
     <main id="main-content" role="main">
 
@@ -27,9 +21,9 @@
           </h1>
 
           <p class="hero-sub anim-3">
-            If you're 60 or older and thinking about leaving Melbourne for
-            a regional town, look the area up first. Rent, healthcare, community
-            life and safety - all from public data, no account needed.
+            If you're 60 or older and thinking about moving to a new area,
+            look it up first. Rent, healthcare, community life and safety -
+            all from public data, no account needed.
           </p>
 
           <div
@@ -147,7 +141,7 @@
             <button
               type="button"
               class="scroll-cue"
-              aria-label="More below — scroll to the tools section"
+              aria-label="More below, scroll to the tools section"
               @click="scrollToTools"
             >
               <span class="scroll-cue-label">More below</span>
@@ -215,10 +209,10 @@
                     </div>
                     <div class="preview-score-divider" aria-hidden="true"></div>
                     <div class="preview-score">
-                      <span class="preview-score-val" :class="card.safeClass">
-                        {{ card.safeScore }}<span class="preview-denom">/100</span>
+                      <span class="preview-score-val muted">
+                        {{ card.gps }}<span class="preview-denom"> GPs</span>
                       </span>
-                      <span class="preview-score-label">Safety score</span>
+                      <span class="preview-score-label">Clinics nearby</span>
                     </div>
                   </div>
                   <div class="what-facts">
@@ -239,9 +233,9 @@
                     :to="{ name: 'area', params: { sa2_code: card.sa2Code } }"
                     class="what-cta"
                     :tabindex="i !== carouselIdx ? -1 : null"
-                    :aria-label="`Open ${card.name} dashboard`"
+                    :aria-label="`More insights on ${card.name}`"
                   >
-                    Open {{ card.name }} dashboard →
+                    More insights on {{ card.name }} →
                   </RouterLink>
                 </div>
               </div>
@@ -316,9 +310,9 @@
            ───────────────────────────────────────────────────────────────── -->
       <section id="explore-tools" class="tools-section" aria-labelledby="tools-h2">
         <div class="section-inner">
-          <h2 id="tools-h2" class="section-h2 scroll-reveal">Explore the tools</h2>
+          <h2 id="tools-h2" class="section-h2 scroll-reveal">What matters most to you?</h2>
           <p class="section-lead scroll-reveal">
-            Seven ways to dig into the data without leaving the site.
+            Pick a starting point. Every tool covers all of Victoria, no account needed.
           </p>
           <div class="tools-grid">
             <RouterLink
@@ -330,13 +324,17 @@
               :style="{ '--reveal-delay': (i * 0.08) + 's' }"
               :aria-label="tool.title + '. ' + tool.body"
             >
-              <span class="tool-icon" aria-hidden="true" v-html="tool.icon"></span>
-              <h3 class="tool-title">{{ tool.title }}</h3>
-              <p class="tool-body">{{ tool.body }}</p>
-              <span class="tool-cta">
-                {{ tool.cta }}
-                <span class="cta-arrow" aria-hidden="true">→</span>
-              </span>
+              <div class="tool-header">
+                <span class="tool-icon" aria-hidden="true" v-html="tool.icon"></span>
+                <h3 class="tool-title">{{ tool.title }}</h3>
+              </div>
+              <div class="tool-body-wrap">
+                <p class="tool-body">{{ tool.body }}</p>
+                <span class="tool-cta">
+                  {{ tool.cta }}
+                  <span class="cta-arrow" aria-hidden="true">→</span>
+                </span>
+              </div>
             </RouterLink>
           </div>
 
@@ -345,7 +343,7 @@
             <button
               type="button"
               class="scroll-cue steps-cue"
-              aria-label="How it works — see how to use the tools"
+              aria-label="How it works - see how to use the tools"
               @click="scrollToSection('how-it-works')"
             >
               <span class="scroll-cue-label">How it works</span>
@@ -368,25 +366,96 @@
       <section id="how-it-works" class="steps-section" aria-labelledby="steps-h2">
         <div class="section-inner">
           <h2 id="steps-h2" class="section-h2 scroll-reveal">How it works</h2>
-          <p class="section-lead scroll-reveal">Six ways to use the tool. No account, no login, no cost.</p>
+          <p class="section-lead scroll-reveal">Seven steps, from first look to final decision. No account, no login, no cost.</p>
           <div class="steps-table">
-            <div
-              class="step-row scroll-reveal"
-              v-for="(step, i) in steps"
-              :key="step.num"
-              :style="{ '--reveal-delay': (i * 0.12) + 's' }"
-            >
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0s">
               <div class="step-tag-col">
-                <div class="step-icon-wrap" aria-hidden="true">
-                  <span class="step-icon">{{ step.icon }}</span>
-                </div>
-                <span class="step-tag" :aria-label="'Step ' + step.num">{{ step.num }}</span>
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🗺️</span></div>
+                <span class="step-tag" aria-label="Step 01">01</span>
               </div>
               <div class="step-content">
-                <h3 class="step-title">{{ step.title }}</h3>
-                <p class="step-body">{{ step.body }}</p>
+                <h3 class="step-title">Start with the map</h3>
+                <p class="step-body">The map shows all of Victoria shaded from red to green. Pick a topic - rent, healthcare, community life or safety - and the shading updates to show which areas score well and which don't. Click any area that looks promising to open its details.</p>
+                <RouterLink :to="{ name: 'map' }" class="step-link">Open the map <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
               </div>
             </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.11s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">📋</span></div>
+                <span class="step-tag" aria-label="Step 02">02</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">Open an area's full picture</h3>
+                <p class="step-body">Type a suburb or postcode in the search bar above to open that area's page. It shows what rent typically costs as a share of the <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm>, how good healthcare access is, how connected the community is and what crime rates look like. Green, amber and red make it easy to see at a glance where an area is strong or weak.</p>
+                <button type="button" class="step-link" @click="scrollToSearch">Search for an area <span class="step-link-arrow" aria-hidden="true">↑</span></button>
+              </div>
+            </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.22s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">💰</span></div>
+                <span class="step-tag" aria-label="Step 03">03</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">Check if rent fits your budget</h3>
+                <p class="step-body">Enter your weekly income and the tool ranks every Victorian area by how far rent stretches. The <GlossaryTerm term-key="age_pension">Age Pension</GlossaryTerm> is the default starting point. Each result is colour-coded: green means rent is under 30% of income (manageable), amber is 30 to 45% (a stretch), red is over 45% (housing stress). Use the slider to hide the red ones.</p>
+                <RouterLink :to="{ name: 'affordability' }" class="step-link">Check rent and budget <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
+              </div>
+            </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.33s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🏥</span></div>
+                <span class="step-tag" aria-label="Step 04">04</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">Check healthcare access</h3>
+                <p class="step-body">Lists every area with a count of GP clinics, hospitals, pharmacies and aged-care places within a set distance. Set a minimum number of doctors and a maximum travel distance to filter the list down to areas that would actually work for you.</p>
+                <RouterLink :to="{ name: 'health-gap' }" class="step-link">Find healthcare access <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
+              </div>
+            </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.44s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🤝</span></div>
+                <span class="step-tag" aria-label="Step 05">05</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">See how connected an area is</h3>
+                <p class="step-body">The <GlossaryTerm term-key="ccs">Community Connectedness Score</GlossaryTerm> runs 0 to 100 and reflects how socially supported people tend to feel. A higher score means more people volunteer locally, more community spaces nearby and better public transport. You can add a second area to compare scores directly.</p>
+                <RouterLink :to="{ name: 'isolation' }" class="step-link">See community life <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
+              </div>
+            </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.55s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">⇆</span></div>
+                <span class="step-tag" aria-label="Step 06">06</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">Compare your shortlist</h3>
+                <p class="step-body">As you browse, tap "Add to shortlist" on any area. Once you have 2 to 4 saved, open Compare to see them next to each other. Rent, healthcare, community and safety all sit in one table so you can spot the differences quickly. An overall winner is called at the top.</p>
+                <RouterLink :to="{ name: 'compare' }" class="step-link">Compare areas <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
+              </div>
+            </div>
+
+            <div class="step-row scroll-reveal" style="--reveal-delay:0.66s">
+              <div class="step-tag-col">
+                <div class="step-icon-wrap" aria-hidden="true"><span class="step-icon">🏠</span></div>
+                <span class="step-tag" aria-label="Step 07">07</span>
+              </div>
+              <div class="step-content">
+                <h3 class="step-title">Get help with the next step</h3>
+                <p class="step-body">The <strong>Care Advisor</strong> asks a few short questions and tells you which type of care fits your situation: home help, residential care or respite, with a separate path for carers. The <strong>Renter Support</strong> finder shows what financial help you may be able to access, including <GlossaryTerm term-key="cra">Commonwealth Rent Assistance</GlossaryTerm> and bond loan schemes.</p>
+                <div class="step-links">
+                  <RouterLink :to="{ name: 'care-navigator' }" class="step-link">Care Advisor <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
+                  <RouterLink :to="{ name: 'renter-support' }" class="step-link">Renter Support <span class="step-link-arrow" aria-hidden="true">→</span></RouterLink>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
       </section>
@@ -465,7 +534,7 @@
         </RouterLink>
         <p class="footer-copy">
           Built for Victorians planning their next move.
-          Data from ABS 2021, DFFH 2025, AIHW 2024, the National Health Services Directory and Crime Statistics Agency Victoria.
+          Data from ABS 2021, DFFH 2025, GEN Aged Care, the National Health Services Directory and Crime Statistics Agency Victoria.
         </p>
         <p class="footer-legal">
           General information only. Not financial or medical advice.
@@ -480,8 +549,9 @@
 import { ref, watch, onMounted } from 'vue';
 import { RouterLink, useRouter, useRoute } from 'vue-router';
 import { useAreaStore } from '../stores/area';
-import AppNavbar from '../components/AppNavbar.vue';
+import AppNavbar    from '../components/AppNavbar.vue';
 import GlossaryTerm from '../components/GlossaryTerm.vue';
+import api          from '../services/api.js';
 
 const store        = useAreaStore();
 const router       = useRouter();
@@ -491,59 +561,70 @@ const searched     = ref(false);
 const inputFocused = ref(false);
 
 // Carousel of 3 sample areas: one good fit, one mid, one tight.
-// Real SA2 codes so the "Open dashboard" link works. Data is representative
-// of each area's actual scores from the database.
+// Data is fetched live from the API so scores always match the dashboard.
 const carouselIdx = ref(0);
-const sampleAreas = [
-  {
-    name:      'Ballarat',
-    sa2Code:   '201011002',
-    gradient:  'linear-gradient(135deg, #2D6A4F 0%, #1A5748 50%, #40916C 100%)',
-    fitLabel:  'Good fit',
-    fitClass:  'fit-good',
-    rent:      320,
-    rentScore: 72,
-    rentClass: 'green',
-    ccsScore:  61,
-    ccsClass:  'amber',
-    safeScore: 68,
-    safeClass: 'amber',
-    gps:       '14',
-    pop65:     '4,200',
-  },
-  {
-    name:      'Shepparton - North',
-    sa2Code:   '216031416',
-    gradient:  'linear-gradient(135deg, #B5832A 0%, #A05010 50%, #C49010 100%)',
-    fitLabel:  'Moderate fit',
-    fitClass:  'fit-mid',
-    rent:      365,
-    rentScore: 54,
-    rentClass: 'amber',
-    ccsScore:  44,
-    ccsClass:  'amber',
-    safeScore: 45,
-    safeClass: 'amber',
-    gps:       '22',
-    pop65:     '5,800',
-  },
-  {
-    name:      'Warrnambool - North',
-    sa2Code:   '217041479',
-    gradient:  'linear-gradient(135deg, #8E1C14 0%, #7A2C1E 50%, #CC5025 100%)',
-    fitLabel:  'Tight fit',
-    fitClass:  'fit-tight',
-    rent:      420,
-    rentScore: 38,
-    rentClass: 'red',
-    ccsScore:  55,
-    ccsClass:  'amber',
-    safeScore: 72,
-    safeClass: 'green',
-    gps:       '18',
-    pop65:     '4,900',
-  },
+
+const SAMPLE_CONFIGS = [
+  { sa2Code: '201011002', gradient: 'linear-gradient(135deg, #2D6A4F 0%, #1A5748 50%, #40916C 100%)' },
+  { sa2Code: '216031416', gradient: 'linear-gradient(135deg, #B5832A 0%, #A05010 50%, #C49010 100%)' },
+  { sa2Code: '217041479', gradient: 'linear-gradient(135deg, #8E1C14 0%, #7A2C1E 50%, #CC5025 100%)' },
 ];
+
+function scoreClass(score) {
+  if (score == null) return 'muted';
+  if (score >= 65) return 'green';
+  if (score >= 40) return 'amber';
+  return 'red';
+}
+
+function formatPopulation(n) {
+  if (!n) return '--';
+  return Number(n).toLocaleString();
+}
+
+function fitFromRentScore(score) {
+  if (score == null) return { label: 'Loading…', cls: '' };
+  if (score >= 65) return { label: 'Good fit',     cls: 'fit-good' };
+  if (score >= 40) return { label: 'Moderate fit', cls: 'fit-mid' };
+  return            { label: 'Tight fit',    cls: 'fit-tight' };
+}
+
+const sampleAreas = ref(SAMPLE_CONFIGS.map(c => ({
+  sa2Code:  c.sa2Code,
+  gradient: c.gradient,
+  name:     '…',
+  fitLabel: 'Loading',
+  fitClass: '',
+  rent:     null,
+  rentScore: null, rentClass: 'muted',
+  ccsScore:  null, ccsClass:  'muted',
+  gps:      '--',
+  pop65:    '--',
+})));
+
+async function loadCarouselArea(index) {
+  const cfg = SAMPLE_CONFIGS[index];
+  try {
+    const data = await api.getArea(cfg.sa2Code);
+    const fit  = fitFromRentScore(data.rent_affordability_score);
+    sampleAreas.value[index] = {
+      sa2Code:   cfg.sa2Code,
+      gradient:  cfg.gradient,
+      name:      data.sa2_name || cfg.sa2Code,
+      fitLabel:  fit.label,
+      fitClass:  fit.cls,
+      rent:      data.median_weekly_rent,
+      rentScore: data.rent_affordability_score,
+      rentClass: scoreClass(data.rent_affordability_score),
+      ccsScore:  data.community_score,
+      ccsClass:  scoreClass(data.community_score),
+      gps:       data.gp_count != null ? String(data.gp_count) : '--',
+      pop65:     formatPopulation(data.population_65_plus),
+    };
+  } catch {
+    // Keep the placeholder; don't break the page.
+  }
+}
 
 // Real-time search: fires 350ms after the user stops typing and just
 // updates the results list. Auto-navigation only happens when the
@@ -573,44 +654,6 @@ const coverageStats = [
   { number: 'Open', desc: 'no account required' },
 ];
 
-const steps = [
-  {
-    num: '01',
-    icon: '🔍',
-    title: 'Search or browse',
-    body: 'Type a suburb name or postcode to go straight to an area. Or open the interactive map to browse all 79 Victorian council areas by rent, community life, health access, safety, or SEIFA disadvantage.',
-  },
-  {
-    num: '02',
-    icon: '📋',
-    title: 'Open an area dashboard',
-    body: 'Each suburb\'s dashboard gives you a full picture: GP and hospital access, median weekly rent as a share of the Age Pension, the Community Connectedness Score, aged-care places nearby, and recorded crime rates.',
-  },
-  {
-    num: '03',
-    icon: '💰',
-    title: 'Check what you can afford',
-    body: 'The Rent & Budget tool lists every Victorian area sorted by affordability for your income. Adjust the rent cap slider to filter out areas that exceed your share limit.',
-  },
-  {
-    num: '04',
-    icon: '🏥',
-    title: 'Find health services',
-    body: 'The Health Access finder shows GP-to-population ratios for every area and lets you filter by minimum doctor count, distance, or vacancy rate. Facility pins on the map show clinics, hospitals, pharmacies and aged-care centres.',
-  },
-  {
-    num: '05',
-    icon: '⇆',
-    title: 'Compare areas side by side',
-    body: 'Add up to 4 areas to your shortlist from any dashboard, then open Compare to see them side by side across all six measures. The tool highlights which area leads on each metric.',
-  },
-  {
-    num: '06',
-    icon: '🤝',
-    title: 'Find support programs',
-    body: 'The Renter Support finder lists financial help, housing options and community programs for older Victorians, filtered by eligibility and location.',
-  },
-];
 
 // Inline SVG icons keep the home-page bundle free of image files.
 // Each path uses currentColor so the per-tool accent drives both the
@@ -671,48 +714,48 @@ const ICON_SUPPORT = `
 
 const tools = [
   {
-    key:   'map',
-    title: 'Interactive map',
-    body:  "Browse every Victorian area in one view. Switch layers between affordability, isolation, healthcare and 2026 service pressure.",
-    cta:   'Open map',
-    to:    { name: 'map' },
-    icon:  ICON_MAP,
-  },
-  {
-    key:   'compare',
-    title: 'Compare areas',
-    body:  'Put 2-4 suburbs side by side and see which one wins on rent, healthcare, community life and safety.',
-    cta:   'Open the comparison',
-    to:    { name: 'compare' },
-    icon:  ICON_COMPARE,
-  },
-  {
     key:   'affordability',
-    title: 'Affordability calculator',
-    body:  'Enter a weekly income, or use the Age Pension default. See which areas fit the budget.',
-    cta:   'Try the calculator',
+    title: 'Money & rent',
+    body:  'See how far the Age Pension stretches in each area. Every Victorian area is ranked by affordability.',
+    cta:   'Check affordability',
     to:    { name: 'affordability' },
     icon:  ICON_AFFORD,
   },
   {
-    key:   'isolation',
-    title: 'Community life',
-    body:  "See an area's Community Connectedness Score, volunteering rate and nearby places to gather.",
-    cta:   'Open the dashboard',
-    to:    { name: 'isolation' },
-    icon:  ICON_ISOLATION,
-  },
-  {
     key:   'health-gap',
-    title: 'Health gap finder',
+    title: 'Healthcare access',
     body:  'GP, hospital, pharmacy and aged care, compared against the Greater Melbourne baseline.',
-    cta:   'Check coverage',
+    cta:   'Find good coverage',
     to:    { name: 'health-gap' },
     icon:  ICON_HEALTH,
   },
   {
+    key:   'isolation',
+    title: 'Community life',
+    body:  "See an area's connectedness score, volunteering rate and nearby places to gather.",
+    cta:   'See community life',
+    to:    { name: 'isolation' },
+    icon:  ICON_ISOLATION,
+  },
+  {
+    key:   'compare',
+    title: 'Compare areas',
+    body:  'Put 2-4 areas side by side and see which one fits best across rent, healthcare, community and safety.',
+    cta:   'Start comparing',
+    to:    { name: 'compare' },
+    icon:  ICON_COMPARE,
+  },
+  {
+    key:   'map',
+    title: 'Explore the map',
+    body:  'Browse every Victorian area visually. Switch layers between affordability, connectedness, healthcare and more.',
+    cta:   'Open the map',
+    to:    { name: 'map' },
+    icon:  ICON_MAP,
+  },
+  {
     key:   'care',
-    title: 'Care navigator',
+    title: 'Care advisor',
     body:  'A short questionnaire that points you to the right care service, with a separate path for carers.',
     cta:   'Start the quiz',
     to:    { name: 'care-navigator' },
@@ -738,12 +781,15 @@ const dataSources = [
   { name: 'GEN Aged Care 2026',                    desc: 'Residential aged care places and home care packages at local council level.' },
   { name: 'Victorian Government open data 2026',   desc: 'Libraries, community centres, sports clubs, places of worship, cultural venues, swimming pools, and police stations.' },
   { name: 'PTV GTFS 2026',                         desc: 'Bus, train and tram timetables and stop locations across Victoria.' },
-  { name: 'Service pressure forecast 2026',        desc: 'Our demand forecast for GP, hospital, aged care and pharmacy services across Victoria. Built in-house.' },
+  { name: 'Future health needs forecast 2026',      desc: 'Our in-house forecast of GP, hospital, aged care and pharmacy demand across Victoria by 2026.' },
 ];
 
 // Scroll-reveal using IntersectionObserver - triggers once per element
 // as it enters the viewport. CSS transition handles the visual effect.
 onMounted(() => {
+  // Fetch real data for the sample area carousel.
+  SAMPLE_CONFIGS.forEach((_, i) => loadCarouselArea(i));
+
   // store.searchResults is global Pinia state, so the dropdown was
   // re-appearing whenever the user came back to home from /area or /map.
   // Clear it on mount; if ?q= is present below, handleSearch refills it.
@@ -808,6 +854,11 @@ function postcodeLabel(area) {
 
 // Smooth-scroll to the tools section when the user clicks the cue.
 // Honours prefers-reduced-motion (jumps instantly instead of animating).
+function scrollToSearch() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => document.getElementById('location-input')?.focus(), 600);
+}
+
 function scrollToSection(id) {
   const target = document.getElementById(id);
   if (!target) return;
@@ -1311,7 +1362,7 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 .carousel-dot.active { background: var(--black); }
 .carousel-dot:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
 
-/* Photo header — gradient-based, no image dependency */
+/* Photo header - gradient-based, no image dependency */
 .what-photo-header {
   height: 100px;
   position: relative;
@@ -1733,6 +1784,41 @@ function scrollToTools() { scrollToSection('explore-tools'); }
   max-width: 560px;
 }
 
+/* Step action link - takes the user to the relevant tool */
+.step-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--rust);
+  text-decoration: none;
+  background: none;
+  border: none;
+  padding: 6px 0;
+  cursor: pointer;
+  font-family: var(--font-body);
+  min-height: 44px;
+  letter-spacing: 0.01em;
+  transition: color 0.14s;
+}
+.step-link:hover { color: #98300F; }
+.step-link:focus-visible { outline: 2px solid var(--rust); border-radius: 3px; outline-offset: 3px; }
+.step-link-arrow {
+  display: inline-block;
+  transition: transform 0.16s ease;
+}
+.step-link:hover .step-link-arrow { transform: translateX(3px); }
+
+/* When a step has two links (step 7) */
+.step-links {
+  display: flex;
+  gap: 6px 24px;
+  flex-wrap: wrap;
+}
+.step-links .step-link { margin-top: 14px; }
+
 .steps-cue-wrap {
   display: flex;
   justify-content: flex-start;
@@ -1759,47 +1845,115 @@ function scrollToTools() { scrollToSection('explore-tools'); }
   scroll-margin-top: 80px;
 }
 
+/* ── 2 + 3 + 2 bento grid ────────────────────────────────────────────────
+   Row 1: 2 wide cards (each span 3 of 6 cols) - the two most-used tools
+   Row 2: 3 regular cards (each span 2 of 6 cols) - secondary tools
+   Row 3: 2 wide cards (each span 3 of 6 cols) - support + care
+   No orphan, intentional hierarchy, varied rhythm without odd sizes. */
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 20px;
   margin-top: 40px;
 }
+.tool-card:nth-child(1),
+.tool-card:nth-child(2) { grid-column: span 3; }
 
-/* Brutalist tool card - hard-shadow box that lifts on hover.
-   Per-tool accent drives the icon block and CTA arrow colour. */
+.tool-card:nth-child(3),
+.tool-card:nth-child(4),
+.tool-card:nth-child(5) { grid-column: span 2; }
+
+.tool-card:nth-child(6),
+.tool-card:nth-child(7) { grid-column: span 3; }
+
+/* Wide cards (top/bottom rows) get a larger icon and slightly bigger title
+   to use the extra horizontal space and signal visual hierarchy. */
+.tool-card:nth-child(1) .tool-icon,
+.tool-card:nth-child(2) .tool-icon,
+.tool-card:nth-child(6) .tool-icon,
+.tool-card:nth-child(7) .tool-icon {
+  width: 64px;
+  height: 64px;
+}
+.tool-card:nth-child(1) .tool-icon :deep(svg),
+.tool-card:nth-child(2) .tool-icon :deep(svg),
+.tool-card:nth-child(6) .tool-icon :deep(svg),
+.tool-card:nth-child(7) .tool-icon :deep(svg) {
+  width: 34px;
+  height: 34px;
+}
+.tool-card:nth-child(1) .tool-title,
+.tool-card:nth-child(2) .tool-title,
+.tool-card:nth-child(6) .tool-title,
+.tool-card:nth-child(7) .tool-title {
+  font-size: 1.25rem;
+}
+
+/* Tool card: coloured header strip + white body + button CTA.
+   Each card has a distinct accent colour so older users can
+   re-find a favourite tool by colour, not just by reading. */
 .tool-card {
-  --tool-accent: var(--rust);
+  --tool-accent: #BE3B1C;
+  --tool-light:  #FAEAE5;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
-  border: 2px solid var(--black);
-  border-radius: 6px;
-  padding: 26px 22px;
+  background: #FFFFFF;
+  border: 1.5px solid #E0DAD4;
+  border-radius: 12px;
   text-decoration: none;
   color: var(--black);
-  box-shadow: 4px 4px 0 var(--black);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s;
-  min-height: 220px;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 2px 10px rgba(24,20,16,0.07);
 }
-
 .tool-card:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 var(--black);
-  background: var(--white);
+  transform: translateY(-4px);
+  box-shadow: 0 10px 28px rgba(24,20,16,0.13);
 }
 .tool-card:focus-visible {
-  outline: 3px solid var(--rust);
+  outline: 3px solid var(--tool-accent);
   outline-offset: 3px;
 }
 
-/* Per-tool accent colour. Reuses the four palette colours already
-   anchored to the categories grid below, plus warm earth for care. */
-.tool-card[data-tool="map"]           { --tool-accent: #2D4B8E; }
-.tool-card[data-tool="isolation"]     { --tool-accent: #5C4030; }
-.tool-card[data-tool="affordability"] { --tool-accent: #A05010; }
-.tool-card[data-tool="health-gap"]    { --tool-accent: #256840; }
-.tool-card[data-tool="care"]          { --tool-accent: #7A2C1E; }
+/* Per-card accent + light background tint */
+.tool-card[data-tool="affordability"] { --tool-accent: #A05010; --tool-light: #FBF0E4; }
+.tool-card[data-tool="health-gap"]    { --tool-accent: #256840; --tool-light: #E8F3EE; }
+.tool-card[data-tool="isolation"]     { --tool-accent: #2D6A4F; --tool-light: #E6F2EC; }
+.tool-card[data-tool="compare"]       { --tool-accent: #BE3B1C; --tool-light: #FAEAE5; }
+.tool-card[data-tool="map"]           { --tool-accent: #2D4B8E; --tool-light: #E8EDF7; }
+.tool-card[data-tool="care"]          { --tool-accent: #7A2C1E; --tool-light: #F5E8E5; }
+.tool-card[data-tool="support"]       { --tool-accent: #5C4030; --tool-light: #F2EBE5; }
+
+/* Header strip: coloured background + icon + title side by side.
+   The ::after overlay adds a diagonal highlight that gives the flat
+   colour some depth without needing a real gradient. */
+.tool-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 22px 18px;
+  background: var(--tool-light);
+  border-bottom: 2.5px solid var(--tool-accent);
+  position: relative;
+  overflow: hidden;
+}
+.tool-header::before {
+  content: '';
+  position: absolute;
+  top: -30px; right: -30px;
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  background: var(--tool-accent);
+  opacity: 0.07;
+  pointer-events: none;
+}
+.tool-header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 50%, rgba(255,255,255,0.3) 100%);
+  pointer-events: none;
+}
 
 .tool-icon {
   display: inline-flex;
@@ -1807,57 +1961,69 @@ function scrollToTools() { scrollToSection('explore-tools'); }
   justify-content: center;
   width: 52px;
   height: 52px;
-  margin-bottom: 18px;
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: 4px;
-  color: var(--tool-accent);
-  transition: background 0.18s, border-color 0.18s;
-}
-.tool-card:hover .tool-icon {
+  flex-shrink: 0;
   background: #FFFFFF;
-  border-color: var(--tool-accent);
+  border-radius: 10px;
+  color: var(--tool-accent);
+  box-shadow: 0 2px 6px rgba(24,20,16,0.10);
 }
 .tool-icon :deep(svg) {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   display: block;
 }
 
 .tool-title {
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   font-weight: 800;
-  margin: 0 0 8px;
+  margin: 0;
   letter-spacing: -0.01em;
   line-height: 1.25;
+  color: var(--black);
+}
+
+/* Body area: description + button */
+.tool-body-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 20px 22px 22px;
 }
 
 .tool-body {
-  font-size: 0.92rem;
-  color: var(--muted);
-  line-height: 1.55;
+  font-size: 0.97rem;
+  color: #5A5450;
+  line-height: 1.6;
   margin: 0 0 20px;
   flex: 1;
 }
 
+/* Full-width filled button CTA */
 .tool-cta {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.82rem;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 0.97rem;
   font-weight: 700;
-  color: var(--tool-accent);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
+  color: #FFFFFF;
+  background: var(--tool-accent);
+  padding: 12px 18px;
+  border-radius: 6px;
+  min-height: 48px;
+  letter-spacing: 0.01em;
+  transition: filter 0.16s ease;
+}
+.tool-card:hover .tool-cta {
+  filter: brightness(1.1);
 }
 
 .cta-arrow {
   display: inline-block;
+  font-size: 1rem;
   transition: transform 0.18s ease;
-  font-size: 0.95rem;
 }
 .tool-card:hover .cta-arrow,
 .tool-card:focus-visible .cta-arrow {
@@ -2158,6 +2324,17 @@ function scrollToTools() { scrollToSection('explore-tools'); }
 }
 
 @media (max-width: 860px) {
+  /* Collapse to 4-col so the 2+3+2 rhythm holds at tablet:
+     wide cards span 2, narrow cards span 2 → 2 per row. */
+  .tools-grid                    { grid-template-columns: repeat(4, 1fr); }
+  .tool-card:nth-child(1),
+  .tool-card:nth-child(2)        { grid-column: span 2; }
+  .tool-card:nth-child(3),
+  .tool-card:nth-child(4),
+  .tool-card:nth-child(5)        { grid-column: span 2; }
+  .tool-card:nth-child(6),
+  .tool-card:nth-child(7)        { grid-column: span 2; }
+
   .hero          { grid-template-columns: 1fr; gap: 40px; }
   .hero-right    { position: static; }
   .carousel-track { height: 380px; }
@@ -2188,8 +2365,20 @@ function scrollToTools() { scrollToSection('explore-tools'); }
   .tools-section,
   .sources-section { padding: 64px 0; }
 
-  .tools-grid { gap: 12px; margin-top: 28px; }
-  .tool-card  { min-height: auto; padding: 22px 20px; }
+  /* Single column on mobile - reset all column spans */
+  .tools-grid              { grid-template-columns: 1fr; gap: 12px; margin-top: 28px; }
+  .tool-card:nth-child(n)  { grid-column: span 1; }
+  /* Reset wide-card icon sizes back to standard on mobile */
+  .tool-card:nth-child(1) .tool-icon,
+  .tool-card:nth-child(2) .tool-icon,
+  .tool-card:nth-child(6) .tool-icon,
+  .tool-card:nth-child(7) .tool-icon  { width: 48px; height: 48px; }
+  .tool-card:nth-child(1) .tool-icon :deep(svg),
+  .tool-card:nth-child(2) .tool-icon :deep(svg),
+  .tool-card:nth-child(6) .tool-icon :deep(svg),
+  .tool-card:nth-child(7) .tool-icon :deep(svg) { width: 26px; height: 26px; }
+  .tool-header    { padding: 18px 18px 14px; gap: 12px; }
+  .tool-body-wrap { padding: 16px 18px 18px; }
 
   .step-row  { grid-template-columns: 80px 1fr; padding: 28px 12px; margin: 0 -12px; }
   .step-content { padding-left: 20px; }

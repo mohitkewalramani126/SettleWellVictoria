@@ -167,8 +167,8 @@ const dashOffset = computed(() => {
 
 function bandClass(score) {
   if (score == null) return '';
-  if (score >= 65) return 'good';
-  if (score >= 40) return 'mid';
+  if (score >= 50) return 'good';
+  if (score >= 35) return 'mid';
   return 'low';
 }
 
