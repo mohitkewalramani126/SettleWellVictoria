@@ -267,7 +267,6 @@
         Scores run 0 to 100. Higher is better. <RouterLink :to="{ name: 'glossary' }">See how scores are calculated →</RouterLink>
         · Sources:
         <GlossaryTerm term-key="abs_census">ABS Census 2021</GlossaryTerm> ·
-        <GlossaryTerm term-key="aihw">AIHW 2024</GlossaryTerm> ·
         GEN Aged Care ·
         <GlossaryTerm term-key="dffh">DFFH Sep 2025</GlossaryTerm> ·
         <GlossaryTerm term-key="nhsd">NHSD</GlossaryTerm>

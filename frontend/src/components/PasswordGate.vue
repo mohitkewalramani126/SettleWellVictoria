@@ -75,7 +75,7 @@
       </form>
 
       <p class="gate-footnote anim-5">
-        Public data from the Australian Bureau of Statistics, AIHW, DFFH
+        Public data from the Australian Bureau of Statistics, GEN Aged Care, DFFH
         and Crime Statistics Agency Victoria.
       </p>
 
